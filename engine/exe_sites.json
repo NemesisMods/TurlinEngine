@@ -1,0 +1,153 @@
+{
+ "release": "2026-10 (exe sha256 38c62949...)",
+ "sites": [
+  {
+   "what": "1400ae2f9",
+   "pattern": "00c7442420000000044531ff48c7c1ffff",
+   "patched": "00c7442420000000104531ff48c7c1ffff",
+   "insn": "c744242000000004",
+   "insn_patched": "c744242000000010"
+  },
+  {
+   "what": "1400ae34d",
+   "pattern": "0000ffd5b800000084488d0c0331d241b8",
+   "patched": "0000ffd5b800000090488d0c0331d241b8",
+   "insn": "b800000084",
+   "insn_patched": "b800000090"
+  },
+  {
+   "what": "1400ae3fa",
+   "pattern": "ff4c89f7b8000000844c8d3403ba000000",
+   "patched": "ff4c89f7b8000000904c8d3403ba000000",
+   "insn": "b800000084",
+   "insn_patched": "b800000090"
+  },
+  {
+   "what": "1400ae403",
+   "pattern": "4c8d3403ba0000006c4c89f141b8002000",
+   "patched": "4c8d3403ba000000604c89f141b8002000",
+   "insn": "ba0000006c",
+   "insn_patched": "ba00000060"
+  },
+  {
+   "what": "1400ae461",
+   "pattern": "804c8974242848c7442420000000044889f1ba1f000f004531c04531c9",
+   "patched": "804c8974242848c7442420000000104889f1ba1f000f004531c04531c9",
+   "insn": "48c744242000000004",
+   "insn_patched": "48c744242000000010"
+  },
+  {
+   "what": "1400ae498",
+   "pattern": "034c8974242848c7442420000000044889f1ba1f000f004531c04531c9",
+   "patched": "034c8974242848c7442420000000104889f1ba1f000f004531c04531c9",
+   "insn": "48c744242000000004",
+   "insn_patched": "48c744242000000010"
+  },
+  {
+   "what": "1400ae597",
+   "pattern": "0089ce81f9000000840f9cc081e1000000",
+   "patched": "0089ce81f9000000900f9cc081e1000000",
+   "insn": "81f900000084",
+   "insn_patched": "81f900000090"
+  },
+  {
+   "what": "1400ae5a0",
+   "pattern": "0089ce81f9000000840f9cc081e1000000fc81f9000000f00f94",
+   "patched": "0089ce81f9000000900f9cc081e1000000f081f9000000f00f94",
+   "insn": "81e1000000fc",
+   "insn_patched": "81e1000000f0"
+  },
+  {
+   "what": "1400ae707",
+   "pattern": "ff89ce81f9000000840f9cc081e1000000",
+   "patched": "ff89ce81f9000000900f9cc081e1000000",
+   "insn": "81f900000084",
+   "insn_patched": "81f900000090"
+  },
+  {
+   "what": "1400ae710",
+   "pattern": "ff89ce81f9000000840f9cc081e1000000fc81f9000000f00f94",
+   "patched": "ff89ce81f9000000900f9cc081e1000000f081f9000000f00f94",
+   "insn": "81e1000000fc",
+   "insn_patched": "81e1000000f0"
+  },
+  {
+   "what": "1400ae820",
+   "pattern": "00000081f9000000840f9cc089ca81e200",
+   "patched": "00000081f9000000900f9cc089ca81e200",
+   "insn": "81f900000084",
+   "insn_patched": "81f900000090"
+  },
+  {
+   "what": "1400ae82b",
+   "pattern": "c089ca81e2000000fc81fa000000f00f94",
+   "patched": "c089ca81e2000000f081fa000000f00f94",
+   "insn": "81e2000000fc",
+   "insn_patched": "81e2000000f0"
+  },
+  {
+   "what": "1400aeef5",
+   "pattern": "f6ffc740200000f003488b3dcdde3a0048",
+   "patched": "f6ffc740200000f00f488b3dcdde3a0048",
+   "insn": "c740200000f003",
+   "insn_patched": "c740200000f00f"
+  },
+  {
+   "what": "1400afca1",
+   "pattern": "89f94181e1ffffff034181c90000008081",
+   "patched": "89f94181e1ffffff0f4181c90000008081",
+   "insn": "4181e1ffffff03",
+   "insn_patched": "4181e1ffffff0f"
+  },
+  {
+   "what": "1400afcaf",
+   "pattern": "00008081fbffffff03b8ffffff030f42c3",
+   "patched": "00008081fbffffff0fb8ffffff0f0f42c3",
+   "insn": "81fbffffff03",
+   "insn_patched": "81fbffffff0f"
+  },
+  {
+   "what": "1400afcb5",
+   "pattern": "00008081fbffffff03b8ffffff030f42c30d00000080",
+   "patched": "00008081fbffffff0fb8ffffff0f0f42c30d00000080",
+   "insn": "b8ffffff03",
+   "insn_patched": "b8ffffff0f"
+  },
+  {
+   "what": "1400b08a2",
+   "pattern": "000089c825000000fc89ca81e2ffffff03",
+   "patched": "000089c825000000f089ca81e2ffffff0f",
+   "insn": "25000000fc",
+   "insn_patched": "25000000f0"
+  },
+  {
+   "what": "1400b08a9",
+   "pattern": "fc89ca81e2ffffff033d000000f089c80f",
+   "patched": "f089ca81e2ffffff0f3d000000f089c80f",
+   "insn": "81e2ffffff03",
+   "insn_patched": "81e2ffffff0f"
+  },
+  {
+   "what": "1400b08b9",
+   "pattern": "0f44c281f9000000840f4cc2c366666666",
+   "patched": "0f44c281f9000000900f4cc2c366666666",
+   "insn": "81f900000084",
+   "insn_patched": "81f900000090"
+  },
+  {
+   "what": "1400b08d6",
+   "pattern": "00008081f9000000040f43c1c356575348",
+   "patched": "00008081f9000000100f43c1c356575348",
+   "insn": "81f900000004",
+   "insn_patched": "81f900000010"
+  },
+  {
+   "what": "skip F4 reserve",
+   "pattern": "89fe0f851affffffb8000000f44c8d3403ba000000",
+   "patched": "89fe0f851affffffeb2a9090904c8d3403ba000000",
+   "insn": "b8000000f4",
+   "insn_patched": "eb2a909090"
+  }
+ ],
+ "max_span": 16384
+}
