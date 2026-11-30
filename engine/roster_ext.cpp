@@ -79,6 +79,13 @@ static uint32_t imp_play_set(uint8_t* base, uint32_t actor, uint32_t motion, uin
 static void health_tick(X86Context& ctx, uint8_t* base, uint32_t actor);
 static void imp_frame(X86Context& ctx, uint8_t* base, uint32_t input);
 static void laser_tick(X86Context& ctx, uint8_t* base, uint32_t actor);
+static void air_tick(X86Context& ctx, uint8_t* base, uint32_t actor);
+static void shield_init();
+static void shield_tick(X86Context& ctx, uint8_t* base, uint32_t actor);
+static void shield_pose(uint8_t* base, uint32_t model, uint32_t actor);
+static int shield_away(uint8_t* base, uint32_t actor);
+static void shield_release(uint32_t actor);
+static int g_shn = 0;
 struct Entry { char internal[32]; char display[32]; int8_t stats[6], alt[6]; };
 static Entry g_e[MAX_NEW];
 static int g_count = 0;
@@ -601,16 +608,19 @@ __attribute__((noinline)) static void select_init(const Entry* e, int count_) {
 // the first shared file (Global.not): nothing a character brings replaces a game file, each piece is added to the game's own
 // (the installer keeps those from the player's disc in turlin_backup\stock).
 //   <internal>.character   NAME, STATS, ALTSTATS, Z (a zbutton.txt line without the name), LIST (a line for Misc\nvblist.txt),
-//                          EFFECTS added base (effect-cache bytes), COLOR and VOICE (select screens, read by select_init)
+//                          EFFECTS added base (effect-cache bytes), COLOR and VOICE (select screens, read by select_init),
+//                          THROWRETURN (the thrown club comes back off a fighter: throw_return below),
+//                          AIRTHROW drop (the super jump attack's club aimed at the nearest fighter: air_aim below)
 //   <internal>.not -> Misc\Global.not      <internal>.nfx -> Misc\game.nfx      <internal>.nsa -> turlin.nsa (stage materials)
-//   <internal>_hud.xsh -> HUD\hud{ENG,FRA,GER,ITA}.1.xsh      <internal>.gun / .laser / .health -> characters\*.bin
+//   <internal>_hud.xsh -> HUD\hud{ENG,FRA,GER,ITA}.1.xsh      <internal>.gun / .laser / .health / .shield -> characters\*.bin
 // The slot order is mods\characters\order.txt: characters already in it keep their place, new ones go after them by name, and
 // the file is rewritten. roster.txt and zbutton.txt are built from the pieces (the rest of this file reads those as before).
 // Without any such piece nothing is joined: an export from an ImperfectLab older than 1.82 wrote the shared files whole.
 uint32_t E_CACHE = 450000u;   // the effect cache (the generated overrides read it): grown when the characters' effects need more
 static uint8_t g_fo[1u << 21];
-struct Piece { char internal[32], name[32], stats[32], alt[32], z[200]; int hasZ; char list[4][64]; uint32_t nlist, fx_add, fx_base; };
-static Piece g_pc[MAX_NEW + 8]; static uint32_t g_npc = 0;
+struct Piece { char internal[32], name[32], stats[32], alt[32], z[200]; int hasZ, ret, air; float drop; char list[4][64]; uint32_t nlist, fx_add, fx_base; };
+static Piece g_pc[MAX_NEW + 8]; static uint32_t g_npc = 0, g_retn = 0, g_airn = 0;
+static int parse_num(const char*& s, float* out);
 static const char* JOIN_HEAD = "# built by Turlin Engine from mods\\characters\\*.character at every start - do not edit\r\n";
 static void pc_rel(char* rel, const char* internal, const char* tail) { scpy(rel, "mods\\characters\\", 160); sel_cat(rel, internal, 140); sel_cat(rel, tail, 160); }
 static int i_less(const char* a, const char* b) { uint32_t k = 0; while (a[k] && up(a[k]) == up(b[k])) k++; return up(a[k]) < up(b[k]); }
@@ -619,7 +629,7 @@ __attribute__((noinline)) static int pc_parse(const char* file, Piece& c) {
     uint32_t n = read_file(p, g_fa, 65536); if (n == ~0u) return 0;
     uint32_t L = slen(file); if (L < 11 || L - 10 > 31) return 0;
     for (uint32_t i = 0; i < 32; i++) c.internal[i] = i < L - 10 ? file[i] : 0;
-    c.name[0] = c.stats[0] = c.alt[0] = c.z[0] = 0; c.hasZ = 0; c.nlist = 0; c.fx_add = c.fx_base = 0;
+    c.name[0] = c.stats[0] = c.alt[0] = c.z[0] = 0; c.hasZ = c.ret = c.air = 0; c.drop = 0.f; c.nlist = 0; c.fx_add = c.fx_base = 0;
     for (uint32_t i = 0; i < n;) {
         uint32_t e = i; while (e < n && g_fa[e] != '\n') e++;
         uint32_t le = e; if (le > i && g_fa[le - 1] == '\r') le--;
@@ -628,6 +638,8 @@ __attribute__((noinline)) static int pc_parse(const char* file, Piece& c) {
         else if (s_ieq(w1, "STATS")) scpy(c.stats, w2, 32);
         else if (s_ieq(w1, "ALTSTATS")) scpy(c.alt, w2, 32);
         else if (s_ieq(w1, "LIST")) { if (c.nlist < 4) scpy(c.list[c.nlist++], rest, 64); }
+        else if (s_ieq(w1, "THROWRETURN")) c.ret = 1;
+        else if (s_ieq(w1, "AIRTHROW")) { const char* r = w2; c.air = parse_num(r, &c.drop); }
         else if (s_ieq(w1, "EFFECTS")) { c.fx_add = sel_uint(w2); const char* r = rest; while (*r && *r != ' ' && *r != '\t') r++; while (*r == ' ' || *r == '\t') r++; c.fx_base = sel_uint(r); }
         else if (s_ieq(w1, "Z")) {   // the whole rest of the line (longer than words() keeps), fields tab separated
             uint32_t a = i; while (a < le && (g_fa[a] == ' ' || g_fa[a] == '\t')) a++; a++;   // past "Z"
@@ -814,6 +826,7 @@ __attribute__((noinline)) static void chars_join() {
     pc_table(g_npc, ".gun", "mods\\characters\\gun.bin", 0x120u);
     pc_table(g_npc, ".laser", "mods\\characters\\laser.bin", 0xA0u);
     pc_table(g_npc, ".health", "mods\\characters\\health.bin", 0x50u);
+    pc_table(g_npc, ".shield", "mods\\characters\\shield.bin", 0xDCu);
     pc_templates(g_npc);
     pc_append(g_npc, "turlin_backup\\stock\\game.nfx", ".nfx", "mods\\Misc\\game.nfx", "game.nfx");
     pc_append(g_npc, "turlin_backup\\stock\\nvblist.txt", 0, "mods\\Misc\\nvblist.txt", "nvblist.txt");
@@ -824,6 +837,11 @@ __attribute__((noinline)) static void chars_join() {
     for (uint32_t i = 0; i < g_npc; i++) { add += g_pc[i].fx_add; if (g_pc[i].fx_base > base_use) base_use = g_pc[i].fx_base; }
     uint32_t need = add ? ((base_use + add + 0x800u + 0x3FFu) & ~0x3FFu) : 0;
     if (need > E_CACHE) { E_CACHE = need; logs("characters: effect cache "); logn(E_CACHE); logs(" bytes\r\n"); }
+    g_retn = g_airn = 0;
+    for (uint32_t i = 0; i < g_npc; i++) {
+        if (g_pc[i].ret) { g_retn++; logs("characters: "); logs(g_pc[i].internal); logs("'s thrown club comes back off fighters\r\n"); }
+        if (g_pc[i].air) { g_airn++; logs("characters: "); logs(g_pc[i].internal); logs("'s air throw aims at the nearest fighter\r\n"); }
+    }
     logs("characters: "); logn(g_npc); logs(" self-contained character(s) joined\r\n");
 }
 // the first thing the engine does: once, before the game opens Global.not (called from every early hook)
@@ -896,10 +914,11 @@ X86_FUNC(sub_001D7AB0) {
 void roster_init(X86Context& ctx, uint8_t* base) {
     roster_ready = 1;
     turlin_boot();
-    logs("roster extension v47 (self-contained characters joined at start; select screens filled at start; see-through Z; stage materials; stage slots read at start; everything unlocked; near plane 0.5 m on big levels; portals pass; culling 500 m)\r\n");
+    logs("roster extension v48 (self-contained characters joined at start; select screens filled at start; see-through Z; baton return; air throw; shield throw; stage materials; stage slots read at start; everything unlocked; near plane 0.5 m on big levels; portals pass; culling 500 m)\r\n");
     z_init(ctx, base);
     gun_init();
     laser_init();
+    shield_init();
     health_init();
     imp_init();
     stage_init(ctx, base);
@@ -1509,7 +1528,10 @@ static void hasten(X86Context& ctx, uint8_t* base, float k, float g) {
     }
 }
 // The Havok step (GameCube z_step on fn_80061A10): Bullet Time bodies move 1 / now as fast.
+// v48: Havok steps at most 1/20 s, so a stall isn't resolved as one big push
+static const float STEP_MAX = 0.05f;
 X86_FUNC(sub_002CEC40) { g_gb = base;
+    if (X86_MEMF32(ctx.esp + 4u) > STEP_MAX) X86_MEMF32(ctx.esp + 4u) = STEP_MAX;
     if (g_now == 1.f || !g_zn) { __imp__sub_002CEC40(ctx, base); return; }
     float secs = X86_MEMF32(ctx.esp + 4u), fast = 1.f / g_now;
     hasten(ctx, base, fast, 0.f);
@@ -1775,6 +1797,7 @@ static int ground_shot(uint8_t* base, uint32_t actor);
 static int g_shot_logged = 0;
 X86_FUNC(sub_0009F910) { g_gb = base;
     uint32_t actor = ctx.ecx, motion = X86_MEM32(ctx.esp + 4u), type = X86_MEM32(ctx.esp + 8u);
+    if (g_shn && motion == 0x33u && shield_away(base, actor)) { ctx.eax = 0xFFFFFFFFu; ctx.esp += 4u + 0x18u; return; }
     if (g_gunn && type == 0 && (motion == 5u || motion == 0x13u || (motion >= 0x22u && motion <= 0x25u))) {
         GunState* q = gun_known(actor);
         if (q && ground_shot(base, actor)) { ctx.eax = 0xFFFFFFFFu; ctx.esp += 4u + 0x18u; return; }
@@ -1830,6 +1853,7 @@ static int g_move_logged = 0, g_event_logged = 0;
 // Walk and Run an attack plays the shot here (the arm aimed over the stand, walk or run) and answers no, so the actor moves on.
 X86_FUNC(sub_000B2F70) { g_gb = base;
     uint32_t ctrl = ctx.ecx, action = X86_MEM32(ctx.esp + 4u), actor = X86_MEM32(ctrl + 0xF4u);
+    if (g_shn && action == 1u && gptr(actor) && shield_away(base, actor)) { __imp__sub_000B2F70(ctx, base); ctx.eax = 0; return; }
     GunState* s = (g_gunn && (action == 1u || action == 2u) && gptr(actor)) ? gun_known(actor) : 0;
     if (!s || !(g_zn && z_live(ctx, base, actor, 128))) { __imp__sub_000B2F70(ctx, base); return; }
     s->ctrl = ctrl;
@@ -1886,6 +1910,7 @@ X86_FUNC(sub_0020F7D0) { g_gb = base;
     uint32_t model = ctx.ecx, actor = g_draw_actor;
     __imp__sub_0020F7D0(ctx, base);
     if (g_gunn && actor && gptr(actor) && X86_MEM32(actor + 0x1CCu) == model) gun_pose(ctx, base, model, actor);
+    if (g_shn && actor && gptr(actor) && X86_MEM32(actor + 0x1CCu) == model) shield_pose(base, model, actor);
 }
 
 static int g_held_logged = 0;
@@ -2119,6 +2144,8 @@ static void laser_tick(X86Context& ctx, uint8_t* base, uint32_t actor) {
     if (!gptr(ctl)) return;
     see_char(base, actor);
     health_tick(ctx, base, actor);
+    air_tick(ctx, base, actor);
+    shield_tick(ctx, base, actor);
     if (!g_lasern) return;
     LaserSlot* s = laser_slot(base, actor);
     if (!s) return;
@@ -2355,6 +2382,7 @@ static void imp_frame(X86Context& ctx, uint8_t* base, uint32_t input) {
 // An actor's release (GameCube fn_80097614): any impersonation by or of it is undone first.
 X86_FUNC(sub_0009F2A0) { g_gb = base;
     uint32_t a = ctx.ecx;
+    shield_release(a);
     for (int i = 0; i < 2; i++) if (g_imp[i].actor && (g_imp[i].actor == a || g_imp[i].opp == a)) imp_restore(ctx, base, &g_imp[i]);
     for (int i = 0; i < 8; i++) if (g_chars[i] == a) g_chars[i] = 0;
     for (int i = 0; i < 4; i++) if (g_ls[i].actor == a) g_ls[i].actor = 0;
@@ -2675,3 +2703,355 @@ X86_FUNC(sub_000A9FF0) { g_gb = base;
     __imp__sub_000A9FF0(ctx, base);
 }
 
+
+// ---- baton return (GameCube batonreturn.s), v48: a THROWRETURN character's club skips to its event 0x53 off a fighter, as off a prop ----
+X86_EXTERN_FUNC(__imp__sub_000D1AD0);  // a thrown club's hit: this(ecx) = club, [club+0xF4] the thrower; GameCube fn_800E7A4C
+X86_EXTERN_FUNC(__imp__sub_000D1340);  // its fighter hit, called only from there; GameCube fn_800E6D54
+X86_EXTERN_FUNC(sub_0020C600);         // a motion's event time: this(ecx) = motion, (type), result in st0
+static uint32_t g_ret_club = 0; static int g_ret_hit = 0, g_ret_logged = 0;
+static int pc_of(uint8_t* base, uint32_t actor) {   // the actor's character in g_pc, by its entity name
+    for (uint32_t o = 0; o < 0x800u; o += 4) {
+        if (X86_MEM8(actor + o) != 'p' || X86_MEM8(actor + o + 1) != 'l' || X86_MEM8(actor + o + 2) != 'r' || X86_MEM8(actor + o + 3) != '_') continue;
+        char t[40], a[40], b[40]; int n = 0;
+        for (; n < 31; n++) { t[n] = (char)X86_MEM8(actor + o + (uint32_t)n); if (!t[n]) break; }
+        t[n] = 0;
+        for (uint32_t c = 0; c < g_npc; c++) {
+            put_name((uint8_t*)a, "plr_", g_pc[c].internal, 0); a[31] = 0;
+            put_name((uint8_t*)b, "plr_alt", g_pc[c].internal, 1); b[31] = 0;
+            if (ieq(t, a) || ieq(t, b)) return (int)c;
+        }
+        return -1;
+    }
+    return -1;
+}
+static void throw_return(X86Context& ctx, uint8_t* base, uint32_t club) {
+    uint32_t actor = X86_MEM32(club + 0xF4u);
+    if (!actor || !(X86_MEM32(actor + 0x318u) & 0x20000000u)) return;
+    int c = pc_of(base, actor);
+    if (c < 0 || !g_pc[c].ret) return;
+    uint32_t m = X86_MEM32(actor + 0x1CCu), t = m ? X86_MEM32(m + 0xB8u) : 0u, motion = t ? X86_MEM32(t + 0x48u) : 0u;
+    if (!motion) return;
+    uint32_t st = X86_MEM32(t + 0x44u);
+    if (st != 0x33u && st != 0x36u) return;
+    uint32_t anim = t + 0x2Cu, type = 0x53u; float at = 0.f;
+    gcall(ctx, base, sub_0020C600, 0, motion, &type, 1, &at);
+    if (!(at >= X86_MEMF32(anim + 4u))) return;
+    uint32_t bits; __builtin_memcpy(&bits, &at, 4);
+    gcall(ctx, base, sub_0020CA00, 0, anim, &bits, 1);
+    if (g_ret_logged < 4) { g_ret_logged++; logs("baton return: actor "); logn(actor); logs("'s club comes back off a fighter (motion "); logn(st); logs(")\r\n"); flush_log(); }
+}
+X86_FUNC(sub_000D1340) { g_gb = base;
+    if (g_ret_club && ctx.ecx == g_ret_club) g_ret_hit = 1;
+    __imp__sub_000D1340(ctx, base);
+}
+X86_FUNC(sub_000D1AD0) { g_gb = base;
+    uint32_t club = ctx.ecx, was = g_ret_club; int hit = g_ret_hit;
+    g_ret_club = g_retn ? club : 0; g_ret_hit = 0;
+    __imp__sub_000D1AD0(ctx, base);
+    int fighter = g_ret_hit;
+    g_ret_club = was; g_ret_hit = hit;
+    if (fighter) throw_return(ctx, base, club);
+}
+
+// ---- air throw (GameCube airthrow.s), v48: an AIRTHROW character's super jump attack (0x3B) aims at the nearest fighter ----
+X86_EXTERN_FUNC(__imp__sub_000CE160);  // a controller starts an attack: this(ecx) = controller, (motion, retarget) ret 8, 1 if started; GameCube fn_800DDCB4
+X86_EXTERN_FUNC(__imp__sub_000C6E40);  // the aim pose: this(ecx) = animator + 0x94, (up clip, down clip, amount, 0, 0); GameCube fn_804470BC
+X86_EXTERN_FUNC(sub_000936E0);         // a motion set's clip: this(ecx) = set, (state, 0, -1.f); GameCube fn_8008FCEC
+X86_EXTERN_FUNC(sub_00207860);         // asin (cdecl f32), result in st0
+X86_EXTERN_FUNC(sub_000B83E0);         // a controller's target: this(ecx) = controller, (target, 1); GameCube fn_800C98BC
+X86_EXTERN_FUNC(sub_0004CD60);         // an actor turns to a point: this(ecx) = actor, (position*); GameCube fn_8005A828
+X86_EXTERN_FUNC(sub_000BF8C0);         // an axis's settle: this(ecx) = axis, (f32, f32)
+static const uint32_t AIR_MOTION = 0x3Bu, AIR_CLEAR = 0x7Fu, AIM_SCALE = 0x411688u, NO_EVENT = 0x40B3CCu;
+static int g_aimed = 0, g_air_logged = 0;
+static uint32_t g_air[4];   // actors whose air-throw aim is on until event 0x7F
+static uint32_t animator(uint8_t* base, uint32_t actor) { uint32_t m = X86_MEM32(actor + 0x1CCu); return gptr(m) ? X86_MEM32(m + 0xB8u) : 0u; }
+static void clear_aim(X86Context& ctx, uint8_t* base, uint32_t actor) {
+    uint32_t an = animator(base, actor);
+    if (!gptr(an)) return;
+    uint32_t axis = an + 0x94u, zero[2] = { 0u, 0u };
+    X86_MEM16(axis + 8u) = 0;
+    if (X86_MEM32(axis)) X86_MEM32(axis) = 0;
+    gcall(ctx, base, sub_000BF8C0, 0, axis, zero, 2);
+}
+static uint32_t nearest(uint8_t* base, uint32_t actor) {
+    uint32_t now = X86_MEM32(CLOCK), best = 0; float bd = 3.4e38f;
+    V3 at = gv3(base, actor + 0xC0u);
+    for (int i = 0; i < 8; i++) {
+        uint32_t o = g_chars[i];
+        if (!o || o == actor || now - g_chars_seen[i] > 500u) continue;
+        V3 p = gv3(base, o + 0xC0u); float d = (p.x - at.x) * (p.x - at.x) + (p.y - at.y) * (p.y - at.y) + (p.z - at.z) * (p.z - at.z);
+        if (d < bd) { bd = d; best = o; }
+    }
+    return best;
+}
+static void air_aim(X86Context& ctx, uint8_t* base, uint32_t ctrl, uint32_t actor, float drop) {
+    uint32_t opp = nearest(base, actor);
+    if (!opp) { clear_aim(ctx, base, actor); return; }
+    uint32_t t[2] = { opp, 1u }, pos = opp + 0xC0u;
+    gcall(ctx, base, sub_000B83E0, 0, ctrl, t, 2);
+    gcall(ctx, base, sub_0004CD60, 0, actor, &pos, 1);
+    uint32_t set = X86_MEM32(actor + 0x1D0u), an = animator(base, actor);
+    if (!gptr(set) || !gptr(an)) return;
+    uint32_t q[3] = { 0x12Eu, 0u, 0xBF800000u };
+    uint32_t up = gcall(ctx, base, sub_000936E0, 0, set, q, 3);
+    q[0] = 0x12Fu;
+    uint32_t down = gcall(ctx, base, sub_000936E0, 0, set, q, 3);
+    if (!up || !down) return;
+    V3 d = v3(X86_MEMF32(pos) - X86_MEMF32(actor + 0xC0u), X86_MEMF32(pos + 4u) - X86_MEMF32(actor + 0xC4u), X86_MEMF32(pos + 8u) - X86_MEMF32(actor + 0xC8u) - drop), u;
+    if (vunit(&u, d) <= 0.f) return;
+    uint32_t zb; __builtin_memcpy(&zb, &u.z, 4);
+    float deg = 0.f;
+    gcall(ctx, base, sub_00207860, 0, 0, &zb, 1, &deg);
+    float k = deg * X86_MEMF32(AIM_SCALE); uint32_t kb; __builtin_memcpy(&kb, &k, 4);
+    uint32_t a[5] = { up, down, kb, 0u, 0u };
+    gcall(ctx, base, __imp__sub_000C6E40, 0, an + 0x94u, a, 5);
+    int slot = 3;
+    for (int i = 3; i >= 0; i--) if (!g_air[i]) slot = i;
+    for (int i = 0; i < 4; i++) if (g_air[i] == actor) slot = i;
+    g_air[slot] = actor;
+    if (g_air_logged < 4) { g_air_logged++; logs("air throw: actor "); logn(actor); logs(" aims at actor "); logn(opp); logs("\r\n"); flush_log(); }
+}
+X86_FUNC(sub_000C6E40) { g_gb = base; g_aimed = 1; __imp__sub_000C6E40(ctx, base); }
+X86_FUNC(sub_000CE160) { g_gb = base;
+    uint32_t ctrl = ctx.ecx, motion = X86_MEM32(ctx.esp + 4u), actor = g_airn && gptr(ctrl) ? X86_MEM32(ctrl + 0xF4u) : 0u;
+    int c = gptr(actor) ? pc_of(base, actor) : -1;
+    if (c >= 0 && !g_pc[c].air) c = -1;
+    int was = g_aimed; g_aimed = 0;
+    __imp__sub_000CE160(ctx, base);
+    int aimed = g_aimed; g_aimed = was;
+    if (c < 0 || ctx.eax != 1u || aimed) return;
+    X86Context keep = ctx;
+    if (motion == AIR_MOTION) air_aim(ctx, base, ctrl, actor, g_pc[c].drop);
+    else clear_aim(ctx, base, actor);
+    ctx = keep;
+}
+static void air_tick(X86Context& ctx, uint8_t* base, uint32_t actor) {
+    int k = -1;
+    for (int i = 0; i < 4; i++) if (g_air[i] == actor) k = i;
+    if (k < 0) return;
+    uint32_t an = animator(base, actor), motion = gptr(an) ? X86_MEM32(an + 0x48u) : 0u;
+    int done = !motion || X86_MEM32(an + 0x44u) != AIR_MOTION;
+    if (!done) {
+        uint32_t ev = AIR_CLEAR; float at = 0.f;
+        gcall(ctx, base, sub_0020C600, 0, motion, &ev, 1, &at);
+        done = at != X86_MEMF32(NO_EVENT) && X86_MEMF32(an + 0x2Cu + 4u) >= at;
+    }
+    if (!done) return;
+    g_air[k] = 0;
+    clear_aim(ctx, base, actor);
+}
+
+// ---- shield throw (GameCube shield.s), v48: the shield flies off the arm, comes back (fly-back) or bounces (physics) ----
+// mods\characters\shield.bin (ImperfectLab): u32 count, then entries of 0xDC bytes as main.dol's shield table (little-endian):
+// entity names @0/@0x20, templates @0x40/@0x60, return effect @0x80, u8 bone/fly-back/nodes/marker @0xA0, f32 chest, radius,
+// u32 min ms, f32 speed, out, u32 out ms, life ms, f32 blocking, hit, bind[3], throw speed, bounce.
+// Projectile (as GameCube +0x10): flags +0x2A0 (0x800 hit, 0x4000 stick), damage +0x2A8, velocity +0x2E0, Havok body [+0x198],
+// entity id +0x34, removed +0x3C & 0x1000000, position +0xC0.
+X86_EXTERN_FUNC(__imp__sub_00046650);  // spawn a template (cdecl template, matrix*, actor, ...), the entity; GameCube fn_800503B8
+X86_EXTERN_FUNC(__imp__sub_000A4E20);  // a projectile's steering: this(ecx) = projectile; GameCube fn_8009F51C
+X86_EXTERN_FUNC(__imp__sub_000A4930);  // a projectile's hit: this(ecx) = projectile, (victim, a, b) ret 0xC; GameCube fn_8009FF54
+X86_EXTERN_FUNC(__imp__sub_00069B10);  // the damage an actor takes (cdecl actor, a, b, c, damage, d), result in st0; GameCube fn_8007E698
+X86_EXTERN_FUNC(sub_000DCFC0);         // a template by name (cdecl name, 0); GameCube fn_800FD5FC
+X86_EXTERN_FUNC(sub_000ABAC0);         // remove an entity: this(ecx) = entity, (a, b); GameCube fn_800AE398
+X86_EXTERN_FUNC(sub_00052F50);         // an entity's velocity: this(ecx) = entity, (out*), 1 with a body; GameCube fn_80067050
+X86_EXTERN_FUNC(sub_002D3610);         // wake a Havok body: this(ecx) = body
+static const uint32_t SH_ENTRY = 0xDCu, SH_AWAY = 1u, SH_BACK = 2u, SH_DIR = 4u, SH_GAP = 250u, SH_REMOVED = 0x1000000u;
+static uint8_t g_sh[MAX_NEW][0xDC];
+static uint32_t g_shmem = 0, g_shtpl[MAX_NEW][2];
+struct ShSlot { uint32_t actor, id, flags, start, hit, hit_ms, seen; int entry; V3 dir, from; };
+static ShSlot g_ss[4];
+static int g_sh_logged = 0;
+static float shf(int e, uint32_t o) { float v; __builtin_memcpy(&v, &g_sh[e][o], 4); return v; }
+static uint32_t shu(int e, uint32_t o) { uint32_t v; __builtin_memcpy(&v, &g_sh[e][o], 4); return v; }
+static uint32_t sh_name(int e, uint32_t o) { return g_shmem + 0x40u + SH_ENTRY * (uint32_t)e + o; }   // a name in guest memory
+static void shield_init() {
+    char p[700]; path(p, "mods\\characters\\shield.bin");
+    void* h = CreateFileA(p, 0x80000000u, 1, 0, 3, 0x80, 0);
+    if (h == (void*)~(uintptr_t)0) return;
+    static uint8_t buf[4 + MAX_NEW * 0xDC]; uint32_t got = 0;
+    ReadFile(h, buf, sizeof(buf), &got, 0); CloseHandle(h);
+    if (got < 4) return;
+    uint32_t n = le32r(buf);
+    for (uint32_t i = 0; i < n && i < MAX_NEW && 4u + SH_ENTRY * (i + 1) <= got; i++) {
+        for (uint32_t k = 0; k < SH_ENTRY; k++) g_sh[i][k] = buf[4 + SH_ENTRY * i + k];
+        for (uint32_t k = 0x1F; k < 0xA0; k += 0x20) g_sh[i][k] = 0;
+        g_shtpl[i][0] = g_shtpl[i][1] = 0;
+        g_shn++;
+        logs("shield: "); logs((const char*)&g_sh[i][0]); logs(g_sh[i][0xA1] ? " (fly-back)" : " (physics)"); logs(" template "); logs((const char*)&g_sh[i][0x40]); logs("\r\n");
+    }
+}
+static int sh_entry(uint8_t* base, uint32_t actor) {
+    for (uint32_t o = 0; o < 0x800u; o += 4) {
+        if (X86_MEM8(actor + o) != 'p' || X86_MEM8(actor + o + 1) != 'l' || X86_MEM8(actor + o + 2) != 'r' || X86_MEM8(actor + o + 3) != '_') continue;
+        char t[40]; int n = 0;
+        for (; n < 31; n++) { t[n] = (char)X86_MEM8(actor + o + (uint32_t)n); if (!t[n]) break; }
+        t[n] = 0;
+        for (int e = 0; e < g_shn; e++) if (ieq(t, (const char*)&g_sh[e][0]) || ieq(t, (const char*)&g_sh[e][0x20])) return e;
+        return -1;
+    }
+    return -1;
+}
+// the actor's slot, or a new one for it when it has a shield (make)
+static ShSlot* sh_slot(uint8_t* base, uint32_t actor, int make) {
+    uint32_t now = X86_MEM32(CLOCK);
+    for (int i = 0; i < 4; i++) if (g_ss[i].actor == actor) { g_ss[i].seen = now; return g_ss[i].entry >= 0 ? &g_ss[i] : 0; }
+    if (!make) return 0;
+    int k = -1;
+    for (int i = 0; i < 4 && k < 0; i++) if (!g_ss[i].actor || now - g_ss[i].seen > 2000u) k = i;
+    if (k < 0) return 0;
+    ShSlot& s = g_ss[k];
+    s.actor = actor; s.entry = sh_entry(base, actor); s.id = s.flags = s.hit = s.hit_ms = 0; s.seen = now;
+    if (s.entry >= 0 && g_sh_logged < 6) { g_sh_logged++; logs("shield: actor "); logn(actor); logs(" has the shield of "); logs((const char*)&g_sh[s.entry][0]); logs("\r\n"); flush_log(); }
+    return s.entry >= 0 ? &s : 0;
+}
+static int shield_away(uint8_t* base, uint32_t actor) { ShSlot* s = g_shn ? sh_slot(base, actor, 1) : 0; return s && (s->flags & SH_AWAY); }
+static void shield_release(uint32_t actor) { for (int i = 0; i < 4; i++) if (g_ss[i].actor == actor) g_ss[i].actor = 0; }
+static ShSlot* sh_of_projectile(uint8_t* base, uint32_t proj) {
+    uint32_t id = X86_MEM32(proj + 0x34u);
+    for (int i = 0; i < 4; i++) if (g_ss[i].actor && (g_ss[i].flags & SH_AWAY) && g_ss[i].id == id) return &g_ss[i];
+    return 0;
+}
+static int sh_vel(X86Context& ctx, uint8_t* base, uint32_t e, V3* v) {
+    uint32_t out = g_shmem + 0x10u;
+    if (!gcall(ctx, base, sub_00052F50, 0, e, &out, 1)) return 0;
+    *v = gv3(base, out);
+    return 1;
+}
+static void sh_set_vel(X86Context& ctx, uint8_t* base, uint32_t e, V3 v) {
+    uint32_t body = X86_MEM32(e + 0x198u);
+    if (!gptr(body)) { pv3(base, e + 0x2E0u, v); return; }
+    uint32_t mo = X86_MEM32(body + 0x50u), vec = g_shmem;
+    if (!gptr(mo)) return;
+    pv3(base, vec, v); X86_MEMF32(vec + 12u) = 0.f;
+    gcall(ctx, base, sub_002D3610, 0, body, 0, 0);
+    gcall(ctx, base, 0, X86_MEM32(X86_MEM32(mo) + 0x54u), mo, &vec, 1);
+}
+static V3 sh_reach(uint8_t* base, uint32_t actor, int e, uint32_t proj) {   // from the shield to the actor's chest
+    V3 a = gv3(base, actor + 0xC0u), p = gv3(base, proj + 0xC0u);
+    return v3(a.x - p.x, a.y - p.y, a.z + shf(e, 0xA4) - p.z);
+}
+static void sh_steer(X86Context& ctx, uint8_t* base, uint32_t actor, ShSlot& s, uint32_t proj, uint32_t ms) {
+    int e = s.entry;
+    if (!(s.flags & SH_BACK)) {
+        V3 v, u;
+        if (!(s.flags & SH_DIR) && sh_vel(ctx, base, proj, &v) && vunit(&u, v) > 1e-3f) { s.dir = u; s.flags |= SH_DIR; }
+        V3 p = gv3(base, proj + 0xC0u), d = v3(p.x - s.from.x, p.y - s.from.y, p.z - s.from.z);
+        float out = shf(e, 0xB4);
+        int back = (X86_MEM32(proj + 0x2A0u) & 0x800u) || ms >= shu(e, 0xB8) || vdot(d, d) >= out * out;
+        if (!back) {
+            if (!(s.flags & SH_DIR) || !sh_vel(ctx, base, proj, &v) || vdot(v, s.dir) >= 0.f) return;
+        }
+        s.flags |= SH_BACK;
+        X86_MEMF32(proj + 0x2A8u) = 0.f;
+    }
+    V3 u;
+    if (vunit(&u, sh_reach(base, actor, e, proj)) <= 1e-3f) return;
+    float k = shf(e, 0xB0);
+    sh_set_vel(ctx, base, proj, v3(u.x * k, u.y * k, u.z * k));
+}
+static void shield_tick(X86Context& ctx, uint8_t* base, uint32_t actor) {
+    if (!g_shn) return;
+    ShSlot* s = sh_slot(base, actor, 1);
+    if (!s || !(s->flags & SH_AWAY)) return;
+    int e = s->entry, sparkle = 1;
+    uint32_t h = s->id, proj = gcall(ctx, base, __imp__sub_000AB770, 0, 0, &h, 1), now = X86_MEM32(CLOCK);
+    if (gptr(proj) && !(X86_MEM32(proj + 0x3Cu) & SH_REMOVED)) {
+        uint32_t ms = now - s->start;
+        if (ms < shu(e, 0xBC)) {
+            if (ms >= shu(e, 0xAC)) {
+                V3 d = sh_reach(base, actor, e, proj); float r = shf(e, 0xA8);
+                if (vdot(d, d) <= r * r) sparkle = 0;
+            }
+            if (sparkle) { if (g_sh[e][0xA1]) sh_steer(ctx, base, actor, *s, proj, ms); return; }
+        }
+        uint32_t z[2] = { 0u, 0u };
+        gcall(ctx, base, sub_000ABAC0, 0, proj, z, 2);
+    }
+    s->id = 0; s->flags = 0;
+    if (sparkle) {
+        uint32_t a[3] = { sh_name(e, 0x80), 0x15u, g_sh[e][0xA3] };
+        uint32_t fx = gcall(ctx, base, sub_00214300, 0, actor, a, 3);
+        if (gptr(fx)) gcall(ctx, base, 0, X86_MEM32(X86_MEM32(fx) + 0xE0u), fx, 0, 0);
+    }
+    if (g_sh_logged < 12) { g_sh_logged++; logs(sparkle ? "shield: back on the arm (lost)\r\n" : "shield: caught\r\n"); flush_log(); }
+}
+// the prop bone's skin matrix shrunk to its bind point while the shield is away
+static void shield_pose(uint8_t* base, uint32_t model, uint32_t actor) {
+    ShSlot* s = sh_slot(base, actor, 1);
+    if (!s || !(s->flags & SH_AWAY)) return;
+    int e = s->entry;
+    uint32_t sk = X86_MEM32(model);
+    if (!gptr(sk) || X86_MEM8(sk + 9u) < g_sh[e][0xA2]) return;
+    uint32_t m = X86_MEM32(model + 0x64u) + 64u * g_sh[e][0xA0];
+    float b0 = shf(e, 0xC8), b1 = shf(e, 0xCC), b2 = shf(e, 0xD0);
+    for (uint32_t c = 0; c < 12u; c += 4u) {
+        float t = X86_MEMF32(m + c) * b0 + X86_MEMF32(m + 0x10u + c) * b1 + X86_MEMF32(m + 0x20u + c) * b2;
+        X86_MEMF32(m + 0x30u + c) = t * (1.f - 1e-4f) + X86_MEMF32(m + 0x30u + c);
+    }
+    for (uint32_t r = 0; r < 3u; r++) for (uint32_t c = 0; c < 12u; c += 4u) X86_MEMF32(m + 0x10u * r + c) *= 1e-4f;
+}
+X86_FUNC(sub_00046650) { g_gb = base;
+    uint32_t tpl = X86_MEM32(ctx.esp + 4u), mat = X86_MEM32(ctx.esp + 8u), actor = X86_MEM32(ctx.esp + 12u);
+    __imp__sub_00046650(ctx, base);
+    uint32_t proj = ctx.eax;
+    if (!g_shn || !gptr(proj) || !gptr(actor) || mat < 0x10000u) return;   // the matrix is on the guest stack, which gptr refuses
+    ShSlot* s = sh_slot(base, actor, 1);
+    if (!s) return;
+    int e = s->entry;
+    if (!g_shmem) { g_shmem = guest_malloc(ctx, base, 0x40u + SH_ENTRY * MAX_NEW + 16u); if (!g_shmem) return; g_shmem = (g_shmem + 15u) & ~15u;
+        for (int i = 0; i < g_shn; i++) for (uint32_t k = 0; k < SH_ENTRY; k++) X86_MEM8(g_shmem + 0x40u + SH_ENTRY * (uint32_t)i + k) = g_sh[i][k]; }
+    for (int j = 0; j < 2; j++) if (!g_shtpl[e][j]) { uint32_t a[2] = { sh_name(e, 0x40u + 0x20u * (uint32_t)j), 0u }; g_shtpl[e][j] = gcall(ctx, base, sub_000DCFC0, 0, 0, a, 2); }
+    if (tpl != g_shtpl[e][0] && tpl != g_shtpl[e][1]) return;
+    X86Context keep = ctx;
+    s->id = X86_MEM32(proj + 0x34u); s->start = X86_MEM32(CLOCK); s->hit = 0;
+    s->from = gv3(base, proj + 0xC0u);
+    s->dir = gv3(base, mat + 0x10u);
+    s->flags = SH_AWAY | SH_DIR;
+    float k = shf(e, 0xD4);
+    sh_set_vel(ctx, base, proj, v3(s->dir.x * k, s->dir.y * k, s->dir.z * k));
+    ctx = keep;
+    if (g_sh_logged < 12) { g_sh_logged++; logs("shield: thrown\r\n"); flush_log(); }
+}
+// a flying shield that has hit keeps moving (GameCube SHIELD_FREEZE: only a stuck projectile stops)
+X86_FUNC(sub_000A4E20) { g_gb = base;
+    uint32_t proj = ctx.ecx, f = g_shn && gptr(proj) ? X86_MEM32(proj + 0x2A0u) : 0u;
+    int lift = (f & 0x800u) && !(f & 0x4000u) && sh_of_projectile(base, proj);
+    if (lift) X86_MEM32(proj + 0x2A0u) = f & ~0x800u;
+    __imp__sub_000A4E20(ctx, base);
+    if (lift) X86_MEM32(proj + 0x2A0u) |= 0x800u;
+}
+// physics mode: the shield bounces off a fighter, whose body it would pass through
+X86_FUNC(sub_000A4930) { g_gb = base;
+    uint32_t proj = ctx.ecx, victim = X86_MEM32(ctx.esp + 4u);
+    __imp__sub_000A4930(ctx, base);
+    if (!g_shn || !gptr(proj) || !gptr(victim)) return;
+    uint8_t kind = X86_MEM8(victim + 0x10u);
+    if ((kind != 0 && kind != 7) || !gptr(X86_MEM32(victim + 0x3ECu))) return;
+    ShSlot* s = sh_of_projectile(base, proj);
+    if (!s || g_sh[s->entry][0xA1]) return;
+    uint32_t now = X86_MEM32(CLOCK);
+    if (s->hit == victim && now - s->hit_ms < SH_GAP) return;
+    s->hit = victim; s->hit_ms = now;
+    X86Context keep = ctx;
+    V3 v, n, p = gv3(base, proj + 0xC0u), q = gv3(base, victim + 0xC0u);
+    if (sh_vel(ctx, base, proj, &v)) {
+        float a = 0.f; int ok = vunit(&n, v3(p.x - q.x, p.y - q.y, 0.f)) > 1e-3f;
+        if (ok) a = v.x * n.x + v.y * n.y;
+        if (!ok || a >= 0.f) { ok = vunit(&n, v3(-v.x, -v.y, 0.f)) > 1e-3f; if (ok) a = v.x * n.x + v.y * n.y; }   // already past the middle: straight back
+        if (ok) {
+            float k = shf(s->entry, 0xD8);
+            sh_set_vel(ctx, base, proj, v3((v.x - 2.f * a * n.x) * k, (v.y - 2.f * a * n.y) * k, v.z * k));
+        }
+    }
+    ctx = keep;
+}
+// while the shield is on the arm, damage taken is the entry's share (blocking's while blocking)
+X86_FUNC(sub_00069B10) { g_gb = base;
+    uint32_t actor = X86_MEM32(ctx.esp + 4u);
+    __imp__sub_00069B10(ctx, base);
+    if (!g_shn || !gptr(actor)) return;
+    ShSlot* s = sh_slot(base, actor, 0);
+    if (!s || (s->flags & SH_AWAY)) return;
+    uint32_t c = X86_MEM32(actor + 0x3ECu);
+    X87_ST(0) = X87_ST(0) * shf(s->entry, gptr(c) && (X86_MEM32(c + 0x28u) & 0x100u) ? 0xC0u : 0xC4u);
+}
