@@ -914,7 +914,7 @@ X86_FUNC(sub_001D7AB0) {
 void roster_init(X86Context& ctx, uint8_t* base) {
     roster_ready = 1;
     turlin_boot();
-    logs("roster extension v48 (self-contained characters joined at start; select screens filled at start; see-through Z; baton return; air throw; shield throw; stage materials; stage slots read at start; everything unlocked; near plane 0.5 m on big levels; portals pass; culling 500 m)\r\n");
+    logs("roster extension v49 (self-contained characters joined at start; select screens filled at start; see-through Z; baton return; air throw; shield throw; gliding; stage materials; stage slots read at start; everything unlocked; near plane 0.5 m on big levels; portals pass; culling 500 m)\r\n");
     z_init(ctx, base);
     gun_init();
     laser_init();
@@ -3054,4 +3054,49 @@ X86_FUNC(sub_00069B10) { g_gb = base;
     if (!s || (s->flags & SH_AWAY)) return;
     uint32_t c = X86_MEM32(actor + 0x3ECu);
     X87_ST(0) = X87_ST(0) * shf(s->entry, gptr(c) && (X86_MEM32(c + 0x28u) & 0x100u) ? 0xC0u : 0xC4u);
+}
+
+// ---- gliding (GameCube glide.s), v49: flight that can't climb, for actors with ability 0x80000 (+0x318) ----
+// The installer's glide.cpp edits the ground state (sub_000BBA10), Flying's up/down (sub_000C12D0) and Flying (sub_000C6190).
+X86_EXTERN_FUNC(__imp__sub_000B8A40);  // may take off: this(ecx) = controller; GameCube fn_800CBF20
+X86_EXTERN_FUNC(sub_00056130);         // set an entity's velocity: this(ecx) = entity, (in*); GameCube fn_80065CB0
+static uint32_t g_glmem = 0;   // guest: velocity @0, stick @0x10
+static int glides(uint8_t* base, uint32_t actor) { return actor && (X86_MEM32(actor + 0x318u) & 0x80000u); }   // every caller's game code reads it too
+static int gl_scratch(X86Context& ctx, uint8_t* base) {
+    if (!g_glmem) { g_glmem = guest_malloc(ctx, base, 0x30u); if (g_glmem) g_glmem = (g_glmem + 15u) & ~15u; }
+    return g_glmem != 0;
+}
+static float gl_field(uint8_t* base, uint32_t actor, uint32_t f) {
+    uint32_t t = X86_MEM32(actor + 0x184u); if (!gptr(t)) return 0.f;
+    uint32_t p = X86_MEM32(X86_MEM32(t + 0x24u) + (f * 9u + X86_MEM32(actor + 0x188u)) * 4u + 8u);
+    return gptr(p) ? X86_MEMF32(p) : 0.f;
+}
+extern "C" int glide_on(uint8_t* base, uint32_t ctrl) { return glides(base, X86_MEM32(ctrl + 0xF4u)); }
+// Fly shares L with the super run and wall run, so a glider takes off only in the air and not while rising
+X86_FUNC(sub_000B8A40) { g_gb = base;
+    uint32_t ctrl = ctx.ecx;
+    __imp__sub_000B8A40(ctx, base);
+    uint32_t actor = X86_MEM32(ctrl + 0xF4u);
+    if (!ctx.eax || !glides(base, actor) || !gl_scratch(ctx, base)) return;
+    uint32_t r = ctx.eax, v = g_glmem, probe = 0x3E19999Au;
+    if (gcall(ctx, base, sub_00052F50, 0, actor, &v, 1) && X86_MEMF32(v + 8u) > 0.f) r = 0;
+    else if (gcall(ctx, base, 0, X86_MEM32(X86_MEM32(actor) + 0xE8u), actor, &probe, 1)) r = 0;
+    ctx.eax = r;
+}
+// a glider's super shot (motion 0x63) flies on: facing x field 201 x the stick (clamped to 1), up/down kept
+extern "C" int glide_super(X86Context& ctx, uint8_t* base, uint32_t ctrl) {
+    uint32_t actor = X86_MEM32(ctrl + 0xF4u);
+    if (!glides(base, actor)) return 0;
+    uint32_t m = X86_MEM32(actor + 0x1CCu), t = gptr(m) ? X86_MEM32(m + 0xB8u) : 0u;
+    if (!gptr(t) || !X86_MEM32(t + 0x48u) || X86_MEM32(t + 0x44u) != 0x63u || !gl_scratch(ctx, base)) return 0;
+    float mag = 0.f; uint32_t pad = X86_MEM32(ctrl + 0x1C4u);
+    if (gptr(pad)) { uint32_t a[2] = { 0u, g_glmem + 0x10u }; gcall(ctx, base, 0, X86_MEM32(X86_MEM32(pad) + 0x34u), pad, a, 2, &mag); }
+    if (!(mag > 0.f)) mag = 0.f; else if (mag > 1.f) mag = 1.f;
+    float s = gl_field(base, actor, 201u) * mag;
+    uint32_t v = g_glmem;
+    if (!gcall(ctx, base, sub_00052F50, 0, actor, &v, 1)) return 1;
+    X86_MEMF32(v) = X86_MEMF32(actor + 0xA0u) * s;
+    X86_MEMF32(v + 4u) = X86_MEMF32(actor + 0xA4u) * s;
+    gcall(ctx, base, sub_00056130, 0, actor, &v, 1);
+    return 1;
 }

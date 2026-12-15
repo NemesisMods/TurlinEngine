@@ -35,6 +35,12 @@ npm run pack        # dist/TurlinEngine_V<version>.zip
 
 Bump `version` in `package.json` (and the `roster extension v<N>` log line in `roster_ext.cpp` when the engine changes), then push a `v<version>` tag. The release workflow tests, packs and attaches the zip. Lab Builder's `ENGINE_VERSION` says which roster extension it needs.
 
+```sh
+git checkout main && git pull       # after the version bump is merged
+git tag v<version>                  # the version in package.json
+git push origin v<version>          # starts the release workflow
+```
+
 ## Stage files
 
 `mods\Stages\<name>.stage` holds a `clashMP.nsc` `MISSION ... ENDMISSION` block, plus:
