@@ -914,7 +914,7 @@ X86_FUNC(sub_001D7AB0) {
 void roster_init(X86Context& ctx, uint8_t* base) {
     roster_ready = 1;
     turlin_boot();
-    logs("roster extension v49 (self-contained characters joined at start; select screens filled at start; see-through Z; baton return; air throw; shield throw; gliding; stage materials; stage slots read at start; everything unlocked; near plane 0.5 m on big levels; portals pass; culling 500 m)\r\n");
+    logs("roster extension v50 (self-contained characters joined at start; select screens filled at start; see-through Z; baton return; air throw; shield throw; gliding; cloth hidden under Z; stage materials; stage slots read at start; everything unlocked; near plane 0.5 m on big levels; portals pass; culling 500 m)\r\n");
     z_init(ctx, base);
     gun_init();
     laser_init();
@@ -3099,4 +3099,15 @@ extern "C" int glide_super(X86Context& ctx, uint8_t* base, uint32_t ctrl) {
     X86_MEMF32(v + 4u) = X86_MEMF32(actor + 0xA4u) * s;
     gcall(ctx, base, sub_00056130, 0, actor, &v, 1);
     return 1;
+}
+
+// ---- cloth under Z (GameCube zactions.s cloth_update), v50: the installer's cloth.cpp calls cloth_fade in the cloth update (sub_0022E7D0) ----
+X86_EXTERN_FUNC(__imp__sub_002140B0);  // an effect's owner fade into +0x40: this(ecx) = effect; GameCube fn_803931DC
+// The cloth draw skips only at 0 and a see-through Z keeps the model's alpha at 1, so any fade or live Z fade hides it.
+extern "C" void cloth_fade(X86Context& ctx, uint8_t* base, uint32_t fx) {
+    gcall(ctx, base, __imp__sub_002140B0, 0, fx, 0, 0);
+    uint32_t owner = X86_MEM32(fx + 0x90u);
+    int faded = X86_MEMF32(fx + 0x40u) < 1.f;
+    for (int i = 0; i < 2 && !faded; i++) faded = owner && g_slot[i].actor == owner && live(ctx, base, g_slot[i]) && g_z[g_slot[i].entry].visible != 1.f;
+    if (faded) X86_MEMF32(fx + 0x40u) = 0.f;
 }
