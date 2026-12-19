@@ -6,11 +6,13 @@ A mod loader for **Xbox Recomp (15Cyber)**, [15Cyber's Windows port](https://git
 
 - a 15 x 3 character select screen (27 new slots) and a 2 x 12 stage select screen (17 new slots);
 - the abilities ImperfectLab characters use (Z button actions, gun, laser beam, damage stages, own sound banks and more);
+- arena features: stage objects held up by supports, wall cut-away, candle and fire light, HUD overlays;
+- hooks for add-ons (MK9 blood, chairs) that bring their own files;
 - a 256 MB memory upgrade.
 
 Characters come from [Lab Builder](https://nemesismods.com/#builder). Players install the engine once from [Releases](https://github.com/NemesisMods/TurlinEngine/releases); `release/README.txt` (shipped in the zip) has the steps.
 
-No game code is in this repository or its releases. The installer generates and compiles everything game-specific on the player's PC, from the code the port prepared from their own copy, with the compiler the port ships.
+No game code or game assets (this game's or any other's) are in this repository or its releases. The installer generates and compiles everything game-specific on the player's PC, from the code the port prepared from their own copy, with the compiler the port ships.
 
 ## Layout
 
@@ -49,4 +51,36 @@ git push origin v<version>          # starts the release workflow
 - `PREVIEW` and `LOADPIC`: `.big` picture movies;
 - `THUMB`: an `.xtile` (`'XTL1'` + two 128 x 128 tiles, each a 256-colour BGRA palette with Morton-swizzled indices).
 
-The files they name sit next to it. An optional `<name>.nsa` adds the stage's own materials. The DLL reads them at every start (`stage_init`). The installer keeps the player's own mission list and default pictures in `turlin_backup\`.
+The files they name sit next to it. The DLL reads them at every start (`stage_init`). The installer keeps the player's own mission list and default pictures in `turlin_backup\`.
+
+An optional `<name>.nsa` adds the stage's own materials, with these extra lines:
+
+- `lightstyle 10` .. `lightstyle 15`: the material flickers like fire;
+- `;turlin supports <breaks> <support> <metres>`: the held object breaks when its support is moved, tipped, broken or gone;
+- `;turlin wallcut <outer box> <inner box> <reach>`: leaves the outside of a building's walls out of a view that looks through them at a fighter;
+- `;turlin frames`: flipbook materials.
+
+`<name>_overlayENG.xsh` brings the stage's own HUD pictures; they are joined into `mods\HUD\hudENG.2.xsh` at every start. Stage objects named `turlight_<kind>_` (candle, dust, haze) get a small light.
+
+## Character files
+
+Lab Builder writes these next to `mods\characters\<internal>.character`. Each is optional.
+
+| File | Lines |
+|---|---|
+| `.character` | `TINT <rgb> [<mult> <add>]`: the select screen's background color behind the character. `BLOOD <0-7>`: blood color (with the blood add-on) |
+| `.burst` | `pellets <1-16>`, `spread <0-45>`, `cooldown`, `reload` (upper-body reload after a burst), `superthrow`, `grenade <bone>`, `cutscene` (gun in hand during cutscenes) |
+| `.gunprop` | the super throw's own gun: `hand`, `aim` (9 numbers), `holster <bone>` + 12 numbers, `bone <n> <x y z>`, `also <motion>`, `alsohand <motion> <hand>` + 12 numbers, `window` |
+| `.props` | `prop <bone> <hand> <motion> <anchor> <bind xyz>` + 12 numbers (up to 32: in the hand for one move, holstered otherwise), `strap <bone> <low bone> <top xyz> <bottom xyz>`, `grip <bone> <motion>` + 12 numbers, `nowallup`, `walldive <m>`, `fuse <ms>`, `pierce <projectile>`, `throwshot <health>`, `throwshotangle <degrees>` |
+
+## Add-ons
+
+Content that isn't part of a character or a stage, such as other games' effects or animations, comes as an add-on, never in this repository or the engine. Arena Lab packs it as `.imperfectaddon`; Lab Builder installs it. The engine only looks for these files in `mods\`:
+
+| Add-on | Files |
+|---|---|
+| Blood | `turlin_blood.nfx` (replaces and adds the game's blood effects), `characters\zz_turlin_*.nsa`. Without it the game's own blood is used |
+| Chairs | `turlin_chairkit.bin`, `turlin_chairkick.bin`, `turlin_chairpick_{male,female,brute}.nad`, `turlin_chairkick_{male,female,brute}_{attacker,victim}.nad`, optional `turlin_chairkit.txt` (speeds). Any fighter picks up a chair within 2 m with the left bumper (on the keyboard, the White / LB key from the port's PC Settings). The left bumper again throws and kicks it at an opponent in reach, or puts it down; brutes only put it down. Without them chairs stay where they are |
+| Steel fists | `turlin_steelrip.nad` and stage objects named `turglove_`. No stage has them yet |
+
+Optional switches in `mods\`: `turlin_lights.nfx` (replaces the small light kinds), `turlin_char_light.txt` (`<object> <gain> <ambient add>` per line), `turlin_cpu_vs_cpu.txt`, `turlin_debris_fades.txt`, `turlin_no_*.txt` (turns the named feature off).
