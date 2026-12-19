@@ -42,9 +42,14 @@ if (opt('uninstall')) {
   const rt = path.join(PORT, 'mods', 'characters', 'roster.txt');
   if (fs.existsSync(rt) && rd(rt).startsWith('# built by Turlin Engine')) {
     for (const r of ['Misc/Global.not', 'Misc/game.nfx', 'Misc/nvblist.txt', 'HUD/hudENG.1.xsh', 'HUD/hudFRA.1.xsh', 'HUD/hudGER.1.xsh', 'HUD/hudITA.1.xsh',
-      'characters/roster.txt', 'characters/zbutton.txt', 'characters/gun.bin', 'characters/laser.bin', 'characters/health.bin', 'Materials/Shaders/turlin.nsa'])
+      'characters/roster.txt', 'characters/zbutton.txt', 'characters/gun.bin', 'characters/laser.bin', 'characters/health.bin', 'characters/shield.bin',
+      'Materials/Shaders/turlin.nsa', 'Apt/clash/gamelib/bg_main.big'])
       try { fs.unlinkSync(path.join(PORT, 'mods', ...r.split('/'))); } catch (e) {}
     log('removed the files the engine joined for the added characters (the characters themselves are still in mods\\characters)');
+  }
+  if (fs.existsSync(path.join(PORT, 'mods', 'HUD', 'turlin_overlays.txt'))) {
+    for (const r of ['hudENG.2.xsh', 'turlin_overlays.txt']) try { fs.unlinkSync(path.join(PORT, 'mods', 'HUD', r)); } catch (e) {}
+    log('removed the HUD overlay file the engine joined for the added stages (their own pieces are still in mods\\Stages)');
   }
   log('Turlin Engine removed (the rest of mods/ left as it is).'); process.exit(0);
 }
@@ -317,10 +322,11 @@ function patchExe(inp) {
   const res = EXE_SITES.sites.map(s => {
     const w = all(d, Buffer.from(s.pattern, 'hex')), wp = all(d, Buffer.from(s.patched, 'hex'));
     if (w.length === 1) return { s, at: w[0], buf: Buffer.from(s.patched, 'hex'), how: 'exact' };
-    if (w.length === 0 && wp.length === 1) return { s, done: true };
+    if (w.length === 0 && wp.length === 1) return { s, done: true, was: wp[0] };
     return { s, missing: true };
   });
-  const anchors = res.filter(r => r.at !== undefined).map(r => r.at);
+  // an update over an installed engine finds every site already patched
+  const anchors = res.filter(r => r.at !== undefined || r.was !== undefined).map(r => r.at !== undefined ? r.at : r.was);
   if (anchors.length < EXE_SITES.sites.length / 2) unsupported(`only ${anchors.length} of ${EXE_SITES.sites.length} sites recognised`);
   const lo = Math.min(...anchors) - 0x3000, hi = Math.max(...anchors) + 0x3000;   // the memory code sits together: search near it only
   // pass 2: a site whose surroundings changed - find the instruction itself (or just its operand) once, inside that area
@@ -377,7 +383,7 @@ function buildStages(entry, foreign, modsPath, P, VEN) {
 }
 
 function buildMenus() {
-  const { GRID, SEL, VEN, XboxDisc } = require(path.join(HERE, 'menus.cjs'));
+  const { GRID, SEL, VEN, BGT, XboxDisc } = require(path.join(HERE, 'menus.cjs'));
   const P = 'Apt/clash/', NEW_ID = 18;   // ImperfectLab build/ui.ts NEW_ID
   const modsPath = p => path.join(PORT, 'mods', ...p.split('/'));
   const A = path.join(PORT, 'assets');
@@ -423,6 +429,11 @@ function buildMenus() {
     }
     log(`  character select: templates for ${GRID.SLOTS - NEW_ID} added slots (${NEW_ID}-${GRID.SLOTS - 1}); the game fills them from mods\\characters at every start`);
   } catch (e) { log('  select screen: ' + (e.message || e)); die('could not build the wide select screen from your game files'); }
+  // the select background behind each added character, colored by the engine from its .character TINT line
+  try {
+    fs.writeFileSync(path.join(BK, 'select', 'bg_main.big'), BGT.bgTintTemplate(entry(P + 'gamelib/bg_main.big')));
+    log('  character select: background color template for the added slots');
+  } catch (e) { log('  select background colors: ' + (e.message || e) + ' - added characters keep the gray background'); }
   // venue (stage) select: 2 x 12 (24 slots), the 7 stock stages first in the top row
   const vs = [P + 'screens/clashVenue.big', P + 'screens/clashVenue_thumbs.big'];
   if (vs.some(foreign)) log('  mods already has venue-select files: left as they are');
@@ -452,7 +463,7 @@ function buildMenus() {
   // self-contained characters: the game's own copies of the files their pieces are added to (joined by the DLL at every start)
   try {
     const ST = path.join(BK, 'stock'); fs.mkdirSync(ST, { recursive: true });
-    for (const f of ['Misc/Global.not', 'Misc/game.nfx', 'Misc/nvblist.txt', 'HUD/hudENG.1.xsh', 'HUD/hudFRA.1.xsh', 'HUD/hudGER.1.xsh', 'HUD/hudITA.1.xsh'])
+    for (const f of ['Misc/Global.not', 'Misc/game.nfx', 'Misc/nvblist.txt', 'HUD/hudENG.1.xsh', 'HUD/hudFRA.1.xsh', 'HUD/hudGER.1.xsh', 'HUD/hudITA.1.xsh', 'HUD/hudENG.2.xsh'])
       fs.writeFileSync(path.join(ST, path.basename(f)), entry(f));
     log('  characters: the game\'s own templates, effects, tuning list and HUD pictures kept in turlin_backup\\stock (each character\'s pieces are added to them at every start)');
   } catch (e) { log('  stock files: ' + (e.message || e)); die('could not read the game\'s own files for the character joins'); }
