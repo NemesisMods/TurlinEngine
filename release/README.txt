@@ -11,7 +11,9 @@ INSTALL
 
 What it does - on YOUR PC, from YOUR copy of the game, with the compiler the port already ships:
 - builds MarvelNemesis.dll with the Turlin Engine features (character slots, Z abilities, lasers, guns,
-  impersonation, health stages, baton return, air baton throw, shield throw, gliding, cloth hidden under Z, bigger heap, big-level fixes, every character and stage unlocked) for exactly the port release you have;
+  impersonation, health stages, baton return, air baton throw, shield throw, gliding, cloth hidden under Z, burst guns,
+  props held for one move, character select background colors, bigger heap, big-level fixes, stage supports, wall cut-away,
+  candle and fire light, every character and stage unlocked) for exactly the port release you have;
 - applies the 256 MB memory upgrade to MarvelNemesis.exe by finding its instructions (it refuses and changes
   nothing if your release doesn't match), and updates manifest.json to match;
 - adds the wide 15x3 character select screen (built from your own game files in assets\): the 18 originals plus 27 added
@@ -30,7 +32,13 @@ What it does - on YOUR PC, from YOUR copy of the game, with the compiler the por
 - adds new stages from mods\Stages\*.stage files (one per stage, from a stage download): each takes the next free slot
   (7, 8, ...) with its own level, picture, load screen and tile. The game reads mods\Stages every time it starts, so a
   stage you copy into mods shows up on the next start (and one you delete is gone) - no need to run the installer again;
-- lets a stage bring its own see-through materials (mods\Stages\<name>.nsa: cut-out leaves, fences, glass), read at every start;
+- lets a stage bring its own see-through materials (mods\Stages\<name>.nsa: cut-out leaves, fences, glass) and HUD pictures,
+  read at every start;
+- add-ons: MK9 blood and chairs are not part of Turlin Engine. They come as add-ons (.imperfectaddon) that Lab Builder
+  installs into mods\. Without the blood add-on the game's own blood is used; without the chairs add-on chairs stay where
+  they are. With it, any fighter picks up a chair within 2 m with the LEFT BUMPER
+  (on the keyboard: the "White / LB" key in the port's PC Settings); the left bumper again throws
+  and kicks it at an opponent in reach, or puts it down (brutes only put it down);
 - see-through invisibility: a character whose Z ability fades it (visibility below 100% in ImperfectLab) turns
   see-through at that level instead of vanishing;
 - keeps the originals in turlin_backup\ .
@@ -45,4 +53,4 @@ added and the shared files it joined; the characters' and stages' own files in m
 
 If the memory upgrade isn't supported on your port release, "Install Turlin Engine (no memory upgrade).bat"
 installs everything else.
-After installing, logs\roster.log should start with "roster extension v50", and list each added stage ("stage 7: ...").
+After installing, logs\roster.log should have the line "roster extension v190", and list each added stage ("stage 7: ...").

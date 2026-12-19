@@ -13,6 +13,8 @@ __declspec(dllimport) int __stdcall CloseHandle(void*);
 __declspec(dllimport) uint32_t __stdcall GetModuleFileNameA(void*, char*, uint32_t);
 __declspec(dllimport) uint32_t __stdcall GetLastError(void);
 __declspec(dllimport) uint32_t __stdcall GetFileAttributesA(const char*);
+__declspec(dllimport) void* __stdcall LoadLibraryA(const char*);      // v104: XInput, read directly (kernel32.def / .lib gained these two)
+__declspec(dllimport) void* __stdcall GetProcAddress(void*, const char*);
 __declspec(dllimport) unsigned long long __stdcall VirtualQuery(const void*, void*, unsigned long long);
 uint32_t R_NORM = 0x480F80u, R_ALT = 0x481510u, R_ORD = 0x481AA0u, R_T = 20u, R_N18 = 18u;
 uint32_t S_TBL = 0x481AF0u, S_N = 7u;
@@ -22,21 +24,36 @@ X86_EXTERN_FUNC(sub_00318BF0);  // CRT malloc(size)
 X86_EXTERN_FUNC(__imp__sub_000F2F90);
 X86_EXTERN_FUNC(__imp__sub_0020CA00);
 X86_EXTERN_FUNC(__imp__sub_000DB6E0);  // the human input's update: this(ecx) = human input
+X86_EXTERN_FUNC(__imp__sub_00011E90);  // v83: HUD::LoadOverlays(page name) ret 4: packs the ovr_ pictures of one page
+X86_EXTERN_FUNC(__imp__sub_00018F20);  // v83: HUD overlay players' update (this = HUD + 14784) ret 4
+X86_EXTERN_FUNC(sub_00018720);
+X86_EXTERN_FUNC(sub_0001A0F0);         // v85: track player reset (this = track)
+X86_EXTERN_FUNC(sub_00020270);         // v85: quad build (this = instance + 16; page, x, y, w, h, 1, 1) ret 28
+X86_EXTERN_FUNC(sub_0001FEC0);         // v85: quad uv (this = instance + 16; u0, v0, u1, v1)         // v83: overlay slot start (this = slot + 8; tracks, 2, flare sprite, record) ret 16
+X86_EXTERN_FUNC(__imp__sub_0003A590);  // v82: tSimCamera draw (this = the camera)
+X86_EXTERN_FUNC(__imp__sub_00038140);  // v81: tSimCamera::Update (this = the camera; flags, 15.0) ret 8
 X86_EXTERN_FUNC(__imp__sub_00030BC0);  // the damage an actor takes from a hit type: this(ecx) = actor, (u8 type), result in st0
 X86_EXTERN_FUNC(__imp__sub_0020A210);  // a model's draw: this(ecx) = model, (matrix*, flag)
 X86_EXTERN_FUNC(__imp__sub_0020F7D0);
 X86_EXTERN_FUNC(__imp__sub_0009F910);  // play a motion: this(ecx) = actor, (motion, 0 one-shot / 1 loop, ...) ret 0x18; GameCube fn_80097CE8
 X86_EXTERN_FUNC(__imp__sub_000B2F70);
+X86_EXTERN_FUNC(__imp__sub_000D05B0);  // v164: the wall attack state starts: this(ecx) = controller; picks the dive target [ctl+0x450] (an opponent >2 m below and >2 m out, else 40 m down and 40 m ahead) and plays motion 0x42 / 0x45 (power)
+X86_EXTERN_FUNC(__imp__sub_000C5470);  // v156: which wall run a controller may start: this(ecx) = controller, ret 0 none, 1 along the wall (WallRunHoriz, state 0x19), 2 up it (WallRunVert, 0x1a)
+X86_EXTERN_FUNC(__imp__sub_00040760);  // v133: a ray hit's owner: this(ecx) = hit result, reads [[ecx+0x30]+0x18] with no null check
 X86_EXTERN_FUNC(__imp__sub_000BFB40);  // a controller's animation event: this(ecx) = controller, (from, event, value, value2) ret 0x10; GameCube fn_800CDF84
 X86_EXTERN_FUNC(__imp__sub_00030B00);  // stop an actor's one-shot: this(ecx) = actor, (x) ret 4; GameCube fn_8009AEC8
 X86_EXTERN_FUNC(__imp__sub_00045A60);  // add to an actor's rage: this(ecx) = actor, (f32) ret 4; GameCube fn_80086A2C
 X86_EXTERN_FUNC(sub_000CCD90);
+X86_EXTERN_FUNC(__imp__sub_000CCD90);   // a controller's launch: this(ecx) = controller, 4 args (lock-on, ...) ret 0x10; picks the target, then aims the projectile from its marker at it, or along the facing with none
+X86_EXTERN_FUNC(__imp__sub_000CADF0);   // the launch's target pick in a cone in front: this(ecx) = controller, 5 args ret 0x14; 0 = none
 X86_EXTERN_FUNC(sub_00096A40);  // is an action held: this(ecx) = controller, (action) ret 4; GameCube fn_800CC148  // a controller launches its picked projectile: this(ecx) = controller, (a, b, c, d) ret 0x10; GameCube fn_800F0C70  // was an action pressed: this(ecx) = controller, (action) ret 4; GameCube fn_800CC0BC  // a model's pose: this(ecx) = model, (matrices*, flag); GameCube fn_8019D5E0
 X86_EXTERN_FUNC(__imp__sub_00278050);  // the game clock's frame update: this(ecx) = the clock (0x49E8E0)
 X86_EXTERN_FUNC(__imp__sub_00063EB0);  // an entity's logic pass: this(ecx) = entity
+X86_EXTERN_FUNC(__imp__sub_00063AC0);  // v183c: an entity's first update (walks [this+0x24])
 X86_EXTERN_FUNC(__imp__sub_000640B0);  // an entity's pose pass: this(ecx) = entity
 X86_EXTERN_FUNC(__imp__sub_002CEC40);
 X86_EXTERN_FUNC(__imp__sub_000AB770);  // an entity from its handle (cdecl)
+X86_EXTERN_FUNC(sub_000D8840);         // v100: a brain lets go of what it carries (thiscall brain, 1 unused arg, ret 4): clears +0xF8/+0xFC, +0x1A8 = 1
 X86_EXTERN_FUNC(__imp__sub_0008D5D0);  // the AI enemy choice's skip test (cdecl brain actor, candidate): 1 = not an enemy
 X86_EXTERN_FUNC(__imp__sub_0006FC40);  // the actor's target (thiscall actor): the brain's, else [actor+0x19C]
 X86_EXTERN_FUNC(__imp__sub_00209FA0);
@@ -47,19 +64,41 @@ static const int MAX_NEW = 27;   // the 15 x 3 select grid: 18 originals + 27
 static char g_dir[600];
 static char g_log[262144];
 static uint32_t g_logn = 0;
+static uint32_t g_logdone = 0; static int g_logwhole = 1;      // v180: bytes already in the log file / rewrite it whole next time
 
 static uint32_t slen(const char* s) { uint32_t n = 0; while (s[n]) n++; return n; }
-static void logs(const char* s) { while (*s && g_logn < sizeof(g_log) - 1) g_log[g_logn++] = *s++; }
+// v179: the log keeps going: when the 256 KB are full, the oldest lines after the first 48 KB (the start-up lines) are dropped
+__attribute__((noinline)) static void log_room() {
+    const uint32_t KEEP = 49152u; uint32_t from = KEEP + 65536u;
+    while (from < g_logn && g_log[from - 1] != '\n') from++;
+    if (from >= g_logn) { g_logn = KEEP; return; }
+    const char* mk = "[... older lines dropped to make room ...]\r\n"; uint32_t m = 0; while (mk[m]) m++;
+    uint32_t to = KEEP; for (uint32_t i = 0; i < m; i++) g_log[to++] = mk[i];
+    for (uint32_t i = from; i < g_logn; i++) g_log[to++] = g_log[i];
+    g_logn = to; g_logwhole = 1;
+}
+__attribute__((noinline)) static void logs(const char* s) { while (*s) { if (g_logn >= sizeof(g_log) - 1) log_room(); g_log[g_logn++] = *s++; } }
 static void logn(uint32_t v) { char b[12]; int i = 11; b[i] = 0; do { b[--i] = (char)('0' + v % 10); v /= 10; } while (v); logs(b + i); }
+static void logx(uint32_t v);
 static void path(char* out, const char* rel) { uint32_t n = slen(g_dir); for (uint32_t i = 0; i < n; i++) out[i] = g_dir[i]; uint32_t j = 0; while (rel[j]) { out[n + j] = rel[j]; j++; } out[n + j] = 0; }
 static int write_to(const char* p) {
     void* h = CreateFileA(p, 0x40000000u /*GENERIC_WRITE*/, 3, 0, 2 /*CREATE_ALWAYS*/, 0x80, 0);
     if (h == (void*)~(uintptr_t)0) return 0;
     uint32_t w; WriteFile(h, g_log, g_logn, &w, 0); CloseHandle(h); return 1;
 }
+// v180: Alex: "it chugged a little bit there and there was some slowdown". Every logged line rewrote the whole log file (up to
+// 256 KB, on the OneDrive desktop) - dozens of times in one frame when shelves shatter. Now only the new lines are appended; the
+// file is rewritten whole only after the log dropped its oldest lines (log_room) or if appending fails.
+static int append_to(const char* p) {
+    void* h = CreateFileA(p, 4u /*FILE_APPEND_DATA*/, 3, 0, 4 /*OPEN_ALWAYS*/, 0x80, 0);
+    if (h == (void*)~(uintptr_t)0) return 0;
+    uint32_t w = 0; int ok = WriteFile(h, g_log + g_logdone, g_logn - g_logdone, &w, 0) && w == g_logn - g_logdone; CloseHandle(h); return ok;
+}
 static void flush_log() {
     char p[700];
-    if (g_dir[0]) { path(p, "logs\\roster.log"); if (write_to(p)) return; logs("[logs folder failed, error "); logn(GetLastError()); logs("]\r\n"); path(p, "roster.log"); if (write_to(p)) return; }
+    if (g_dir[0]) { path(p, "logs\\roster.log");
+        if (!g_logwhole && g_logdone <= g_logn) { if (g_logdone == g_logn || append_to(p)) { g_logdone = g_logn; return; } }
+        if (write_to(p)) { g_logdone = g_logn; g_logwhole = 0; return; } logs("[logs folder failed, error "); logn(GetLastError()); logs("]\r\n"); path(p, "roster.log"); if (write_to(p)) return; }
     write_to("roster.log");
     write_to("C:\\Users\\Public\\roster.log");
 }
@@ -177,7 +216,7 @@ __declspec(dllimport) int __stdcall CreateDirectoryA(const char*, void*);
 }
 static const uint32_t S_STOCK = 7u, S_MAX = 24u, S_REC = 65u, S_ADD = S_MAX - S_STOCK;
 struct Stage { char file[64], name[32], text[32], preview[64], loadpic[64], thumb[64]; char block[2048]; uint32_t blen; };
-static Stage g_st[S_ADD];
+static Stage g_st[S_ADD]; static uint32_t g_stn = 0;   // g_stn (v140): the added stages in the list
 static uint8_t g_fa[1u << 21], g_fb[1u << 21], g_fc[1u << 21];
 static const uint32_t FBUF = 1u << 21;
 __attribute__((noinline)) static uint32_t read_file(const char* p, uint8_t* buf, uint32_t cap) {   // bytes read; ~0 = missing / too big
@@ -373,6 +412,7 @@ __attribute__((noinline)) static void stage_init(X86Context& ctx, uint8_t* base)
         logs("stage "); logn(S_STOCK + n); logs(": "); logs(g_st[n].name); logs(" \""); logs(g_st[n].text); logs("\" ("); logs(names[i]); logs(")\r\n");
         n++;
     }
+    g_stn = n;
     if (nn > S_ADD) logs("more stage files than free slots: the rest are skipped\r\n");
     // 2. clashMP.nsc = the installer's base + the added missions
     char bp[700]; path(bp, "turlin_backup\\clashMP.base.nsc");
@@ -465,11 +505,20 @@ static uint32_t sel_uint(const char* s) {
     while (*s >= '0' && *s <= '9') v = v * 10 + (uint32_t)(*s++ - '0');
     return v;
 }
-struct SelChar { uint32_t color, voice; };
+struct SelChar { uint32_t color, voice; int tint; uint32_t tint_add1, tint_mul3, tint_add3; };
+// v181: .character "TINT <rgb> [<mult rgb> <add rgb>]" (hex): the select screen's background colour behind this character
+// (Punisher: TINT A81C1C 3F3F3F 8E2222 = red). With one number the rest follow from it (mult 3F3F3F, add 85 %).
+static uint32_t tint_hex(const char*& s) {
+    while (*s == ' ' || *s == '\t') s++;
+    if (*s == '#') s++; if (s[0] == '0' && (s[1] == 'x' || s[1] == 'X')) s += 2;
+    uint32_t v = 0; int n = 0;
+    for (;; s++, n++) { char c = up(*s); if (c >= '0' && c <= '9') v = v * 16u + (uint32_t)(c - '0'); else if (c >= 'A' && c <= 'F') v = v * 16u + (uint32_t)(c - 'A' + 10); else break; }
+    return n ? (v & 0xFFFFFFu) : 0xFFFFFFFFu;
+}
 static SelChar g_sel[MAX_NEW];
 __attribute__((noinline)) static void sel_character(const char* internal, SelChar& c) {
     char rel[120] = "mods\\characters\\", p[700]; sel_cat(rel, internal, 100); sel_cat(rel, ".character", 120);
-    c.color = 0xFFFFFFu; c.voice = 0;
+    c.color = 0xFFFFFFu; c.voice = 0; c.tint = 0;
     path(p, rel); uint32_t n = read_file(p, g_fa, 65536); if (n == ~0u) return;
     for (uint32_t i = 0; i < n;) {
         uint32_t e = i; while (e < n && g_fa[e] != '\n') e++;
@@ -477,6 +526,13 @@ __attribute__((noinline)) static void sel_character(const char* internal, SelCha
         char w1[64], w2[64], rest[64]; words((const char*)g_fa + i, le - i, w1, w2, rest);
         if (s_ieq(w1, "COLOR")) c.color = sel_uint(w2) & 0xFFFFFFu;
         else if (s_ieq(w1, "VOICE")) c.voice = sel_uint(w2);
+        else if (s_ieq(w1, "TINT")) {
+            const char* q = rest; uint32_t a = tint_hex(q), m = tint_hex(q), b = tint_hex(q);
+            if (a != 0xFFFFFFFFu) {
+                if (m == 0xFFFFFFFFu || b == 0xFFFFFFFFu) { m = 0x3F3F3Fu; b = 0; for (int k = 0; k < 24; k += 8) b |= ((((a >> k) & 0xFFu) * 85u / 100u) & 0xFFu) << k; }
+                c.tint = 1; c.tint_add1 = a; c.tint_mul3 = m; c.tint_add3 = b;
+            }
+        }
         i = e + 1;
     }
 }
@@ -589,6 +645,27 @@ __attribute__((noinline)) static void sel_portraits(const Entry* e, uint32_t cou
     if (wrote) { logs("select screen: "); logn(wrote); logs(" portrait file(s) written\r\n"); }
     if (kept) { logs("select screen: "); logn(kept); logs(" portrait file(s) left as they are (the character brings none of its own)\r\n"); }
 }
+// v181: the background tint (apt\clash\gamelib\bg_main.big): the installer's template has a frame for every added id 22-45 with
+// placeholder colours 0x7E61/62/63 << 16 | id (sprites 11 and 16: two of each); filled here (TINT or grey) and written to mods.
+__attribute__((noinline)) static void sel_bgtint(uint32_t count) {
+    char p[700]; path(p, "turlin_backup\\select\\bg_main.big");
+    uint32_t n = read_file(p, g_fb, FBUF);
+    if (n == ~0u) { logs("select screen: no background tint template (run the Turlin Engine installer): mods\\Apt\\clash\\gamelib\\bg_main.big left as it is\r\n"); return; }
+    uint32_t done = 0, tinted = 0;
+    for (uint32_t o = 0; o + 4 <= n; o++) {
+        uint32_t v = le32r(g_fb + o), hi = v >> 16, id = v & 0xFFFFu;
+        if (hi < 0x7E61u || hi > 0x7E63u || id < 22u || id > 45u) continue;
+        uint32_t i = id - SEL_NEW; const SelChar* c = (i < count && g_sel[i].tint) ? &g_sel[i] : 0;
+        uint32_t w = hi == 0x7E61u ? (c ? c->tint_add1 : 0x979797u) : hi == 0x7E62u ? (0xFF000000u | (c ? c->tint_mul3 : 0x6B6B6Bu)) : (c ? c->tint_add3 : 0x6A6A6Au);
+        le32w(g_fb + o, w); done++; if (c && hi == 0x7E61u) tinted++;
+        o += 3;
+    }
+    if (done != 6u * 24u) { logs("select screen: the background tint template is not this engine's (run the Turlin Engine installer)\r\n"); return; }
+    path(p, "mods\\Apt\\clash\\gamelib\\bg_main.big");
+    int r = write_if_changed(p, g_fb, n);
+    if (r > 0) { logs("select screen: wrote mods\\Apt\\clash\\gamelib\\bg_main.big ("); logn(tinted / 2u); logs(" character(s) with their own background colour)\r\n"); }
+    else if (r < 0) logs("select screen: could not write mods\\Apt\\clash\\gamelib\\bg_main.big\r\n");
+}
 __attribute__((noinline)) static void select_init(const Entry* e, int count_) {
     uint32_t count = count_ < 0 ? 0u : (uint32_t)count_; if (count > SEL_SLOTS - SEL_NEW) count = SEL_SLOTS - SEL_NEW;
     char p[700]; path(p, "turlin_backup\\select\\main.big");
@@ -599,6 +676,7 @@ __attribute__((noinline)) static void select_init(const Entry* e, int count_) {
     sel_movie("turlin_backup\\select\\charselect.big", "mods\\Apt\\clash\\screens\\clashCharSelect.big", 1, e, count);
     sel_tiles(e, count);
     sel_portraits(e, count);
+    sel_bgtint(count);
     if (count) { logs("select screen: "); logn(count); logs(" added character(s), slots 18-"); logn(SEL_NEW + count - 1); logs("\r\n"); }
     else logs("select screen: no added characters (every added slot is locked)\r\n");
 }
@@ -618,7 +696,7 @@ __attribute__((noinline)) static void select_init(const Entry* e, int count_) {
 // Without any such piece nothing is joined: an export from an ImperfectLab older than 1.82 wrote the shared files whole.
 uint32_t E_CACHE = 450000u;   // the effect cache (the generated overrides read it): grown when the characters' effects need more
 static uint8_t g_fo[1u << 21];
-struct Piece { char internal[32], name[32], stats[32], alt[32], z[200]; int hasZ, ret, air; float drop; char list[4][64]; uint32_t nlist, fx_add, fx_base; };
+struct Piece { char internal[32], name[32], stats[32], alt[32], z[200]; int hasZ, ret, air; float drop; char list[4][64]; uint32_t nlist, fx_add, fx_base; int blood; };
 static Piece g_pc[MAX_NEW + 8]; static uint32_t g_npc = 0, g_retn = 0, g_airn = 0;
 static int parse_num(const char*& s, float* out);
 static const char* JOIN_HEAD = "# built by Turlin Engine from mods\\characters\\*.character at every start - do not edit\r\n";
@@ -629,7 +707,7 @@ __attribute__((noinline)) static int pc_parse(const char* file, Piece& c) {
     uint32_t n = read_file(p, g_fa, 65536); if (n == ~0u) return 0;
     uint32_t L = slen(file); if (L < 11 || L - 10 > 31) return 0;
     for (uint32_t i = 0; i < 32; i++) c.internal[i] = i < L - 10 ? file[i] : 0;
-    c.name[0] = c.stats[0] = c.alt[0] = c.z[0] = 0; c.hasZ = c.ret = c.air = 0; c.drop = 0.f; c.nlist = 0; c.fx_add = c.fx_base = 0;
+    c.name[0] = c.stats[0] = c.alt[0] = c.z[0] = 0; c.hasZ = c.ret = c.air = 0; c.drop = 0.f; c.nlist = 0; c.fx_add = c.fx_base = 0; c.blood = 0;
     for (uint32_t i = 0; i < n;) {
         uint32_t e = i; while (e < n && g_fa[e] != '\n') e++;
         uint32_t le = e; if (le > i && g_fa[le - 1] == '\r') le--;
@@ -638,6 +716,7 @@ __attribute__((noinline)) static int pc_parse(const char* file, Piece& c) {
         else if (s_ieq(w1, "STATS")) scpy(c.stats, w2, 32);
         else if (s_ieq(w1, "ALTSTATS")) scpy(c.alt, w2, 32);
         else if (s_ieq(w1, "LIST")) { if (c.nlist < 4) scpy(c.list[c.nlist++], rest, 64); }
+        else if (s_ieq(w1, "BLOOD")) { uint32_t b = sel_uint(w2); c.blood = b <= 7u ? (int)b : 0; }   // v174: 0 red (default) 1 green 2 orange 3 dark blue 4 dark red 5 none 6 bright green 7 purple
         else if (s_ieq(w1, "THROWRETURN")) c.ret = 1;
         else if (s_ieq(w1, "AIRTHROW")) { const char* r = w2; c.air = parse_num(r, &c.drop); }
         else if (s_ieq(w1, "EFFECTS")) { c.fx_add = sel_uint(w2); const char* r = rest; while (*r && *r != ' ' && *r != '\t') r++; while (*r == ' ' || *r == '\t') r++; c.fx_base = sel_uint(r); }
@@ -688,10 +767,131 @@ __attribute__((noinline)) static void pc_table(uint32_t count, const char* tail,
     pc_write(dst, g_fo, n, c > 0, dst + 16);
 }
 // stock + pieces of a text file; pieces are whole files (tail) or the LIST lines (tail 0)
+static const char ENGINE_NFX[] =
+    "; Turlin Engine effects (v54): the size objects' bursts, after Magneto's megPowerOn\r\npartsys pymGrowFX2\r\nmaterial GE_PAR_starburst_01_BW\r\npart_life 0.25\r\ntype_flags2 0x20882201\r\narea_type 6\r\nmax_particles 12\r\nendcol (255,40,110,255)\r\ntype_flags 0x8081\r\npart_size0 3\r\npart_size1 1.5\r\npartfadeout 0.0\r\npartfadein 0.0\r\nflags 0x60000000\r\nturbulence 0.0\r\ngravity 0.0\r\nspawn_delay 0.0\r\nend\r\n\r\npartsys pymGrowFX0\r\nmaterial GE_PAR_starburst_01_BW\r\npart_life 0.5\r\ntype_flags2 0x20882201\r\narea_type 6\r\nmax_particles 12\r\nendcol (255,40,110,255)\r\ntype_flags 0x8081\r\npart_size0 2\r\npart_size1 0.3\r\npartfadeout 0.1\r\npartfadein 0.0\r\nflags 0x60000000\r\nturbulence 0.0\r\ngravity 0.0\r\nspawn_delay 0.0\r\nend\r\n\r\npartsys pymGrowFX1\r\n"
+    "material GE_radialAlpha\r\npart_life 0.5\r\ntype_flags2 0x20882201\r\narea_type 6\r\nmax_particles 12\r\nendcol (255,40,110,255)\r\ntype_flags 0x9\r\npart_size0 2.5\r\npart_size1 0.4\r\nstartcol (255,150,190,255)\r\ntile 0.7\r\npartfadeout 0.1\r\npartfadein 0.0\r\nflags 0x60000000\r\nturbulence 0.0\r\ngravity 0.0\r\nspawn_delay 0.0\r\nend\r\n\r\ncontroller pymGrowFX\r\neffectname pymGrowFX2\r\neffectname pymGrowFX0\r\neffectname pymGrowFX1\r\nend\r\n\r\npartsys pymShrinkFX2\r\nmaterial GE_PAR_starburst_01_BW\r\npart_life 0.25\r\ntype_flags2 0x20882201\r\narea_type 6\r\nmax_particles 12\r\nendcol (255,255,40,30)\r\ntype_flags 0x8081\r\npart_size0 3\r\npart_size1 1.5\r\npartfadeout 0.0\r\npartfadein 0.0\r\nflags 0x60000000\r\nturbulence 0.0\r\ngravity 0.0\r\nspawn_delay 0.0\r\nend\r\n\r\n"
+    "partsys pymShrinkFX0\r\nmaterial GE_PAR_starburst_01_BW\r\npart_life 0.5\r\ntype_flags2 0x20882201\r\narea_type 6\r\nmax_particles 12\r\nendcol (255,255,40,30)\r\ntype_flags 0x8081\r\npart_size0 2\r\npart_size1 0.3\r\npartfadeout 0.1\r\npartfadein 0.0\r\nflags 0x60000000\r\nturbulence 0.0\r\ngravity 0.0\r\nspawn_delay 0.0\r\nend\r\n\r\npartsys pymShrinkFX1\r\nmaterial GE_radialAlpha\r\npart_life 0.5\r\ntype_flags2 0x20882201\r\narea_type 6\r\nmax_particles 12\r\nendcol (255,255,40,30)\r\ntype_flags 0x9\r\npart_size0 2.5\r\npart_size1 0.4\r\nstartcol (255,255,170,150)\r\ntile 0.7\r\npartfadeout 0.1\r\npartfadein 0.0\r\nflags 0x60000000\r\nturbulence 0.0\r\ngravity 0.0\r\nspawn_delay 0.0\r\nend\r\n\r\ncontroller pymShrinkFX\r\neffectname pymShrinkFX2\r\neffectname pymShrinkFX0\r\n"
+    "effectname pymShrinkFX1\r\nend\r\n\r\n\r\n"
+    "partsys pymTunnelFX2\r\nmaterial GE_PAR_starburst_01_BW\r\npart_life 0.35\r\ntype_flags2 0x20882201\r\narea_type 6\r\nmax_particles 12\r\nendcol (255,190,120,255)\r\ntype_flags 0x8081\r\npart_size0 5\r\npart_size1 2.5\r\npartfadeout 0.0\r\npartfadein 0.0\r\nflags 0x60000000\r\nturbulence 0.0\r\ngravity 0.0\r\nspawn_delay 0.0\r\nend\r\n\r\npartsys pymTunnelFX0\r\nmaterial GE_PAR_starburst_01_BW\r\npart_life 0.7\r\ntype_flags2 0x20882201\r\narea_type 6\r\nmax_particles 12\r\nendcol (255,190,120,255)\r\ntype_flags 0x8081\r\npart_size0 3.5\r\npart_size1 0.5\r\npartfadeout 0.1\r\npartfadein 0.0\r\nflags 0x60000000\r\nturbulence 0.0\r\ngravity 0.0\r\nspawn_delay 0.0\r\nend\r\n\r\npartsys pymTunnelFX1\r\nmaterial GE_radialAlpha\r\npart_life 0.7\r\ntype_flags2 0x20882201\r\narea_type 6\r\n"
+    "max_particles 12\r\nendcol (255,190,120,255)\r\ntype_flags 0x9\r\npart_size0 4\r\npart_size1 0.6\r\nstartcol (255,255,255,255)\r\ntile 0.7\r\npartfadeout 0.1\r\npartfadein 0.0\r\nflags 0x60000000\r\nturbulence 0.0\r\ngravity 0.0\r\nspawn_delay 0.0\r\nend\r\n\r\n"
+    "worldfx pymTunnelFlash\r\nduration 0.9\r\nintensity0 255\r\nradius0 1000\r\nradius1 1000\r\nend\r\n\r\nshockwave pymTunnelWave\r\nstartcol (255,210,160,255)\r\nendcol (255,120,70,255)\r\nmax_particles 30\r\nduration 1.2\r\npart_size0 0\r\npart_size1 0\r\nzoffset 0\r\nradius0 0\r\nradius1 45\r\nwidth0 5\r\nwidth1 5\r\nfadeout 0.7\r\nmaterial GE_bwbGradiantAdd\r\ntype_flags 0x800102\r\nflags 0x400000\r\nrenderradius -1\r\nend\r\n\r\nshockwave pymTunnelWave2\r\nstartcol (255,150,230,255)\r\nendcol (255,60,160,255)\r\nmax_particles 30\r\nduration 0.8\r\npart_size0 0\r\npart_size1 0\r\nzoffset 0\r\nradius0 0\r\nradius1 25\r\nwidth0 2\r\nwidth1 2\r\nfadeout 0.7\r\nmaterial GE_bwbGradiantAdd\r\ntype_flags 0x800102\r\nflags 0x400000\r\nrenderradius -1\r\nend\r\n\r\npartsys pymTunnelGlow\r\n"
+    "max_particles 1\r\npart_size0 2\r\npart_size1 30\r\npart_life 1.2\r\ntype_flags2 0x80201\r\ntype_flags 0x9\r\nmaterial GE_radialAlpha\r\nstartcol (255,190,120,255)\r\nendcol (255,255,255,255)\r\nzoffset 1.5\r\nflags 0xa0000000\r\npartfadeout 0.7\r\nduration 0.0\r\nspawn_delay 0.0\r\ngravity 0.0\r\nturbulence 0.0\r\ntile2 0.8\r\nend\r\n\r\ncontroller pymTunnelFX\r\neffectname pymTunnelFlash\r\neffectname pymTunnelWave\r\neffectname pymTunnelWave2\r\neffectname pymTunnelGlow\r\neffectname pymTunnelFX2\r\neffectname pymTunnelFX0\r\neffectname pymTunnelFX1\r\neffectname camShakeMed\r\neffectname rumbleMed\r\nend\r\n\r\n\r\n"
+"partsys pymZapA\r\nmaterial GE_PAR_ElectricParticles\r\nmax_particles 14\r\nspawn_delay 0\r\npart_life 0.15\r\npart_size0 2.2\r\npart_size1 3.2\r\narea (2.2,2.2,2.6)\r\nzoffset 2.5\r\nduration 0.3\r\nstartcol (255,220,240,255)\r\nendcol (255,90,170,255)\r\ntype_flags 0x8001\r\ntype_flags2 0x1\r\nflags 0x400000\r\npriority 5\r\nturbulence 0.0\r\ngravity 0.0\r\npartfadein 0.0\r\nend\r\n\r\n"
+    "partsys pymZapB\r\nstartcol (255,230,245,255)\r\nendcol (255,60,140,255)\r\nmax_particles 16\r\nspawn_delay 0\r\npart_life 0.6\r\npart_size0 1.5\r\npart_size1 1.5\r\nwidth 0.03\r\npartfadeout 0.4\r\nvelocity (0,6,0)\r\nmaxspread 1\r\ngravity 8\r\nzoffset 2.5\r\nduration 0.3\r\ntype_flags 0x400\r\ntype_flags2 0x1\r\npriority 3\r\nprimitive 4\r\nend\r\n\r\n"
+    "controller pymZap\r\neffectname pymZapA\r\neffectname pymZapB\r\nend\r\n\r\ncontroller pymZapGo\r\neffectname pymZapA\r\neffectname pymZapB\r\nsoundid 283\r\nend\r\n\r\n"      // v86: electricity on the time machine from the impact until the warp (pym_zap)
+    "controller pymTunnelHold\r\neffectname pymTunnelFlash\r\nend\r\n\r\n"
+    "partsys pymFireA\r\nmaterial GE_PAR_FireSprite_04\r\nstartcol (128,128,128,128)\r\nendcol (128,128,128,128)\r\nmax_particles 24\r\nspawn_delay 0.04\r\npart_life 0.6\r\npart_size0 0.9\r\npart_size1 0.3\r\npartfadein 0.4\r\npartfadeout 0.8\r\ngravity 0.0\r\nrotate_speed 60\r\ntype_flags 0x8081\r\ntype_flags2 0x1\r\nturbulence 0.0\r\nrendermax 60\r\nvelocity (0,0,2.2)\r\nmaxspread 0.35\r\nend\r\n\r\npartsys pymFireSmoke\r\nmaterial GE_PAR_smokeSprite\r\nstartcol (90,120,110,100)\r\nmax_particles 8\r\nspawn_delay 0.35\r\npart_life 3.5\r\npart_size0 0.8\r\npart_size1 2.6\r\nrotate_speed 33\r\ntype_flags 0x1008041\r\ntype_flags2 0x1\r\nrendermax 30\r\npartfadeout 0.1\r\nendcol (90,0,0,0)\r\nend\r\n\r\nlight pymFireLight\r\nsize 9\r\nintensity 3\r\nfalloff 0.15\r\nlightstyle 1\r\nstartcol (255,255,140,50)\r\ntype_flags 0x201\r\nflags 0x2000\r\nrenderradius -1\r\nend\r\n\r\nbillboard pymFireHalo\r\nmaterial GE_PAR_lensFlare_01_BW\r\nstartcol (110,255,150,60)\r\nheight 3.5\r\nwidth 1.75\r\nchange_speed 0\r\ntype_flags 0x1\r\nlightstyle 1\r\nend\r\n\r\nproject pymFireProjA\r\nmaterial project_pymfire\r\nsize 9\r\nfov 100\r\nstartcol (255,255,170,90)\r\nspin (90,0,0)\r\ntype_flags 0x73\r\nrotate_speed (0,35,0)\r\nrenderradius 40\r\nend\r\n\r\ncontroller pymFire\r\neffectname pymFireA\r\neffectname pymFireSmoke\r\neffectname pymFireLight\r\neffectname pymFireHalo\r\nsoundid 257\r\nend\r\n\r\ncontroller pymFireProj\r\neffectname pymFireProjA\r\nend\r\n\r\n"      // v96
+    // v114 steel fists: the gloves on fire (flames + smoke from both hand markers, a flickering light) and the punch explosion at a hand
+    "partsys sfFireA\r\nmaterial GE_PAR_FireSprite_04\r\nstartcol (128,128,128,128)\r\nendcol (128,128,128,128)\r\nmax_particles 30\r\nspawn_delay 0.03\r\npart_life 0.55\r\npart_size0 1.3\r\npart_size1 0.4\r\npartfadein 0.3\r\npartfadeout 0.8\r\ngravity 0.0\r\nrotate_speed 60\r\ntype_flags 0x8081\r\ntype_flags2 0x1\r\nturbulence 0.0\r\nrendermax 60\r\nvelocity (0,0,2.6)\r\nmaxspread 0.45\r\narea (0.35,0.35,0.3)\r\nend\r\n\r\n"
+    "partsys sfFireSmoke\r\nmaterial GE_PAR_smokeSprite\r\nstartcol (90,120,110,100)\r\nmax_particles 8\r\nspawn_delay 0.25\r\npart_life 1.6\r\npart_size0 0.6\r\npart_size1 2.0\r\nrotate_speed 33\r\ntype_flags 0x1008041\r\ntype_flags2 0x1\r\nrendermax 30\r\npartfadeout 0.1\r\nendcol (90,0,0,0)\r\nend\r\n\r\n"
+    "light sfFireLight\r\nsize 6\r\nintensity 2.5\r\nfalloff 0.15\r\nlightstyle 1\r\nstartcol (255,255,140,50)\r\ntype_flags 0x201\r\nflags 0x2000\r\nrenderradius -1\r\nend\r\n\r\n"
+    "partsys sfPunchBoom\r\nmaterial ge_vol_explosion01\r\ntype_flags 0x1008083\r\ntype_flags2 0x8000\r\narea (0.5,0.5,0.4)\r\npart_size0 1.6\r\npart_size1 3.2\r\nrotate_speed 22\r\ncoltype 2\r\nspawn_delay 0.0\r\nduration 0.3\r\nmax_particles 10\r\ngravity -2\r\npartfadeout 0.1\r\nendcol (255,255,255,255)\r\nend\r\n\r\n"
+    "controller sfGloveFire\r\neffectname sfFireA\r\nmarkertype 21\r\nmarker_index 1\r\neffectname sfFireA\r\nmarkertype 21\r\nmarker_index 2\r\neffectname sfFireSmoke\r\nmarkertype 21\r\nmarker_index 1\r\neffectname sfFireSmoke\r\nmarkertype 21\r\nmarker_index 2\r\neffectname sfFireLight\r\nmarkertype 21\r\nmarker_index 1\r\nsoundid 257\r\nend\r\n\r\n"
+    "controller sfPunchExpR\r\neffectname sfPunchBoom\r\nmarkertype 21\r\nmarker_index 1\r\neffectname sprkLrg\r\nmarkertype 21\r\nmarker_index 1\r\npriority 2\r\nrenderradius 20\r\nsoundid 254\r\nend\r\n\r\n"
+    "controller cageBoom\r\neffectname sfPunchBoom\r\neffectname sprkLrg\r\npriority 2\r\nrenderradius 60\r\nsoundid 254\r\nend\r\n\r\n"      // v122: the cage roof hits the mat
+    "controller sfPunchExpL\r\neffectname sfPunchBoom\r\nmarkertype 21\r\nmarker_index 2\r\neffectname sprkLrg\r\nmarkertype 21\r\nmarker_index 2\r\npriority 2\r\nrenderradius 20\r\nsoundid 254\r\nend\r\n\r\n"      // v96: stage effect markers (pymfx_fire_<n>, pymfx_fproj_<n>): flames, smoke, a flickering light, a halo; the projected flame light
+      // v74: the flash alone, to hold the screen white while the camera catches up
+
+    // v69: the tunnel's words (see pym_words): one still particle each, its material = a texture of the stage (mua_pymtxt*)
+    "partsys pymTxtGo\r\nmax_particles 1\r\npart_size0 7\r\npart_size1 7\r\npart_life 2.2\r\ntype_flags2 0x80201\r\ntype_flags 0x9\r\nmaterial mua_pymtxtgo\r\nstartcol (255,255,255,255)\r\nendcol (255,255,255,255)\r\nzoffset 4.6\r\nflags 0xa0000000\r\npartfadeout 0.3\r\nduration 0.0\r\nspawn_delay 0.0\r\ngravity 0.0\r\nturbulence 0.0\r\nend\r\n\r\npartsys pymTxtHome\r\nmax_particles 1\r\npart_size0 7\r\npart_size1 7\r\npart_life 4.0\r\ntype_flags2 0x80201\r\ntype_flags 0x9\r\nmaterial mua_pymtxthome\r\nstartcol (255,255,255,255)\r\nendcol (255,255,255,255)\r\nzoffset 2.8\r\nflags 0xa0000000\r\npartfadeout 0.3\r\nduration 0.0\r\nspawn_delay 2.2\r\ngravity 0.0\r\nturbulence 0.0\r\nend\r\n\r\npartsys pymTxtD1\r\nmax_particles 1\r\npart_size0 7\r\npart_size1 7\r\npart_life 4.0\r\ntype_flags2 0x80201\r\ntype_flags 0x9\r\nmaterial mua_pymtxtd1\r\nstartcol (255,255,255,255)\r\nendcol (255,255,255,255)\r\nzoffset 2.8\r\nflags 0xa0000000\r\npartfadeout 0.3\r\nduration 0.0\r\nspawn_delay 2.2\r\ngravity 0.0\r\nturbulence 0.0\r\nend\r\n\r\npartsys pymTxtD2\r\nmax_particles 1\r\npart_size0 7\r\npart_size1 7\r\npart_life 4.0\r\ntype_flags2 0x80201\r\ntype_flags 0x9\r\nmaterial mua_pymtxtd2\r\nstartcol (255,255,255,255)\r\nendcol (255,255,255,255)\r\nzoffset 2.8\r\nflags 0xa0000000\r\npartfadeout 0.3\r\nduration 0.0\r\nspawn_delay 2.2\r\ngravity 0.0\r\nturbulence 0.0\r\nend\r\n\r\npartsys pymTxtD3\r\nmax_particles 1\r\npart_size0 7\r\npart_size1 7\r\npart_life 4.0\r\ntype_flags2 0x80201\r\ntype_flags 0x9\r\nmaterial mua_pymtxtd3\r\nstartcol (255,255,255,255)\r\nendcol (255,255,255,255)\r\nzoffset 2.8\r\nflags 0xa0000000\r\npartfadeout 0.3\r\nduration 0.0\r\nspawn_delay 2.2\r\ngravity 0.0\r\nturbulence 0.0\r\nend\r\n\r\npartsys pymTxtD4\r\nmax_particles 1\r\npart_size0 7\r\npart_size1 7\r\npart_life 4.0\r\ntype_flags2 0x80201\r\ntype_flags 0x9\r\nmaterial mua_pymtxtd4\r\nstartcol (255,255,255,255)\r\nendcol (255,255,255,255)\r\nzoffset 2.8\r\nflags 0xa0000000\r\npartfadeout 0.3\r\nduration 0.0\r\nspawn_delay 2.2\r\ngravity 0.0\r\nturbulence 0.0\r\nend\r\n\r\ncontroller pymTextHome\r\neffectname pymTxtGo\r\neffectname pymTxtHome\r\nend\r\n\r\ncontroller pymTextD1\r\neffectname pymTxtGo\r\neffectname pymTxtD1\r\nend\r\n\r\ncontroller pymTextD2\r\neffectname pymTxtGo\r\neffectname pymTxtD2\r\nend\r\n\r\ncontroller pymTextD3\r\neffectname pymTxtGo\r\neffectname pymTxtD3\r\nend\r\n\r\ncontroller pymTextD4\r\neffectname pymTxtGo\r\neffectname pymTxtD4\r\nend\r\n\r\n";
+// v101: Alex: "Can we add smaller light sources within maps to represent glowing objects or lights? Like the lit floor strips in the
+// avengers lab?" Small steady dynamic point lights (the game's 'light' effect, as pymFireLight / stock alarmLight) per kind; the
+// ...P kinds use lightstyle 1 (the flicker / pulse the fire light uses). Kinds are text: a marker turlight_<word>_ starts
+// controller turLight_<word>, so a new kind is only a new block in mods\turlin_lights.nfx.
+// v183b: the newer kinds in their own block, added whether or not mods\turlin_lights.nfx replaces the v101 block (Alex's port has
+// that file from 2026-11-19, so v183's candle / dust / haze never existed there); left out only when that file defines turLight_candle.
+static const char ENGINE_LIGHTS2[] =
+    // v183 (the Church): candle (a flickering warm light and a soft halo over a candelabra's flames), dust (motes drifting in the
+    // air of a big room), haze (slow faint smoke banks near the floor). Kinds are lower case: the marker names are read lower-cased.
+    "light turLt_candle\r\nsize 6\r\nintensity 2.02\r\nfalloff 0.1\r\nlightstyle 1\r\nstartcol (255,255,165,75)\r\ntype_flags 0x201\r\nflags 0x2000\r\nrenderradius -1\r\nend\r\n\r\n"
+    "billboard turCandleHalo\r\nmaterial GE_PAR_lensFlare_01_BW\r\nstartcol (110,255,185,105)\r\nheight 1.3\r\nwidth 1.3\r\nchange_speed 0\r\ntype_flags 0x1\r\nlightstyle 1\r\nend\r\n\r\n"
+    "partsys turCandleFire\r\nmaterial GE_PAR_FireSprite_04\r\nstartcol (128,128,128,128)\r\nendcol (128,128,128,128)\r\nmax_particles 10\r\nspawn_delay 0.04\r\npart_life 0.35\r\npart_size0 0.2\r\npart_size1 0.06\r\npartfadein 0.25\r\npartfadeout 0.7\r\ngravity 0.0\r\nrotate_speed 40\r\ntype_flags 0x8081\r\ntype_flags2 0x1\r\nturbulence 0.0\r\nrendermax 80\r\nvelocity (0,0,0.3)\r\nmaxspread 0.06\r\nend\r\n\r\n"
+    "controller turLight_wick\r\neffectname turCandleFire\r\nend\r\n\r\n"
+    "controller turLight_candle\r\neffectname turLt_candle\r\neffectname turCandleHalo\r\nend\r\n\r\n"
+    "partsys turDust\r\nmaterial GE_PAR_lensFlare_01_BW\r\nstartcol (150,255,238,205)\r\nendcol (0,255,238,205)\r\nmax_particles 40\r\nspawn_delay 0.2\r\npart_life 8\r\npart_size0 0.07\r\npart_size1 0.07\r\npartfadein 0.35\r\npartfadeout 0.65\r\ngravity 0.0\r\nrotate_speed 0\r\ntype_flags 0x8081\r\ntype_flags2 0x1\r\nturbulence 0.15\r\nrendermax 80\r\nvelocity (0,0,0.06)\r\nmaxspread 1.0\r\narea (6,6,3)\r\nrenderradius 45\r\nend\r\n\r\n"
+    "controller turLight_dust\r\neffectname turDust\r\nend\r\n\r\n"
+    "partsys turHaze\r\nmaterial GE_PAR_smokeSprite\r\nstartcol (26,200,205,220)\r\nendcol (0,200,205,220)\r\nmax_particles 6\r\nspawn_delay 3\r\npart_life 18\r\npart_size0 9\r\npart_size1 14\r\npartfadein 0.3\r\npartfadeout 0.4\r\ngravity 0.0\r\nrotate_speed 4\r\ntype_flags 0x1008041\r\ntype_flags2 0x1\r\nturbulence 0.0\r\nrendermax 80\r\nvelocity (0.25,0.15,0.03)\r\nmaxspread 1.0\r\narea (8,8,1.5)\r\nrenderradius -1\r\nend\r\n\r\n"
+    "controller turLight_haze\r\neffectname turHaze\r\nend\r\n\r\n"
+    ;
+static const char ENGINE_LIGHTS[] =
+"; Turlin Engine v101 small light sources: controller turLight_<kind> started on every stage object whose model name has turlight_<kind>_ (mods\\turlin_lights.nfx, if it is there, replaces this whole block)\r\n"
+    "light turLt_strip\r\nsize 4\r\nintensity 1.6\r\nfalloff 0.15\r\nstartcol (255,255,238,167)\r\ntype_flags 0x201\r\nflags 0x2000\r\nrenderradius -1\r\nend\r\n\r\ncontroller turLight_strip\r\neffectname turLt_strip\r\nend\r\n\r\n"
+    "light turLt_stripP\r\nsize 4\r\nintensity 1.6\r\nfalloff 0.15\r\nlightstyle 1\r\nstartcol (255,255,238,167)\r\ntype_flags 0x201\r\nflags 0x2000\r\nrenderradius -1\r\nend\r\n\r\ncontroller turLight_stripP\r\neffectname turLt_stripP\r\nend\r\n\r\n"
+    "light turLt_white\r\nsize 4\r\nintensity 1.6\r\nfalloff 0.15\r\nstartcol (255,240,240,255)\r\ntype_flags 0x201\r\nflags 0x2000\r\nrenderradius -1\r\nend\r\n\r\ncontroller turLight_white\r\neffectname turLt_white\r\nend\r\n\r\n"
+    "light turLt_whiteP\r\nsize 4\r\nintensity 1.6\r\nfalloff 0.15\r\nlightstyle 1\r\nstartcol (255,240,240,255)\r\ntype_flags 0x201\r\nflags 0x2000\r\nrenderradius -1\r\nend\r\n\r\ncontroller turLight_whiteP\r\neffectname turLt_whiteP\r\nend\r\n\r\n"
+    "light turLt_warm\r\nsize 4\r\nintensity 1.6\r\nfalloff 0.15\r\nstartcol (255,255,200,130)\r\ntype_flags 0x201\r\nflags 0x2000\r\nrenderradius -1\r\nend\r\n\r\ncontroller turLight_warm\r\neffectname turLt_warm\r\nend\r\n\r\n"
+    "light turLt_warmP\r\nsize 4\r\nintensity 1.6\r\nfalloff 0.15\r\nlightstyle 1\r\nstartcol (255,255,200,130)\r\ntype_flags 0x201\r\nflags 0x2000\r\nrenderradius -1\r\nend\r\n\r\ncontroller turLight_warmP\r\neffectname turLt_warmP\r\nend\r\n\r\n"
+    "light turLt_cool\r\nsize 4\r\nintensity 1.6\r\nfalloff 0.15\r\nstartcol (255,190,215,255)\r\ntype_flags 0x201\r\nflags 0x2000\r\nrenderradius -1\r\nend\r\n\r\ncontroller turLight_cool\r\neffectname turLt_cool\r\nend\r\n\r\n"
+    "light turLt_coolP\r\nsize 4\r\nintensity 1.6\r\nfalloff 0.15\r\nlightstyle 1\r\nstartcol (255,190,215,255)\r\ntype_flags 0x201\r\nflags 0x2000\r\nrenderradius -1\r\nend\r\n\r\ncontroller turLight_coolP\r\neffectname turLt_coolP\r\nend\r\n\r\n"
+    "light turLt_cyan\r\nsize 4\r\nintensity 1.6\r\nfalloff 0.15\r\nstartcol (255,90,230,255)\r\ntype_flags 0x201\r\nflags 0x2000\r\nrenderradius -1\r\nend\r\n\r\ncontroller turLight_cyan\r\neffectname turLt_cyan\r\nend\r\n\r\n"
+    "light turLt_cyanP\r\nsize 4\r\nintensity 1.6\r\nfalloff 0.15\r\nlightstyle 1\r\nstartcol (255,90,230,255)\r\ntype_flags 0x201\r\nflags 0x2000\r\nrenderradius -1\r\nend\r\n\r\ncontroller turLight_cyanP\r\neffectname turLt_cyanP\r\nend\r\n\r\n"
+    "light turLt_red\r\nsize 4\r\nintensity 1.6\r\nfalloff 0.15\r\nstartcol (255,255,60,50)\r\ntype_flags 0x201\r\nflags 0x2000\r\nrenderradius -1\r\nend\r\n\r\ncontroller turLight_red\r\neffectname turLt_red\r\nend\r\n\r\n"
+    "light turLt_redP\r\nsize 4\r\nintensity 1.6\r\nfalloff 0.15\r\nlightstyle 1\r\nstartcol (255,255,60,50)\r\ntype_flags 0x201\r\nflags 0x2000\r\nrenderradius -1\r\nend\r\n\r\ncontroller turLight_redP\r\neffectname turLt_redP\r\nend\r\n\r\n"
+    "light turLt_green\r\nsize 4\r\nintensity 1.6\r\nfalloff 0.15\r\nstartcol (255,80,255,110)\r\ntype_flags 0x201\r\nflags 0x2000\r\nrenderradius -1\r\nend\r\n\r\ncontroller turLight_green\r\neffectname turLt_green\r\nend\r\n\r\n"
+    "light turLt_greenP\r\nsize 4\r\nintensity 1.6\r\nfalloff 0.15\r\nlightstyle 1\r\nstartcol (255,80,255,110)\r\ntype_flags 0x201\r\nflags 0x2000\r\nrenderradius -1\r\nend\r\n\r\ncontroller turLight_greenP\r\neffectname turLt_greenP\r\nend\r\n\r\n"
+    "light turLt_amber\r\nsize 4\r\nintensity 1.6\r\nfalloff 0.15\r\nstartcol (255,255,160,60)\r\ntype_flags 0x201\r\nflags 0x2000\r\nrenderradius -1\r\nend\r\n\r\ncontroller turLight_amber\r\neffectname turLt_amber\r\nend\r\n\r\n"
+    "light turLt_amberP\r\nsize 4\r\nintensity 1.6\r\nfalloff 0.15\r\nlightstyle 1\r\nstartcol (255,255,160,60)\r\ntype_flags 0x201\r\nflags 0x2000\r\nrenderradius -1\r\nend\r\n\r\ncontroller turLight_amberP\r\neffectname turLt_amberP\r\nend\r\n\r\n"
+    "light turLt_magenta\r\nsize 4\r\nintensity 1.6\r\nfalloff 0.15\r\nstartcol (255,255,80,230)\r\ntype_flags 0x201\r\nflags 0x2000\r\nrenderradius -1\r\nend\r\n\r\ncontroller turLight_magenta\r\neffectname turLt_magenta\r\nend\r\n\r\n"
+    "light turLt_magentaP\r\nsize 4\r\nintensity 1.6\r\nfalloff 0.15\r\nlightstyle 1\r\nstartcol (255,255,80,230)\r\ntype_flags 0x201\r\nflags 0x2000\r\nrenderradius -1\r\nend\r\n\r\ncontroller turLight_magentaP\r\neffectname turLt_magentaP\r\nend\r\n\r\n"
+    "light turLt_screen\r\nsize 3.5\r\nintensity 1.2\r\nfalloff 0.15\r\nstartcol (255,235,175,115)\r\ntype_flags 0x201\r\nflags 0x2000\r\nrenderradius -1\r\nend\r\n\r\ncontroller turLight_screen\r\neffectname turLt_screen\r\nend\r\n\r\n"
+    "light turLt_screenP\r\nsize 3.5\r\nintensity 1.2\r\nfalloff 0.15\r\nlightstyle 1\r\nstartcol (255,235,175,115)\r\ntype_flags 0x201\r\nflags 0x2000\r\nrenderradius -1\r\nend\r\n\r\ncontroller turLight_screenP\r\neffectname turLt_screenP\r\nend\r\n\r\n"
+    "light turLt_ring\r\nsize 5\r\nintensity 1.5\r\nfalloff 0.15\r\nstartcol (255,255,150,60)\r\ntype_flags 0x201\r\nflags 0x2000\r\nrenderradius -1\r\nend\r\n\r\ncontroller turLight_ring\r\neffectname turLt_ring\r\nend\r\n\r\n"
+    "light turLt_ringP\r\nsize 5\r\nintensity 1.5\r\nfalloff 0.15\r\nlightstyle 1\r\nstartcol (255,255,150,60)\r\ntype_flags 0x201\r\nflags 0x2000\r\nrenderradius -1\r\nend\r\n\r\ncontroller turLight_ringP\r\neffectname turLt_ringP\r\nend\r\n\r\n"
+    ;
+
+// ---- v174: MK9 blood, the effects (mods\turlin_blood.nfx) ----
+// Every block in that file (any type) replaces the game's block of the same name in Misc\game.nfx; the file is then added whole.
+static uint8_t g_blf[1u << 19]; static uint32_t g_bln = 0, g_blnames = 0, g_blrep = 0; static int g_bl = 0;
+static uint32_t g_blno[2048]; static uint8_t g_blnl[2048];
+static int bl_word_start(const uint8_t* d, uint32_t i, uint32_t e, uint32_t* ns, uint32_t* nl) {   // a block's first line: "<type> <name>"
+    if (i >= e || d[i] == ' ' || d[i] == '\t' || d[i] == ';' || d[i] == '\r' || d[i] == '\n') return 0;
+    uint32_t k = i; while (k < e && d[k] != ' ' && d[k] != '\t') k++;
+    while (k < e && (d[k] == ' ' || d[k] == '\t')) k++;
+    uint32_t a = k; while (k < e && d[k] != ' ' && d[k] != '\t' && d[k] != '\r') k++;
+    if (k == a || k - a > 63) return 0;
+    *ns = a; *nl = k - a; return 1;
+}
+static int bl_is_end(const uint8_t* d, uint32_t i, uint32_t e) {
+    while (i < e && (d[i] == ' ' || d[i] == '\t')) i++;
+    return e - i >= 3 && d[i] == 'e' && d[i + 1] == 'n' && d[i + 2] == 'd' && (e - i == 3 || d[i + 3] == '\r' || d[i + 3] == ' ' || d[i + 3] == '\t');
+}
+__attribute__((noinline)) static uint32_t bl_filter(uint32_t n) {
+    char p[700]; path(p, "mods\\turlin_blood.nfx");
+    uint32_t m = read_file(p, g_blf, sizeof(g_blf) - 4); g_bl = 0; g_blnames = g_blrep = 0;
+    if (m == ~0u || m < 16) { logs("blood: no mods\\turlin_blood.nfx (the blood add-on) - the game's own blood\r\n"); return n; }
+    g_bln = m; g_bl = 1;
+    int in = 0;
+    for (uint32_t i = 0; i < m;) {          // the names it defines
+        uint32_t e = i; while (e < m && g_blf[e] != '\n') e++;
+        uint32_t ns, nl;
+        if (!in) { if (bl_word_start(g_blf, i, e, &ns, &nl)) { if (g_blnames < 2048) { g_blno[g_blnames] = ns; g_blnl[g_blnames] = (uint8_t)nl; g_blnames++; } in = 1; } }
+        else if (bl_is_end(g_blf, i, e)) in = 0;
+        i = e + 1;
+    }
+    uint32_t w = 0; in = 0; int drop = 0;
+    for (uint32_t i = 0; i < n;) {          // the game's file, without the blocks named there
+        uint32_t e = i; while (e < n && g_fo[e] != '\n') e++;
+        uint32_t ns, nl, le = e < n ? e + 1 : e;
+        if (!in && bl_word_start(g_fo, i, e, &ns, &nl)) {
+            in = 1; drop = 0;
+            for (uint32_t k = 0; k < g_blnames && !drop; k++) {
+                if (g_blnl[k] != nl) continue;
+                uint32_t j = 0; while (j < nl && g_fo[ns + j] == g_blf[g_blno[k] + j]) j++;
+                drop = j == nl;
+            }
+            if (drop) g_blrep++;
+        }
+        if (!drop) for (uint32_t k = i; k < le; k++) g_fo[w++] = g_fo[k];
+        if (in && bl_is_end(g_fo, i, e)) { in = 0; drop = 0; }
+        i = le;
+    }
+    return w;
+}
 __attribute__((noinline)) static void pc_append(uint32_t count, const char* stock, const char* tail, const char* dst, const char* what) {
     char p[700]; path(p, stock);
     uint32_t n = read_file(p, g_fo, FBUF / 2), any = 0;
     if (n == ~0u) { logs("characters: no "); logs(stock); logs(" (run the Turlin Engine installer): "); logs(what); logs(" not joined\r\n"); return; }
+    if (tail && tail[1] == 'n' && tail[2] == 'f') n = bl_filter(n);      // v174: the game's blocks that mods\turlin_blood.nfx replaces are left out
     if (n && g_fo[n - 1] != '\n') { g_fo[n++] = '\r'; g_fo[n++] = '\n'; }
     for (uint32_t i = 0; i < count; i++) {
         if (!tail) { for (uint32_t k = 0; k < g_pc[i].nlist; k++) { const char* t = g_pc[i].list[k]; while (*t && n < FBUF - 2) g_fo[n++] = (uint8_t)*t++; g_fo[n++] = '\r'; g_fo[n++] = '\n'; any++; } continue; }
@@ -701,6 +901,22 @@ __attribute__((noinline)) static void pc_append(uint32_t count, const char* stoc
         for (uint32_t k = 0; k < m; k++) g_fo[n++] = g_fa[k];
         if (m && g_fa[m - 1] != '\n') { g_fo[n++] = '\r'; g_fo[n++] = '\n'; }
         any++;
+    }
+    char q[700]; path(q, "mods\\turlin_no_engine_effects.txt");
+    if (tail && tail[1] == 'n' && tail[2] == 'f' && GetFileAttributesA(q) == 0xFFFFFFFFu) {      // v54: the engine's own effects go into game.nfx too (that file in mods = leave them out)
+        const char* t = ENGINE_NFX; while (*t && n < FBUF - 2) g_fo[n++] = (uint8_t)*t++; any++;
+        char lp[700]; path(lp, "mods\\turlin_lights.nfx");      // v101: the small lights (that file in mods = its blocks instead of the built-in ones)
+        uint32_t lm = read_file(lp, g_fa, FBUF / 4);
+        if (lm != ~0u && n + lm + 4 < FBUF) { for (uint32_t k = 0; k < lm; k++) g_fo[n++] = g_fa[k]; g_fo[n++] = '\r'; g_fo[n++] = '\n'; logs("characters: small lights from mods\\turlin_lights.nfx\r\n"); }
+        else { const char* u = ENGINE_LIGHTS; while (*u && n < FBUF - 2) g_fo[n++] = (uint8_t)*u++; }
+        bool has_candle = false;
+        if (lm != ~0u) { const char* kc = "turLight_candle"; for (uint32_t k = 0; k + 15 <= lm && !has_candle; k++) { uint32_t j = 0; while (kc[j] && g_fa[k + j] == (uint8_t)kc[j]) j++; if (!kc[j]) has_candle = true; } }
+        if (!has_candle) { const char* u = ENGINE_LIGHTS2; while (*u && n < FBUF - 2) g_fo[n++] = (uint8_t)*u++; logs("characters: small light kinds candle, dust, haze added\r\n"); }
+    }
+    if (tail && tail[1] == 'n' && tail[2] == 'f' && g_bl && n + g_bln + 4 < FBUF) {   // v174: the MK9 blood effects
+        for (uint32_t k = 0; k < g_bln; k++) g_fo[n++] = g_blf[k];
+        g_fo[n++] = '\r'; g_fo[n++] = '\n'; any++;
+        logs("blood: mods\\turlin_blood.nfx joined ("); logn(g_blnames); logs(" blocks, "); logn(g_blrep); logs(" of the game's replaced)\r\n");
     }
     pc_write(dst, g_fo, n, any > 0, what);
 }
@@ -741,7 +957,23 @@ __attribute__((noinline)) static void pc_templates(uint32_t count) {
     for (uint32_t q = 0; q < T; q++) { for (uint32_t k = 0; k < 0x20; k++) g_fo[w + k] = g_fa[tn[q] + k]; le32w(g_fo + w + 0x20, at); at += tl[q]; w += 0x24; }
     for (uint32_t k = sb; k < sn; k++) g_fo[w++] = g_fb[k];
     for (uint32_t q = 0; q < T; q++) for (uint32_t k = 0; k < tl[q]; k++) g_fo[w++] = g_fa[tb[q] + k];
-    pc_write("mods\\Misc\\Global.not", g_fo, w, T > 0, "Global.not");
+    // v52: debris stays. The broken-off pieces of props (template prp_propbust, and the Bugle letters' scaffold) are removed
+    // 10 s after they spawn (property 4 = 10000 ms); 0 = never, as the game's own column and concrete pieces have it. The quick
+    // ones (prp_propbust_fastfade 2 s, prp_propbust_glass) are left as they are. Off with a file mods\turlin_debris_fades.txt.
+    int kept = 0;
+    { char sw[700]; path(sw, "mods\\turlin_debris_fades.txt");
+      if (GetFileAttributesA(sw) == 0xFFFFFFFFu)
+        for (uint32_t q = 0; q < N + T; q++) {
+            const char* en = (const char*)g_fo + 12 + q * 0x24;
+            if (!s_ieq(en, "prp_propbust") && !s_ieq(en, "prp_propbust_DBletterScaffold")) continue;
+            uint32_t off = le32r(g_fo + 12 + q * 0x24 + 0x20); if (off + 4 > w) continue;
+            uint32_t k = le32r(g_fo + off);
+            for (uint32_t j = 0; j < k && off + 4 + (j + 1) * 36 <= w; j++)
+                if (le32r(g_fo + off + 4 + j * 36) == 4u && le32r(g_fo + off + 8 + j * 36) == 10000u) { le32w(g_fo + off + 8 + j * 36, 0u); kept++; }
+        }
+    }
+    if (kept) logs("debris: broken-off pieces stay (they no longer vanish after 10 s)\r\n");
+    pc_write("mods\\Misc\\Global.not", g_fo, w, T > 0 || kept > 0, "Global.not");
     if (T) { logs("characters: "); logn(T); logs(" template(s) joined\r\n"); }
 }
 // An image bank (.xsh): magic, u32 LE size, BE count, BE header size, entries {BE offset, BE size, name\0}, tag bytes to the header
@@ -786,6 +1018,99 @@ __attribute__((noinline)) static void pc_hud(uint32_t count, const char* lang) {
         w = at[x] + rs[x];
     }
     pc_write(drel, g_fo, total, added > 0, drel + 9);
+}
+// ---- a stage's own HUD overlay pictures (v140) ----
+// mods\Stages\<stage file stem>_overlayENG.xsh (PymLab.stage -> PymLab_overlayENG.xsh): an .xsh whose records go into the game's
+// hudENG.2.xsh, the file with the full-screen overlay pages. A record with a name the game's file has REPLACES that one; a new one
+// goes in before the first "overlay..." page (the pages stay last, as the game has them). The result is mods\HUD\hudENG.2.xsh,
+// rebuilt at every start from turlin_backup\stock\hudENG.2.xsh, so a stage copied into mods has its pictures on the next start and
+// a removed one takes them with it. mods\HUD\turlin_overlays.txt marks the file as the engine's: a hudENG.2.xsh somebody else
+// put there (and which differs from what the engine would write) is left alone. English only - the other languages' pages differ.
+__attribute__((noinline)) static void stage_overlays() {
+    static const char SREL[] = "turlin_backup\\stock\\hudENG.2.xsh";
+    char p[700], dp[700], mp[700]; path(dp, "mods\\HUD\\hudENG.2.xsh"); path(mp, "mods\\HUD\\turlin_overlays.txt");
+    int ours = GetFileAttributesA(mp) != 0xFFFFFFFFu, there = GetFileAttributesA(dp) != 0xFFFFFFFFu;
+    static uint8_t* pd[S_ADD]; static uint32_t pn[S_ADD], pk[S_ADD]; uint32_t np = 0, fa = 0;
+    for (uint32_t k = 0; k < g_stn && np < S_ADD; k++) {
+        char rel[200] = "mods\\Stages\\"; uint32_t q = slen(rel), dot = 0;
+        for (uint32_t i = 0; g_st[k].file[i]; i++) if (g_st[k].file[i] == '.') dot = i;
+        for (uint32_t i = 0; i < dot && q < 150; i++) rel[q++] = g_st[k].file[i];
+        rel[q] = 0; sel_cat(rel, "_overlayENG.xsh", 200);
+        path(p, rel);
+        if (GetFileAttributesA(p) == 0xFFFFFFFFu) continue;
+        uint32_t m = fa + 64 < FBUF ? read_file(p, g_fa + fa, FBUF - fa) : ~0u;
+        if (m == ~0u || m < 16) { logs("stage overlays: "); logs(rel); logs(" could not be read (the pieces together are over 2 MB?): skipped\r\n"); continue; }
+        pd[np] = g_fa + fa; pn[np] = m; pk[np] = k; np++; fa += (m + 3u) & ~3u;
+    }
+    if (!np && !(ours && there)) return;
+    path(p, SREL);
+    uint32_t sn = read_file(p, g_fb, FBUF);
+    int stock = sn != ~0u && sn >= 16;
+    static uint32_t rn[512], ro[512], rs[512]; static uint8_t *rb[512], *nb[512]; static int8_t rw[512];   // name at nb+rn, data at rb+ro
+    uint32_t R = 0, S = stock ? be32r(g_fb + 8) : 0, q = 16, added = 0, repl = 0;
+    for (uint32_t i = 0; i < S && R < 512 && q + 9 < sn; i++) {
+        nb[R] = rb[R] = g_fb; ro[R] = be32r(g_fb + q); rs[R] = be32r(g_fb + q + 4); rn[R] = q + 8; rw[R] = -1;
+        if (ro[R] > sn || rs[R] > sn - ro[R]) stock = 0;
+        uint32_t e = q + 8; while (e < sn && g_fb[e]) e++; q = e + 1; R++;
+    }
+    if (stock && (R != S || !R)) stock = 0;
+    if (!stock) { logs("stage overlays: no good "); logs(SREL); logs(np ? " (run the Turlin Engine installer): the added stages' HUD overlay pictures are not in the game\r\n" : " (run the Turlin Engine installer): mods\\HUD\\hudENG.2.xsh still has a removed stage's pictures\r\n"); return; }
+    if (!np) {      // the engine made the file for a stage that is gone: the game's own again
+        int r = write_if_changed(dp, g_fb, sn);
+        logs(r > 0 ? "stage overlays: no stage brings HUD overlay pictures now - mods\\HUD\\hudENG.2.xsh is the game's own again\r\n" : r < 0 ? "stage overlays: could not write mods\\HUD\\hudENG.2.xsh\r\n" : "");
+        return;
+    }
+    uint32_t head0 = be32r(g_fb + 12), tag = q, tagLen = head0 > q ? head0 - q : 0;
+    auto page = [](const char* t) { static const char O[] = "OVERLAY"; for (int i = 0; i < 7; i++) if (up(t[i]) != O[i]) return false; return true; };
+    for (uint32_t i = 0; i < np; i++) {
+        uint8_t* d = pd[i]; uint32_t m = pn[i], k = be32r(d + 8), o = 16, took = 0;
+        if (d[0] != g_fb[0] || d[1] != g_fb[1] || d[2] != g_fb[2] || d[3] != g_fb[3]) k = 0;      // not this game's kind of .xsh
+        for (uint32_t j = 0; j < k && o + 9 < m; j++) {
+            uint32_t off = be32r(d + o), sz = be32r(d + o + 4), e = o + 8; while (e < m && d[e]) e++;
+            const char* nm = (const char*)d + o + 8;
+            if (e < m && sz && off <= m && sz <= m - off) {
+                uint32_t x = 0; while (x < R && !s_ieq((const char*)nb[x] + rn[x], nm)) x++;
+                if (x < R) {
+                    if (rw[x] >= 0) { logs("stage overlays: "); logs(nm); logs(" comes from more than one stage - the one of "); logs(g_st[pk[i]].file); logs(" is used\r\n"); }
+                    else repl++;
+                    rb[x] = d; ro[x] = off; rs[x] = sz; rw[x] = (int8_t)i; took++;
+                } else if (R < 512) {
+                    uint32_t at = 0; while (at < R && !page((const char*)nb[at] + rn[at])) at++;
+                    for (uint32_t y = R; y > at; y--) { nb[y] = nb[y - 1]; rb[y] = rb[y - 1]; rn[y] = rn[y - 1]; ro[y] = ro[y - 1]; rs[y] = rs[y - 1]; rw[y] = rw[y - 1]; }
+                    nb[at] = rb[at] = d; rn[at] = o + 8; ro[at] = off; rs[at] = sz; rw[at] = (int8_t)i; R++; added++; took++;
+                }
+            }
+            o = e + 1;
+        }
+        logs("stage overlays: "); logs(g_st[pk[i]].file); logs(" brings "); if (took) logn(took); logs(!took ? "no usable HUD overlay pictures (its _overlayENG.xsh is not this game's kind of picture file, or is cut short)\r\n" : took == 1 ? " HUD overlay picture\r\n" : " HUD overlay pictures\r\n");
+    }
+    uint32_t head = 16 + tagLen; for (uint32_t x = 0; x < R; x++) head += 8 + slen((const char*)nb[x] + rn[x]) + 1;
+    static uint32_t at[512]; uint32_t pos = head;
+    for (uint32_t x = 0; x < R; x++) { pos = ((pos + 0x20u + 0x7Fu) & ~0x7Fu) - 0x20u; at[x] = pos; pos += rs[x]; }
+    uint32_t total = (sn % 0x20u) == 0 ? (pos + 0x1Fu) & ~0x1Fu : pos;
+    if (total > FBUF) { logs("stage overlays: the pictures do not fit (the joined file would be over 2 MB) - none added\r\n"); return; }
+    for (uint32_t k = 0; k < total; k++) g_fo[k] = 0;
+    for (uint32_t k = 0; k < 4; k++) g_fo[k] = g_fb[k];
+    le32w(g_fo + 4, total); be32w(g_fo + 8, R); be32w(g_fo + 12, head);
+    uint32_t w = 16;
+    for (uint32_t x = 0; x < R; x++) { be32w(g_fo + w, at[x]); be32w(g_fo + w + 4, rs[x]); w += 8; const char* nm = (const char*)nb[x] + rn[x]; while (*nm) g_fo[w++] = (uint8_t)*nm++; g_fo[w++] = 0; }
+    for (uint32_t k = 0; k < tagLen; k++) g_fo[w++] = g_fb[tag + k];
+    static const char pad[9] = "Buy ERTS";
+    for (uint32_t x = 0; x < R; x++) {
+        for (uint32_t k = 0; k < 8 && w + k < at[x]; k++) g_fo[w + k] = (uint8_t)pad[k];
+        for (uint32_t k = 0; k < rs[x]; k++) g_fo[at[x] + k] = rb[x][ro[x] + k];
+        w = at[x] + rs[x];
+    }
+    if (there && !ours) {      // a file that was put there by hand: only taken over when it is what the engine would write
+        uint32_t cn = read_file(dp, g_fc, FBUF); int same = cn == total;
+        for (uint32_t k = 0; same && k < total; k++) same = g_fc[k] == g_fo[k];
+        if (!same) { logs("stage overlays: mods\\HUD\\hudENG.2.xsh is there already and is not the engine's - left alone, so the added stages' HUD overlay pictures may be missing (delete it and start the game again to let the engine make it)\r\n"); return; }
+    }
+    int r = write_if_changed(dp, g_fo, total);
+    if (r < 0) { logs("stage overlays: could not write mods\\HUD\\hudENG.2.xsh\r\n"); return; }
+    static const char MK[] = "# built by Turlin Engine. mods\\HUD\\hudENG.2.xsh is the game's own file plus the HUD overlay pictures of the added stages\r\n# (mods\\Stages\\*_overlayENG.xsh). It is rebuilt every time the game starts - do not edit it.\r\n";
+    write_if_changed(mp, (const uint8_t*)MK, sizeof(MK) - 1u);
+    logs(r > 0 ? "stage overlays: wrote mods\\HUD\\hudENG.2.xsh (" : "stage overlays: mods\\HUD\\hudENG.2.xsh is up to date ("); logn(added); logs(" added, "); logn(repl); logs(" replaced, "); logn(total); logs(" bytes)\r\n");
 }
 static int g_booted = 0;
 __attribute__((noinline)) static void chars_join() {
@@ -835,7 +1160,7 @@ __attribute__((noinline)) static void chars_join() {
     // 4. the effect cache
     uint32_t base_use = 0, add = 0;
     for (uint32_t i = 0; i < g_npc; i++) { add += g_pc[i].fx_add; if (g_pc[i].fx_base > base_use) base_use = g_pc[i].fx_base; }
-    uint32_t need = add ? ((base_use + add + 0x800u + 0x3FFu) & ~0x3FFu) : 0;
+    uint32_t need = ((add ? base_use + add + 0x800u : 450000u) + 0x8000u + (g_bl ? 0x40000u : 0u) + 0x3FFu) & ~0x3FFu;      // v54: + 32 KB for the engine's own effects; v174: + 256 KB for the blood effects
     if (need > E_CACHE) { E_CACHE = need; logs("characters: effect cache "); logn(E_CACHE); logs(" bytes\r\n"); }
     g_retn = g_airn = 0;
     for (uint32_t i = 0; i < g_npc; i++) {
@@ -855,6 +1180,211 @@ extern "C" void turlin_boot() {
 // is the first shared file the game opens. (sub_00065AA0 is NOT it: that one reads <name>.nhc.)
 X86_EXTERN_FUNC(__imp__sub_000DD230);
 X86_FUNC(sub_000DD230) { turlin_boot(); __imp__sub_000DD230(ctx, base); }
+
+// ---- falling debris without the shared cooldown (v48) ----
+// cDebrisFall's trigger (sub_0025EDFC: script object in ecx, ret 0x20) opens with a cooldown shared by EVERY debris spawner
+// in the level: if the game clock [0x49E924] is below [0x5495F8] it returns, else it sets [0x5495F8] = clock + 2000 ms. So
+// however many spawners a stage fires, one may start every 2 seconds (found on Grand Central (Doom's Lair): 78 firings in
+// 12 s dropped about 6 pieces). A stage opts out per spawner with script parameter 6 = 2 (stock scenes use 0 or 1, and the
+// game only tests it for zero): that spawner neither waits for the cooldown nor starts it for the others. Stock stages are
+// untouched. Script parameters: count at [obj+0x10], 8-byte (type, value) pairs at [obj+0x14]; type 1 = int.
+X86_EXTERN_FUNC(__imp__sub_0025EDFC);
+X86_FUNC(sub_0025EDFC) {
+    uint32_t self = ctx.ecx, keep = X86_MEM32(0x5495F8u), n = X86_MEM32(self + 0x10u), p = X86_MEM32(self + 0x14u);
+    bool open = n > 6u && p && X86_MEM32(p + 48u) == 1u && X86_MEM32(p + 52u) == 2u;
+    if (open) X86_MEM32(0x5495F8u) = 0;
+    __imp__sub_0025EDFC(ctx, base);
+    if (open) X86_MEM32(0x5495F8u) = keep;
+}
+// ---- shattering breakables (v50) ----
+// The game's break (sub_000A65E0: object in ecx, ret 0x14) turns every mesh of the broken model whose material has meshType 12-21
+// into its own piece (sub_000580D0, cdecl, the new object in eax) and throws each at 5 m/s along (piece body's origin - parent
+// body's origin). Every piece is spawned at the parent's own transform, so that difference is zero for all of them and they all
+// leave straight up together: a pane of glass moves as one disc. A breakable opts in with "shatter" in its model name: its pieces
+// then leave along (the parent's ORIGIN -> the middle of the pieces), spreading away from that middle, with a random part and a
+// random spin: the stage chooses the direction by putting the object's origin just behind the glass. Stock props are untouched.
+// Rigid body = [obj+408], motion = [body+80] (Havok 3.0 hkMotion): origin +96, centre of mass in the world +128, linear
+// velocity +208, angular velocity +224.
+X86_EXTERN_FUNC(__imp__sub_000580D0);
+X86_EXTERN_FUNC(__imp__sub_000A65E0);
+static uint32_t g_shP[192], g_shN = 0, g_shOn = 0, g_shSeed = 0x2545F491u, g_shLog = 0;
+static float sh_rnd() { g_shSeed = g_shSeed * 1664525u + 1013904223u; return (float)((g_shSeed >> 8) & 0xFFFFu) / 32767.5f - 1.f; }   // -1..1
+static bool sh_ok(float v) { return v == v && v > -1.0e5f && v < 1.0e5f; }
+static void sh_name(uint8_t* base, uint32_t model, char* nm); static uint32_t sh_model(uint8_t* base, uint32_t obj);
+static uint32_t g_brlog = 0;      // v110: break / piece logging (steel fists research: how the game breaks a car, what its pieces are)
+X86_FUNC(sub_000580D0) {
+    uint32_t pa[11]; for (uint32_t k = 0; k < 11u; k++) pa[k] = X86_MEM32(ctx.esp + 4u + 4u * k);
+    __imp__sub_000580D0(ctx, base);
+    if (g_brlog < 300u) {
+        g_brlog++; char nm[48]; sh_name(base, sh_model(base, ctx.eax), nm);
+        logs("break: piece spawned "); logx(ctx.eax); logs(" \""); logs(nm); logs("\" args");
+        for (uint32_t k = 0; k < 11u; k++) { logs(" "); logx(pa[k]); }
+        logs("\r\n"); flush_log();
+    }
+    if (g_shOn && ctx.eax && g_shN < 192u) g_shP[g_shN++] = ctx.eax;
+}
+// ---- linked breakables (v52) ----
+// A stage can tie breakables together: when an object whose model name contains "linkhub" breaks (its pieces spawn), every object
+// whose model name contains "link" breaks with it (the Clock Tower's pillar takes the four clock faces along). The linked objects
+// are noted when the game builds their collision (sub_000A5DC0: cdecl model, .., .., object, .., ..; called for each breakable as
+// it is set up) and checked again before use; each is broken with the hub's own break arguments.
+static int gptr(uint32_t v);
+X86_EXTERN_FUNC(__imp__sub_000A5DC0);
+static uint32_t g_lk[16], g_lkn = 0, g_lkBusy = 0, g_lkLog = 0;
+static uint32_t g_pm[32], g_pmn = 0; static uint8_t g_pmk[32]; static uint8_t g_pmid[32]; static uint32_t g_pmreg = 0; static int g_pmreg_log = 0;      // v71: 32 slots, cleared when a new stage loads      // v69: g_pmid = the digit after "pymdest" (which place)
+      // v53: size objects (model name has "pymgrow" / "pymshrink")
+static void sh_name(uint8_t* base, uint32_t model, char* nm) {
+    nm[0] = 0; if (!gptr(model)) return;
+    for (uint32_t i = 0; i < 47u; i++) { char c = (char)X86_MEM8(model + 140u + i); if (c >= 'A' && c <= 'Z') c = (char)(c + 32); nm[i] = c; nm[i + 1] = 0; if (!c) break; }
+}
+static bool sh_has(const char* nm, const char* w) {
+    for (uint32_t i = 0; nm[i]; i++) { uint32_t k = 0; while (w[k] && nm[i + k] == w[k]) k++; if (!w[k]) return true; }
+    return false;
+}
+static uint32_t sh_model(uint8_t* base, uint32_t obj) {
+    if (!gptr(obj)) return 0;
+    uint32_t mi = X86_MEM32(obj + 732u), in = X86_MEM32(obj + 460u);
+    return gptr(mi) ? X86_MEM32(mi) : gptr(in) ? X86_MEM32(in) : 0u;
+}
+// v101: small light markers: every stage object whose model name has "turlight_<word>_" gets controller turLight_<word> (started,
+// and started again every 2 s when its effect is gone, as the v96 effect markers). Own list of 96 (the size objects' 32 stay theirs),
+// started afresh at each stage load (objects are listed in one burst at load: more than 3 s since the last one = a new load).
+static void g_cd_dead_add(uint32_t o); static void g_cd_dead_clear();
+static uint32_t g_tl[96], g_tln = 0, g_tlreg = 0; static char g_tlw[96][20]; static int g_tl_log = 0, g_tl_off = -1;
+static void tl_add(uint8_t* base, uint32_t obj, const char* nm) {
+    uint32_t nowc = X86_MEM32(0x49E924u);
+    if (!g_tlreg || nowc < g_tlreg || nowc - g_tlreg > 3000u) { for (uint32_t i = 0; i < 96u; i++) g_tl[i] = 0; g_tln = 0; g_tl_log = 0; g_cd_dead_clear(); }
+    g_tlreg = nowc ? nowc : 1u;
+    for (uint32_t i = 0; i < 96u; i++) if (g_tl[i] == obj) return;
+    const char* w = 0; for (uint32_t i = 0; nm[i]; i++) { const char* k = "turlight_"; uint32_t j = 0; while (k[j] && nm[i + j] == k[j]) j++; if (!k[j]) { w = nm + i + j; break; } }
+    if (!w || !*w) return;
+    if (w[0] == 'p' && w[1] == 'c' && w[2] == 'a' && w[3] == 'n') return;
+    if (g_tln >= 96u) { if (g_tl_log < 30) { g_tl_log++; logs("small lights: more than 96 markers, "); logs(nm); logs(" left out\r\n"); flush_log(); } return; }
+    char* d = g_tlw[g_tln]; const char* pre = "turLight_"; uint32_t k = 0; for (; pre[k]; k++) d[k] = pre[k];
+    for (uint32_t j = 0; w[j] && w[j] != '_' && w[j] != '.' && k < 19u; j++) d[k++] = w[j];
+    d[k] = 0; g_tl[g_tln++] = obj;
+    if (g_tl_log < 30) { g_tl_log++; logs("small lights: marker "); logs(nm); logs(" -> "); logs(d); logs("\r\n"); flush_log(); }
+}
+static void sf_register(uint8_t* base, uint32_t obj, const char* nm);
+static void ck_register(uint8_t* base, uint32_t obj, const char* nm);
+static void cg_register(uint8_t* base, uint32_t obj, const char* nm);
+X86_FUNC(sub_000A5DC0) {
+    uint32_t model = X86_MEM32(ctx.esp + 4u), obj = X86_MEM32(ctx.esp + 16u);
+    if (gptr(obj) && gptr(model)) {
+        char nm[48]; sh_name(base, model, nm);
+        int pk = sh_has(nm, "pymgrow") ? 1 : sh_has(nm, "pymshrink") ? 2 : sh_has(nm, "pymtunnel") ? 3 : sh_has(nm, "pymhome") ? 4 : sh_has(nm, "pymdest") ? 5 : sh_has(nm, "pymhover") ? 6 : sh_has(nm, "pymfx_") ? 7 : 0;      // v96: 7 = effect marker      // v53: size objects; v55: the tunnel, its home and its destinations (see pym_tick)
+        if (pk) {
+            // v71: a REMATCH loads the stage again: the old list (16 slots, never cleared) kept the first match's objects, some of
+            // whose addresses the new ones reuse ("known", so not listed again, possibly as another kind) -> the tunnel stopped working.
+            // Objects are listed in one burst at load: more than 3 s since the last one = a new load = start a fresh list.
+            uint32_t nowc = X86_MEM32(0x49E924u);
+            if (!g_pmreg || nowc < g_pmreg || nowc - g_pmreg > 3000u) {
+                for (uint32_t i = 0; i < 32u; i++) { g_pm[i] = 0; g_pmk[i] = 0; g_pmid[i] = 0; }
+                g_pmn = 0; g_pmreg_log = 0;
+                logs("size objects: a new stage load, the list starts again\r\n");
+            }
+            g_pmreg = nowc ? nowc : 1u;
+            bool known = false; for (uint32_t i = 0; i < 32u; i++) known = known || g_pm[i] == obj;
+            if (!known) {
+                uint8_t id = 0;
+                if (pk == 7) id = sh_has(nm, "pymfx_fproj") ? 2 : sh_has(nm, "pymfx_fire") ? 1 : 0;      // v96: which effect
+                if (pk == 5) for (uint32_t i = 0; nm[i]; i++) { const char* w = "pymdest"; uint32_t k = 0; while (w[k] && nm[i + k] == w[k]) k++; if (!w[k]) { char c = nm[i + k]; if (c >= '1' && c <= '8') id = (uint8_t)(c - '0'); break; } }
+                g_pm[g_pmn % 32u] = obj; g_pmk[g_pmn % 32u] = (uint8_t)pk; g_pmid[g_pmn % 32u] = id; g_pmn++;
+                if (g_pmreg_log < 40) { g_pmreg_log++; logs("size objects: listed "); logs(nm); logs(" (kind "); logn((uint32_t)pk); logs(") object "); logx(obj); logs("\r\n"); flush_log(); }
+            }
+        }
+        if (sh_has(nm, "turlight_")) tl_add(base, obj, nm);      // v101: a small light marker
+        if (sh_has(nm, "turcage_") || sh_has(nm, "turrope_")) cg_register(base, obj, nm);      // v122: a piece of the wrestling cage
+        if (sh_has(nm, "turglove_") || sh_has(nm, "turhalf_")) sf_register(base, obj, nm);
+        if (sh_has(nm, "turchair")) ck_register(base, obj, nm);      // v131: a weapon chair's holder      // v112: a steel fists glove; v113: a torn car half
+        if (sh_has(nm, "link") && !sh_has(nm, "linkhub")) {
+            bool known = false; for (uint32_t i = 0; i < 16u; i++) known = known || g_lk[i] == obj;
+            if (!known) { g_lk[g_lkn % 16u] = obj; g_lkn++; }
+        }
+    }
+    __imp__sub_000A5DC0(ctx, base);
+}
+X86_FUNC(sub_000A65E0);
+struct SupObj { uint32_t obj, model, first, last; uint8_t kind, rule, gone, broke; float p0[3]; int nsup; int16_t sup[4]; };
+static SupObj g_so[128]; static int g_son = 0, g_so_paired = 0, g_so_log = 0;
+static void link_break(X86Context& ctx, uint8_t* base, const uint32_t* a) {
+    uint32_t done = 0; g_lkBusy = 1;
+    for (uint32_t i = 0; i < 16u; i++) {
+        uint32_t obj = g_lk[i]; if (!gptr(obj) || !(X86_MEM32(obj + 672u) & 64u)) continue;      // 64 = can break (the game's own test)
+        char nm[48]; sh_name(base, sh_model(base, obj), nm);
+        if (!sh_has(nm, "link") || sh_has(nm, "linkhub")) { g_lk[i] = 0; continue; }           // not ours any more (another match)
+        X86Context saved = ctx;
+        X86_PUSH32(a[4]); X86_PUSH32(a[3]); X86_PUSH32(a[2]); X86_PUSH32(a[1]); X86_PUSH32(a[0]); X86_PUSH32(0u);
+        ctx.ecx = obj;
+        sub_000A65E0(ctx, base);
+        ctx = saved; done++;
+    }
+    g_lkBusy = 0;
+    if (g_lkLog < 8u) { g_lkLog++; logs("link: the hub broke, "); logn(done); logs(" linked object(s) broken with it\r\n"); flush_log(); }
+}
+X86_FUNC(sub_000A65E0) {
+    uint32_t self = ctx.ecx, model = sh_model(base, self);
+    for (int i = 0; i < g_son; i++) if (g_so[i].obj == self && g_so[i].kind == 2 && !g_so[i].gone) g_so[i].gone = 3;      // v182: a support breaks
+    if (g_brlog < 300u) {      // v110: every break, with its 5 arguments and what is breaking
+        g_brlog++; char bn[48]; sh_name(base, model, bn);
+        logs("break: "); logx(self); logs(" \""); logs(bn); logs("\" flags672 "); logx(gptr(self) ? X86_MEM32(self + 672u) : 0); logs(" args");
+        for (uint32_t k = 0; k < 5u; k++) { logs(" "); logx(X86_MEM32(ctx.esp + 4u + 4u * k)); }
+        logs("\r\n"); flush_log();
+    }
+    bool on = false, hub = false; char nm[48]; nm[0] = 0;
+    if (model && !g_shOn) { sh_name(base, model, nm); on = sh_has(nm, "shatter"); hub = !g_lkBusy && sh_has(nm, "linkhub"); }
+    if (!on && !hub) { __imp__sub_000A65E0(ctx, base); return; }
+    uint32_t arg[5]; for (uint32_t k = 0; k < 5u; k++) arg[k] = X86_MEM32(ctx.esp + 4u + 4u * k);
+    if (!on) {       // a hub that does not shatter: only count its pieces, then take the linked objects along
+        g_shOn = 1; g_shN = 0;
+        __imp__sub_000A65E0(ctx, base);
+        g_shOn = 0; uint32_t n = g_shN; g_shN = 0;
+        if (n) link_break(ctx, base, arg);
+        return;
+    }
+    float o[3] = { 0.f, 0.f, 0.f }; bool have = false;
+    { uint32_t b = X86_MEM32(self + 408u), m = b ? X86_MEM32(b + 80u) : 0;      // the parent's origin, read BEFORE the break swaps its body
+      if (m) { for (int k = 0; k < 3; k++) o[k] = X86_MEMF32(m + 96u + 4u * k); have = sh_ok(o[0]) && sh_ok(o[1]) && sh_ok(o[2]); } }
+    g_shOn = 1; g_shN = 0;
+    __imp__sub_000A65E0(ctx, base);
+    g_shOn = 0;
+    // v51: the axis = parent origin -> the middle of the pieces (the stage puts the origin just behind the glass); each piece leaves
+    // at 6 m/s along it, plus up to 3.5 m/s away from the middle in proportion to its distance, plus a random 2 m/s and a spin.
+    uint32_t done = 0, nc = 0; float mid[3] = { 0.f, 0.f, 0.f }, ax[3] = { 0.f, 0.f, 0.f }; bool axis = false;
+    for (uint32_t i = 0; i < g_shN; i++) {
+        uint32_t pc = g_shP[i], b = X86_MEM32(pc + 408u), m = b ? X86_MEM32(b + 80u) : 0; if (!m) continue;
+        float c[3]; for (int k = 0; k < 3; k++) c[k] = X86_MEMF32(m + 128u + 4u * k);
+        if (!(sh_ok(c[0]) && sh_ok(c[1]) && sh_ok(c[2]))) continue;
+        for (int k = 0; k < 3; k++) mid[k] += c[k]; nc++;
+    }
+    if (nc && have) {
+        for (int k = 0; k < 3; k++) { mid[k] /= (float)nc; ax[k] = mid[k] - o[k]; }
+        float len = __builtin_sqrtf(ax[0] * ax[0] + ax[1] * ax[1] + ax[2] * ax[2]);
+        if (len > 0.05f && len < 200.f) { for (int k = 0; k < 3; k++) ax[k] /= len; axis = true; }
+    }
+    for (uint32_t i = 0; i < g_shN; i++) {
+        uint32_t pc = g_shP[i]; if (!X86_MEM8(pc + 17u)) continue;               // the game's own test: a piece that moves
+        uint32_t b = X86_MEM32(pc + 408u), m = b ? X86_MEM32(b + 80u) : 0; if (!m) continue;
+        float r[3] = { 0.f, 0.f, 0.f };
+        if (axis) {
+            for (int k = 0; k < 3; k++) r[k] = X86_MEMF32(m + 128u + 4u * k) - mid[k];
+            if (!(sh_ok(r[0]) && sh_ok(r[1]) && sh_ok(r[2]))) r[0] = r[1] = r[2] = 0.f;
+            float rl = __builtin_sqrtf(r[0] * r[0] + r[1] * r[1] + r[2] * r[2]), k2 = 0.5f;
+            if (rl * k2 > 3.5f) k2 = 3.5f / rl;
+            for (int k = 0; k < 3; k++) r[k] *= k2;
+        }
+        for (int k = 0; k < 3; k++) {
+            X86_MEMF32(m + 208u + 4u * k) = (axis ? 6.f * ax[k] + r[k] : 0.f) + 2.f * sh_rnd();
+            X86_MEMF32(m + 224u + 4u * k) = 7.f * sh_rnd();
+        }
+        if (!axis) X86_MEMF32(m + 216u) = 3.f + 2.f * sh_rnd();                  // no direction known: a hop up, as the game does
+        done++;
+    }
+    uint32_t spawned = g_shN;
+    if (g_shLog < 12u) { g_shLog++; logs("shatter: "); logs(nm); logs(axis ? " (axis known) " : have ? " (origin known, no axis) " : " (no origin) "); logn(done); logs(" of "); logn(g_shN); logs(" pieces thrown\r\n"); flush_log(); }
+    g_shN = 0;
+    if (hub && spawned) link_break(ctx, base, arg);
+}
 // ---- end of the self-contained characters ----
 // ---- stage materials ----
 // The game's materials are text definitions (Materials\Shaders\*.nsa: name { shader masked|alpha|glass|add|... texture ... }), read once
@@ -863,6 +1393,10 @@ X86_FUNC(sub_000DD230) { turlin_boot(); __imp__sub_000DD230(ctx, base); }
 // mods\Stages\*.nsa; they are joined into mods\Materials\Shaders\turlin.nsa here, just before the game reads its materials, and
 // that file is loaded as a fifth one (nothing of the game's or ImperfectLab's shaders.nsa is touched).
 X86_EXTERN_FUNC(__imp__sub_001D7AB0);
+static void flip_init(X86Context& ctx, uint8_t* base, const uint8_t* txt, uint32_t len);
+static void sup_init(const uint8_t* txt, uint32_t len);
+static void wc_init(const uint8_t* txt, uint32_t len);      // v189
+static void wc_note(uint32_t actor, uint32_t now);
 X86_EXTERN_FUNC(sub_001D6CB0);
 __attribute__((noinline)) static uint32_t nsa_build() {
     char p[700];
@@ -886,9 +1420,23 @@ __attribute__((noinline)) static uint32_t nsa_build() {
         path(sp, rel); uint32_t m = read_file(sp, g_fa, FBUF / 2);
         if (m == ~0u || n + m + 8 > FBUF) { logs("materials: could not read "); logs(rel); logs("\r\n"); continue; }
         g_fb[n++] = '\r'; g_fb[n++] = '\n';
-        for (uint32_t k = 0; k < m; k++) g_fb[n++] = g_fa[k];
+        // v99: the game's material reader HANGS at boot on a line ending in a lone LF / CR, or on a line over ~500 characters
+        // (both found by boot tests 2026-11-18). Every file is copied with CRLF line ends, and over-long lines are cut at 500 (496 is known to work).
+        uint32_t fixed_eol = 0, cut = 0, col = 0;
+        for (uint32_t k = 0; k < m && n + 4 < FBUF; k++) {
+            uint8_t c = g_fa[k];
+            if (c == '\r' || c == '\n') {
+                if (c == '\r' && k + 1 < m && g_fa[k + 1] == '\n') k++; else fixed_eol++;
+                g_fb[n++] = '\r'; g_fb[n++] = '\n'; col = 0; continue;
+            }
+            if (col >= 500) { if (col == 500) cut++; col++; continue; }
+            g_fb[n++] = c; col++;
+        }
         g_fb[n++] = '\r'; g_fb[n++] = '\n';
-        logs("materials: "); logs(names[i]); logs("\r\n");
+        logs("materials: "); logs(names[i]);
+        if (fixed_eol) { logs(" (line ends fixed: "); logn(fixed_eol); logs(")"); }
+        if (cut) { logs(" (LINES OVER 500 CHARACTERS CUT: "); logn(cut); logs(")"); }
+        logs("\r\n");
     }
     path(p, "mods\\Materials\\Shaders\\turlin.nsa");
     int r = write_if_changed(p, g_fb, n);
@@ -909,12 +1457,83 @@ X86_FUNC(sub_001D7AB0) {
         ctx = saved;
         for (int i = 0; i < 7; i++) X86_MEM8(0x442140u + i) = (uint8_t)keep[i];
         logs(ok ? "stage materials: turlin.nsa loaded\r\n" : "stage materials: turlin.nsa not loaded\r\n");
+        if (ok) { char tp[700]; path(tp, "mods\\Materials\\Shaders\\turlin.nsa"); uint32_t tn = read_file(tp, g_fa, FBUF); if (tn != ~0u) { flip_init(ctx, base, g_fa, tn); sup_init(g_fa, tn); wc_init(g_fa, tn); } }
+    }
+}
+
+// ---- v49: flipbook materials (animated textures for stages: crowds, screens, signs, fire) ----
+// A stage's .nsa can carry lines the game reads as comments:
+//     ;turlin frames <material> <frames a second> <frame material> <frame material> ...
+// Every material (the animated one and each frame) is an ordinary definition in the same .nsa, so the game makes each frame's texture
+// handle at boot (sub_001D34A0, by name; a bundle .xpr with that name fills it when the stage loads). Every frame, the animated
+// material's texture handle (shader object +0x18, what its draw method binds) is pointed at the current frame's handle.
+// Material lookup: sub_00277DD0(table [0x52535C], name) cdecl -> shader object.
+X86_EXTERN_FUNC(sub_00277DD0);
+static int gptr(uint32_t v);
+static const int FLIP_MAX = 32, FLIP_FRAMES = 48;
+struct Flip { uint32_t mat; uint32_t keep; float fps; int n; uint32_t tex[FLIP_FRAMES]; };
+static Flip g_flip[FLIP_MAX];
+static int g_flipn;
+static double g_flipt;
+static uint32_t flip_lookup(X86Context& ctx, uint8_t* base, uint32_t gname, const char* name) {
+    uint32_t i = 0; for (; name[i] && i < 63; i++) X86_MEM8(gname + i) = (uint8_t)name[i]; X86_MEM8(gname + i) = 0;
+    uint32_t tbl = X86_MEM32(0x52535Cu); if (!gptr(tbl)) return 0;
+    X86Context saved = ctx;
+    X86_PUSH32(gname); X86_PUSH32(tbl); X86_PUSH32(0u);
+    sub_00277DD0(ctx, base);
+    uint32_t r = ctx.eax;
+    ctx = saved;
+    return gptr(r) ? r : 0u;
+}
+__attribute__((noinline)) static void flip_init(X86Context& ctx, uint8_t* base, const uint8_t* txt, uint32_t len) {
+    g_flipn = 0;
+    static uint32_t s_gname; if (!s_gname) s_gname = guest_malloc(ctx, base, 80u);
+    if (!s_gname) return;
+    static const char KEY[] = ";turlin frames ";
+    for (uint32_t i = 0; i < len; ) {
+        uint32_t e = i; while (e < len && txt[e] != '\n' && txt[e] != '\r') e++;
+        uint32_t k = 0; while (KEY[k] && i + k < e && up((char)txt[i + k]) == up(KEY[k])) k++;
+        if (!KEY[k] && g_flipn < FLIP_MAX) {
+            char w[2 + FLIP_FRAMES][64]; int nw = 0; uint32_t p = i + k;
+            while (p < e && nw < 2 + FLIP_FRAMES) {
+                while (p < e && (txt[p] == ' ' || txt[p] == '\t')) p++;
+                uint32_t q = 0; while (p < e && txt[p] != ' ' && txt[p] != '\t' && q < 63) w[nw][q++] = (char)txt[p++];
+                while (p < e && txt[p] != ' ' && txt[p] != '\t') p++;
+                w[nw][q] = 0; if (q) nw++;
+            }
+            Flip& f = g_flip[g_flipn];
+            float fps = 0.f; { const char* c = w[1]; float frac = 0.f, sc = 1.f; int dot = 0; for (; nw > 1 && *c; c++) { if (*c == '.') dot = 1; else if (*c >= '0' && *c <= '9') { if (dot) { sc *= 0.1f; frac += (*c - '0') * sc; } else fps = fps * 10.f + (*c - '0'); } } fps += frac; }
+            f.mat = nw > 2 ? flip_lookup(ctx, base, s_gname, w[0]) : 0u; f.fps = fps; f.n = 0;
+            if (f.mat) {
+                f.keep = X86_MEM32(f.mat + 0x18u);
+                for (int j = 2; j < nw; j++) {
+                    uint32_t m = flip_lookup(ctx, base, s_gname, w[j]); uint32_t t = m ? X86_MEM32(m + 0x18u) : 0u;
+                    if (gptr(t)) f.tex[f.n++] = t; else { logs("flipbook: no material/texture "); logs(w[j]); logs("\r\n"); }
+                }
+            }
+            logs("flipbook: "); logs(nw ? w[0] : "?");
+            if (f.mat && f.n && fps > 0.f) { logs(" "); logn((uint32_t)f.n); logs(" frames at "); logn((uint32_t)(fps + 0.5f)); logs(" a second\r\n"); g_flipn++; }
+            else logs(f.mat ? " skipped (no frames or no speed)\r\n" : " skipped (material not found)\r\n");
+        }
+        i = e; while (i < len && (txt[i] == '\n' || txt[i] == '\r')) i++;
+    }
+    g_flipt = 0.0;
+}
+static void flip_tick(uint8_t* base, uint32_t clock) {
+    if (!g_flipn) return;
+    float dt = X86_MEMF32(clock + 0x30u);
+    if (dt > 0.f && dt < 1.f) g_flipt += dt;
+    if (g_flipt > 86400.0) g_flipt = 0.0;
+    for (int i = 0; i < g_flipn; i++) {
+        Flip& f = g_flip[i];
+        uint32_t k = (uint32_t)(g_flipt * f.fps) % (uint32_t)f.n;
+        X86_MEM32(f.mat + 0x18u) = f.tex[k];
     }
 }
 void roster_init(X86Context& ctx, uint8_t* base) {
     roster_ready = 1;
     turlin_boot();
-    logs("roster extension v50 (self-contained characters joined at start; select screens filled at start; see-through Z; baton return; air throw; shield throw; gliding; cloth hidden under Z; stage materials; stage slots read at start; everything unlocked; near plane 0.5 m on big levels; portals pass; culling 500 m)\r\n");
+    logs("roster extension v190 (the left bumper also from the keyboard key in settings.toml; stage objects of the last stage dropped when freed; merged with v48-v50: baton return; air throw; shield throw; gliding; cloth hidden under Z; chairs and blood read from mods only); v189 (wall cut-away: a stage's .nsa line \";turlin wallcut <outer box> <inner box> <reach>\" leaves the outside of a building's walls out of a view where the camera looks through them at a fighter - the Church); v188 (candlelight on fighters and objects: stronger, and in the rhythm of the candle's floor pool); v187b (fire styles deeper and faster); v187 (fire light styles: the game's light groups 10-15 flicker like fire, for materials with \"lightstyle 10\" .. \"lightstyle 15\"); v186 (candle flicker where each light is handed to the renderer (sub_00022970); a broken candelabra's light goes dark); v185 (candle flicker on the light list records the game really draws from: floor, walls and fighters); v184b (the steady candle lights much weaker (they washed the flicker out), the candlelight on fighters stronger and deeper); v184 (candlelight: fighters and objects within 8 m of a candle marker get a warm glow that flickers like fire); v183h (candle flicker also scales the light record's float colour (+0x140); its values logged); v183g (candle flicker drives the drawn strength +0x130 and reach +0x13C of the light; the Church's flames are flipbook cards); v183f (candle fire, dust and haze drawn up to 80 m away: rendermax is a distance and 8 m hid the flames; halo stronger); v183e (a wick kind: a small moving fire per candle wick marker; the candle flicker in the light's own update sub_00254D50, with the first lights logged); v183d (candles: moving flames at each wick (marker attachments 21 / 1-3) and a flickering light: lights of intensity 3.98 flicker (the game ignores lightstyle)); v183c (an object without a group at +0x24 is not given its first update, which would crash); v183b (the candle / dust / haze kinds are added even when mods\\turlin_lights.nfx replaces the small lights block); v183 (small light kinds candle (flickering, with a halo), dust (drifting motes) and haze (faint smoke banks); a light marker held by a support goes out when the support goes); v182c (every object is checked alive before the engine breaks or removes it; the shattered screen and its light go with the game's own remove); v182b (a held object with no broken pieces shatters (glassWallFX) and goes, its light marker too); v182 (stage objects held up by supports: a .nsa line \";turlin supports <breaks> <support> <metres>\" breaks the held object when a support is moved, tipped, broken or gone - the Avengers Lab's console screens); v181 (.character \"TINT <rgb> [<mult> <add>]\": the select screen's background colour behind an added character, written into mods\\Apt\\clash\\gamelib\\bg_main.big at every start from the installer's template); v180 (the log file is appended to instead of rewritten whole at every line (hitches); the light probe only with mods\\turlin_light_probe.txt); v179 (PymTech Lab: a fighter back to life is watched for 10 s like after a trip, a drop of more than 60 health at once undone; a new round while away is watched like a trip back; big health drops logged; the trip down no longer moves the health / energy / meter fields; the log keeps going past 256 KB, dropping its oldest lines); v178 (MK9 blood: floor blood stays: blood stains never fade, 1600 of them in the engine's own pools, a stain on top of one already there is not added again; the splash sprites a little darker in mods\\turlin_blood.nfx); v177 (MK9 blood: hit points and the streak contacts on the guest stack accepted (wounds and streak stains work), floor rays skip hits inside a fighter so no stains float); v176 (MK9 blood: floor stains also from a ray down under each blood burst, blade burst and wound drip; blood counters in the log every 5 s); v175 (MK9 blood, the rest: blade drops off the attacker's blade, floor stains and splashes where the streaks land, Magneto hit as flesh, the finisher blood cue, the wound on the real hit victim); v174 (MK9 blood: mods\\turlin_blood.nfx replaces/adds the game's blood effects; blood coloured per fighter; blade wounds drip for 5 s, the drips splash on the floor; .character \"BLOOD <n>\"); v173 (.gunprop \"alsohand <motion> <hand bone> <12 numbers>\": the super throw's own gun is in that hand for that move, placed by the 12 numbers first (Punisher's Deagle in the right hand for the dodge super attack, 93); v172 the .props reader's number list is static: v170/v171 did not link (__chkstk), so the game kept v169, which reads only 16 prop lines and lost nowallup, walldive, fuse...); v171 .props \"grip <bone> <motion> <12 numbers>\": a move with its own hold on a prop in the hand (Punisher's knives in the air power grab, from the Prop Placer); v170 .props: up to 32 prop lines, 8 KB (Punisher's knives in the Wolverine air power grab too); v169 a grenade prop also shows in the hand during the air super (SuperJumpAttack) until thrown (Punisher's Human Torch air super throws his grenade); v168 gun launch effects: the launch starts PLAYER field 94 + [ctrl+0x42A] at the muzzle, so field 94 is a gun's muzzle flash; the super throw's own-gun shot uses it too, a grenade throw does not (Punisher's punisher_mf); v167 .props \"throwshotangle <degrees>\": the super throw's own-gun shot flies up at that angle (Punisher 45); v166 an opponent out of the walldive range gets the normal power wall dive (40 m down, 40 m ahead, no homing), not a drop; v165 the power wall attack also homes on an opponent less than 2 m below, within the walldive range; v164 .props \"walldive <m>\": the power wall attack homes on the opponent only within that distance across, else drops nearly straight down (Punisher, 4.6 m = 15 ft); v163 the arm's reach for the gun no longer swings the super throw's own gun (Punisher's holstered Deagle came along when the shotgun was drawn); v162 .props: up to 16 prop lines (Punisher's knives in the Wolverine power drop too); v161 .props \"throwshot <health>\": the super throw's own-gun shot takes that much health off the fighter being thrown (its bullet never reached him); v160 a piercing hit also brings the shield down to the health left, so the health bar shows it; v159 .props \"fuse <ms>\": the character's grenades (explosion exp_<internal>Grenade) go off that long after they appear, hit or not; .props \"pierce <projectile>\": that projectile's damage goes to health, the shield untouched (Punisher's Deagle); v158 the super throw's own gun shot always launches PLAYER field 93 (pick 3): the super throw state does not read the clip's pick, so it kept the gun's 86; v157 the super throw's own gun (marker 5) may launch its own projectile (Punisher's Deagle: pick 4 = PLAYER field 93) and its bullet costs no energy beyond the move's; v156 .props \"nowallup\": the character runs along walls but not straight up them (Punisher); v155 .props \"strap <bone> <low bone> <top xyz> <bottom xyz>\": a holstered prop hangs from its top point on its anchor and its bottom point follows the low bone, so a bat on the back stays on the back when he bends; .gunprop \"also <motion id>\": the super throw's own gun is also in the hand for that move (Punisher's get-up power move, 54), and its shot fires whatever the gun's cooldown; v154 .gunprop \"bone <n> <bind x y z>\": the super throw's own gun rides that bone instead of 39, so Daredevil's club bone keeps its hit volume (Punisher's powered combo hits again); v153 .props: up to 8 lines, a bone may have several (one per move it is held in), the first line's holster otherwise (Punisher's knife for the powered combo); v152 mods\\characters\\<internal>.props: a prop bone in a hand for one move and holstered on another bone otherwise (Punisher's bat on his back, in the hand for the super stomp); v151 a gun with .burst \"cutscene 1\" is in the hand while a cutscene plays; v150 the super throw's own gun rides the hand the .gunprop names (\"hand 47\" = the left); v149 the super throw's own gun rides the hand, which the throw aims; v148 the super throw's own gun aimed level in the throw and kept in the right thigh holster (.gunprop); v147 the super throw's own gun (.burst superthrow 2, bone 39) in the hand for the throw, the gun holstered; v146 a grenade prop (.burst grenade <bone>) shows only in the far super attack until thrown; v145 a gun the super throw shoots is drawn through it (.burst superthrow 1); v144 a gun's reload: after a burst the reload (action5) plays on the upper body, the gun held; v143 burst guns: mods\\characters\\<internal>.burst fires several bullets in a fan per shot, then a cooldown; v142 a gun's bullets fly straight out along the aim, not turned to the opponent; v141 the gun keeps its draw progress: only fighters with a gun hold a gun slot, stage objects no longer push them out; v140 a stage brings its own HUD overlay pictures: mods\\Stages\\<stage>_overlayENG.xsh is joined into mods\\HUD\\hudENG.2.xsh at every start; v139 the chair kit's data is built into the engine; v138 the chair kick hits as one powered strike of its user and does not start on a blocking opponent; v137 chair speeds from mods\\turlin_chairkit.txt, the throw and kick at 1.7x; v136 the chair kit reads its data file, one model per chair; v135 the chair kit: any fighter picks a chair up with 2K17's animation, holds it in 2K17's stance, uses it again and again; the throw and kick at 2x; v134 the hand-weapon chair is a parking-meter-style object; v133 a ray hit with no shape no longer crashes; v132 the weapon chair is broken loose 90 frames in, not by the clock; v131 the chair move holds both fighters in it, the chair is a hand weapon; v130 the chair throw and kick: left bumper while a non-brute carries the steel chair; v129 climbable cage walls; v128 the ropes also stop a fighter coming in; v127 rope drawing logged, ropes hold past the platform edge; v126 the ring ropes stretch further; v125 the ring ropes bend and stretch; v124 the ring ropes hold and give once the cage is down; v123 the fallen cage walls lose their collision; v122 the wrestling cage collapses after 10 hits; v121 own light per character from mods\\turlin_char_light.txt, Doc Ock brighter everywhere; v120 fighter light: the PymTech Lab places keep their key in the slot a fighter really uses; v119 light probe: which lighting path each object takes and the lights it gets; v118 a fighter handed to the CPU plays on hard; v117 CPU vs CPU: click both sticks in a match; v116 objects whose light-map lookup fails take the stage's main light set, not the game's all-black default; v115 STEEL FISTS v115: blocked strikes count too; v114: the gloves come on burning, the first 4 strikes explode, they fall off after 8; v113: the car tears in two in his hands during the rip, bigger gloves, hits counted; v112 STEEL FISTS: left bumper while a brute carries = Hulk UD's car rip, then UD's car gloves on the fists: double damage, crumble after 8 hits; v111 STEEL FISTS step 2: the car breaks the game's way and its two side pieces ride on the fists for 25 s; v110 steel fists research: every break and piece spawn logged with its arguments; v109 STEEL FISTS step 1c: the car released the way the game drops things (dynamic again, off the held layer) before it crunches; v108 STEEL FISTS step 1b: the car is properly dropped (the game's drop) before it crunches; v107 STEEL FISTS step 1: left bumper while a brute carries = the carry ends (state 2) and the car crunches; v106 steel fists research 6: held = carried in front (within 4 m, pick-up finished), not overhead; v105 steel fists research 5: let-go test only on the pad's left bumper while an object is held overhead - v104's froze the pick-up; v104 steel fists research 4: the pad read straight from XInput, left bumper while holding = let-go test, not on the throw / pick-up buttons; v103 steel fists research 3: holding = the picked-up object near and above the brute, watched 4 s; v102 steel fists research 2: pad directions not logged, 40 lines a button, let-go test on any button 4-15 while a brute carries; v101 small light sources: stage objects named turlight_<kind>_ get a small steady dynamic light; v100 steel fists research: every button press logged, what a brute carries, let-go test from mods\\turlin_glove_button.txt; v99 material files made safe at start: CRLF line ends, lines over 500 characters cut; v98 every stage's light sets rebalanced at load: one key, softer fills, no colour wash; v97 place light: one near-white key + fill in the place's own colours, no colour glaze; v96 stage effect markers: flames with a flickering light and a moving projected light; fighter light per place on the PymTech Lab; v94/v95 shadow cap removed; v93 HUD flare 11 put back; v92 big drawn batches logged; v91 no warp home after a new round; camera memory search only after a trip; v90 tunnel places cycle: all visited before any repeats; v89 camera cut only on the PymTech Lab; v88 camera cut: copies of the camera outside it moved too; v87 known fall-height fields moved on every trip down; v86 electricity on the time machine; v85 typed tunnel cards; v84 warp 3 s after the trigger; v83 tunnel cards as HUD overlays; camera cut at the camera draw; v81 camera cut inside the camera update; camera watch log; old camera shifting off; no screen hold; camera owner search widened; camera CUT: the camera that owns the drawn view; camera copies moved with their neighbourhood again; screen held white until the camera arrives; places by camera height; no fall death after a trip down; rematch clock reset; stage objects listed again for each match; places drawn only where you are; the tunnel's on-screen words; frame-rate log with the slowest world batches; hover objects; the tunnel, instant both ways, nobody falls out; with a screen flash; size objects with bursts; debris stays; linked breakables; shattering breakables; flipbook materials; debris spawners may opt out of the shared 2 s cooldown; self-contained characters joined at start; select screens filled at start; see-through Z; stage materials; stage slots read at start; everything unlocked; near plane 0.5 m on big levels; portals pass; culling 500 m)\r\n");
     z_init(ctx, base);
     gun_init();
     laser_init();
@@ -922,6 +1541,7 @@ void roster_init(X86Context& ctx, uint8_t* base) {
     health_init();
     imp_init();
     stage_init(ctx, base);
+    stage_overlays();
     Entry* e = g_e;
     int count = read_roster(e);
     g_count = count;
@@ -1082,6 +1702,15 @@ static int parse_num(const char*& s, float* out) {
     return any;
 }
 static void z_init(X86Context& ctx, uint8_t* base) {
+    g_zmem = guest_malloc(ctx, base, 256u);      // v53: always (a stage's size objects use the size draw without a Z table)
+    if (g_zmem) {
+        g_zmem = (g_zmem + 15u) & ~15u;
+        const char* a = "pymGrowFX"; const char* b = "pymShrinkFX";      // v54: the bursts' names, for the effect start
+        for (uint32_t i = 0; i < 16u; i++) { X86_MEM8(g_zmem + 0xC0u + i) = 0; X86_MEM8(g_zmem + 0xD0u + i) = 0; }
+        { const char* c = "pymTunnelFX"; for (uint32_t i = 0; i < 16u; i++) X86_MEM8(g_zmem + 0xE0u + i) = 0; for (uint32_t i = 0; c[i]; i++) X86_MEM8(g_zmem + 0xE0u + i) = (uint8_t)c[i]; }
+        for (uint32_t i = 0; a[i]; i++) X86_MEM8(g_zmem + 0xC0u + i) = (uint8_t)a[i];
+        for (uint32_t i = 0; b[i]; i++) X86_MEM8(g_zmem + 0xD0u + i) = (uint8_t)b[i];
+    }
     char p[700]; path(p, "mods\\characters\\zbutton.txt");
     void* h = CreateFileA(p, 0x80000000u, 1, 0, 3, 0x80, 0);
     if (h == (void*)~(uintptr_t)0) return;
@@ -1102,8 +1731,6 @@ static void z_init(X86Context& ctx, uint8_t* base) {
         while (*s && *s != '\n') s++; if (*s) s++;
     }
     if (!g_zn) return;
-    g_zmem = guest_malloc(ctx, base, 256u);
-    if (g_zmem) g_zmem = (g_zmem + 15u) & ~15u;
     logs("Z button: the right bumper (read straight from the controller)\r\n");
 }
 
@@ -1486,12 +2113,2197 @@ static void diag(uint8_t* base, uint32_t actor) {
     if (gptr(d)) dump_tree(base, "data", d, 48);
     flush_log();
 }
+// ---- v100: STEEL FISTS research (Hulk: Ultimate Destruction's car gloves; Alex 2026-11-19 "I want to start on the steel fists") ----
+// 1. Every press in a human input's button table ([input+0x5D0], 24 bytes a button: +0 held, +2 pressed) is logged with the
+//    button's number, so the left bumper's number can be read from logs\roster.log (the right bumper is 3, the Z button).
+// 2. What a character carries: brain = the input's owner [input+0x5C4] (+0xF4 actor, +0xF8 the carried thing's handle); the
+//    actor's body type is actor+0x210 (2 = brute). Each pick-up and let-go is logged with the object, its weight flags (+672),
+//    its body position ([[obj+408]+80]+96) and the names found in it.
+// 3. mods\turlin_glove_button.txt holding a button number: pressing that button while a BRUTE carries something calls the
+//    game's own let-go (sub_000D8840) and follows the object for 3 s (logged every 0.25 s) - does it stay in the hands, drop,
+//    or vanish? That decides how the gloves are made.
+static uint32_t gcall(X86Context& ctx, uint8_t* base, X86Func* fn, uint32_t target, uint32_t self, const uint32_t* a, int n, float* f = 0);
+static const uint32_t GL_NBTN = 24u;
+static uint32_t g_gl_in[4], g_gl_held[4], g_gl_carry[4], g_gl_next = 0, g_gl_logs = 0, g_gl_follow = 0, g_gl_fobj = 0, g_gl_until = 0, g_gl_tick = 0;
+static int g_gl_button = -2; static uint32_t g_gl_cnt[16];
+static void gl_names(uint8_t* base, uint32_t at, uint32_t bytes) {   // up to 3 printable names inside an object
+    int found = 0;
+    for (uint32_t o = 0; o + 5 < bytes && found < 3; o++) {
+        uint8_t c = X86_MEM8(at + o);
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))) continue;
+        uint32_t n = 0; while (n < 40) { uint8_t d = X86_MEM8(at + o + n); if (d < 32 || d > 126) break; n++; }
+        if (n >= 5 && X86_MEM8(at + o + n) == 0) { logs(" \""); for (uint32_t k = 0; k < n; k++) { char t[2] = { (char)X86_MEM8(at + o + k), 0 }; logs(t); } logs("\""); found++; o += n; }
+    }
+}
+static void gl_where(uint8_t* base, uint32_t obj) {
+    uint32_t b = gptr(obj) ? X86_MEM32(obj + 408u) : 0, r = gptr(b) ? X86_MEM32(b + 80u) : 0;
+    if (!gptr(r)) { logs(" (no body)"); return; }
+    char t[64]; float x = X86_MEMF32(r + 96u), y = X86_MEMF32(r + 100u), z = X86_MEMF32(r + 104u);
+    int n = 0; float v[3] = { x, y, z }; t[n++] = ' '; t[n++] = '(';
+    for (int i = 0; i < 3; i++) { int q = (int)(v[i] * 100.f); if (q < 0) { t[n++] = '-'; q = -q; } char d[12]; int m = 0; do { d[m++] = (char)('0' + q % 10); q /= 10; } while (q || m < 3); while (m > 2) t[n++] = d[--m]; t[n++] = '.'; t[n++] = d[1]; t[n++] = d[0]; t[n++] = i < 2 ? ',' : ')'; if (i < 2) t[n++] = ' '; }
+    t[n] = 0; logs(t);
+}
+// v103: a body's position ([[x+0x198]+0x50]+0x60, the same chain for objects and actors); false when it has none.
+static bool gl_pos(uint8_t* base, uint32_t x, float* v) {
+    uint32_t b = gptr(x) ? X86_MEM32(x + 408u) : 0, r = gptr(b) ? X86_MEM32(b + 80u) : 0;
+    if (!gptr(r)) return false;
+    v[0] = X86_MEMF32(r + 96u); v[1] = X86_MEMF32(r + 100u); v[2] = X86_MEMF32(r + 104u); return true;
+}
+static void gl_logf(float f) { int q = (int)(f * 100.f); if (q < 0) { logs("-"); q = -q; } logn((uint32_t)(q / 100)); logs("."); uint32_t c = (uint32_t)(q % 100); if (c < 10) logs("0"); logn(c); }
+static uint32_t g_gl_last[4], g_gl_lastobj[4], g_gl_lastt[4], g_gl_watch[4];
+// v104: the pad read straight from XInput (the left bumper may not be in the game's button table at all: v103's run had no press of
+// any game button while the Thing held the car and Alex pressed the left bumper - "Nothing happened"). wButtons: 0x0100 LB, 0x0200 RB.
+struct GlXPad { uint32_t packet; uint16_t buttons; uint8_t lt, rt; int16_t lx, ly, rx, ry; };
+typedef uint32_t (__stdcall* GlXGet)(uint32_t, GlXPad*);
+static GlXGet g_xget = 0; static int g_xtry = 0; static uint16_t g_xprev = 0; static uint32_t g_xclock = 0, g_xlogs = 0;
+// v190: the keyboard's left bumper too: settings.toml "keys" (the port's PC Settings order, 14th = White / LB), while the game has focus
+typedef short (__stdcall* GlKey)(int); typedef void* (__stdcall* GlFg)(); typedef uint32_t (__stdcall* GlWinPid)(void*, uint32_t*); typedef uint32_t (__stdcall* GlPid)();
+static GlKey g_kkey = 0; static GlFg g_kfg = 0; static GlWinPid g_kwpid = 0; static uint32_t g_kpid = 0; static int g_klb = 0;
+static bool kb_at(const char* q, const char* w) { while (*w) if (*q++ != *w++) return false; return true; }
+static void gl_kb_init() {
+    static uint8_t b[8192]; char p[700]; path(p, "settings.toml"); uint32_t n = read_file(p, b, sizeof(b) - 1);
+    if (n == ~0u) return; b[n] = 0;
+    int player = 1; const char* t = (const char*)b;
+    for (const char* q = t; *q; q++) if ((q == t || q[-1] == '\n') && kb_at(q, "keyboard_player")) { while (*q && *q != '=' && *q != '\n') q++; if (*q == '=') { q++; while (*q == ' ') q++; player = *q - '0'; } break; }
+    if (player <= 0) return;
+    for (const char* q = t; *q; q++) if ((q == t || q[-1] == '\n') && kb_at(q, "keys") && (q[4] == ' ' || q[4] == '=')) {
+        while (*q && *q != '[' && *q != '\n') q++; if (*q != '[') break; q++;
+        for (int i = 0; i < 14; i++) { while (*q == ' ') q++; int v = 0; while (*q >= '0' && *q <= '9') v = v * 10 + (*q++ - '0'); if (i == 13) g_klb = v; while (*q == ' ' || *q == ',') q++; if (*q == ']' || !*q) break; }
+        break;
+    }
+    void* u = LoadLibraryA("user32.dll"); void* k = LoadLibraryA("kernel32.dll");
+    if (!u || !k || g_klb <= 0 || g_klb > 254) { g_klb = 0; return; }
+    g_kkey = (GlKey)GetProcAddress(u, "GetAsyncKeyState"); g_kfg = (GlFg)GetProcAddress(u, "GetForegroundWindow"); g_kwpid = (GlWinPid)GetProcAddress(u, "GetWindowThreadProcessId");
+    GlPid cp = (GlPid)GetProcAddress(k, "GetCurrentProcessId"); g_kpid = cp ? cp() : 0;
+    if (!g_kkey || !g_kfg || !g_kwpid || !g_kpid) g_klb = 0;
+}
+static uint16_t gl_xpad() {
+    if (!g_xtry) { g_xtry = 1; const char* dl[3] = { "xinput1_4.dll", "xinput1_3.dll", "xinput9_1_0.dll" };
+        for (int i = 0; i < 3 && !g_xget; i++) { void* h = LoadLibraryA(dl[i]); if (h) g_xget = (GlXGet)GetProcAddress(h, "XInputGetState"); }
+        gl_kb_init();
+        logs(g_xget ? "steel fists: XInput found - the left bumper is read straight from the pad\r\n" : "steel fists: no XInput\r\n");
+        if (g_klb) { logs("left bumper: also key "); logn((uint32_t)g_klb); logs(" (settings.toml, White / LB)\r\n"); } else logs("left bumper: no keyboard key for it in settings.toml\r\n");
+        flush_log(); }
+    uint16_t all = 0;
+    if (g_xget) for (uint32_t i = 0; i < 4; i++) { GlXPad pd; if (g_xget(i, &pd) == 0) all |= pd.buttons; }
+    if (g_klb && (g_kkey(g_klb) & 0x8000)) { uint32_t pid = 0; void* w = g_kfg(); if (w) g_kwpid(w, &pid); if (pid == g_kpid) all |= 0x0100u; }
+    return all;
+}
+// ---- v112 STEEL FISTS (Hulk: Ultimate Destruction's car gloves; Alex 2026-11-19: "Can we just have it turn into the boxing glove
+// models from Ultimate Destruction, and can we use that animation?" ... "No, do it all now") ----
+// A BRUTE (actor+0x210 == 2) carrying an object presses the pad's LEFT BUMPER (read from XInput, v104):
+//  1. The carry ends the game's own way (handles +0xF8 / +0xFC / +0x100 cleared, the hold layer off, state 2) but the car stays a
+//     keyframed body on the held layer (as it was while carried) and is posed by us every frame between the brute's hands.
+//  2. The brute plays UD's car-rip (hlk_weap_obj_manip_rip, retargeted onto the brute skeleton: mods\turlin_steelrip.nad, an Xbox
+//     animation record). It is loaded once into guest memory (pointers fixed as the game's loader does: tracks +0x30, each track's
+//     keys +12, events +0x40, extras +0x48) and played through the brute's own CarryTossSmash motion: that motion-set entry's clip
+//     (set = actor+0x1D0: groups +0x24 / +0x28, 0x2C each; entries +0x24 / +0x28, 0x18 each: state +0, clip +4) is swapped for the
+//     rip, the motion played (sub_0009F910 via call_play), and the entry put back 4.5 s later. Motion ids: the game's state-name
+//     table at 0x4F3508 + 4 x id (filled at start: Walk 1, Run 2, Stand 4, Attack1 0x27, CatchObject 224, action1 334 = the gun's
+//     shot); CarryTossSmash = 231, in every brute's motion set (Brute.nms).
+//  3. At the slam (2.1 s: the hands meet in the clip) the car goes 300 m down (keyframed) and the GLOVES come on: two stage objects
+//     (turglove_l<n> / turglove_r<n>, sf/sfstages.py: found by model name in the stage-object hook) whose meshes are the UD gloves
+//     in the brute's BIND space. Each frame each glove's matrix = its hand bone's SKIN matrix ([model+0x64] + 64 x bone; hand bones
+//     43 L / 27 R), so it follows the hand exactly as the hand's skin does (row or column layout found once by checking the skin
+//     against the bone's world position [model+0xB0] + 16 x bone). Keyframed, held layer: they push nothing and nothing hits them.
+//  4. While worn: damage x2 (the 5 damage tuning slots point at our own floats, as Z's stats do) and every hit counted (an opponent
+//     within 4.5 m loses health while the brute plays an attack). After 8 hits (or 2 minutes, or the left bumper again) the gloves
+//     CRUMBLE: they are parked again and the car comes back between the fists, is dropped the game's way and breaks (v109/v111).
+// v113 (Alex on v112: "he does the animation, but the car just kind of stays still. Can we have it rip in half as he pulls it apart.
+// Also the gloves should be bigger"): the car TEARS IN TWO at the left bumper: each car model a car stage can lift has a front and a
+// back half (stage objects turhalf_<car><f|b>, sf/sfhalves.py: the car's own mesh cut across the middle, baked round the right / left
+// hand in bind space) posed by the hands' skin matrices like the gloves; the car itself goes 300 m down at once. v112's car never
+// moved: the carry leaves bit 31 of obj+60 set (the game's drop clears it) - cleared now. Hits: v112 counted none (its 8-slot health
+// list was churned by every other actor) - now 32 slots, fighters only (max health > 1). Gloves 0.60 (was 0.42) of UD's size.
+// v114 (Alex on v113: "They do not crumble after 8 hits. They just stay on. Let's have them start on fire. And include an explosion
+// effect on punch. This should last for 4 strikes, then the gloves should fall off after 8"): v113's hits came 4.5-7.5 m from the
+// brute (the victim is knocked back before the game takes its health), so a strike = a melee attack motion (ids 39-64 attacks,
+// 92-93 dodge-exit attacks; not throws or ranged) within 9 m, one per 0.4 s. The gloves come on BURNING (controller sfGloveFire on
+// the brute: flames, smoke, a light at both hand markers, markertype 21 index 1 R / 2 L); each of the first 4 strikes EXPLODES at
+// the hand nearer the victim (sfPunchExpR / L: a fireball, sparks, the car-explosion sound 254); after the 4th the fire goes out
+// (effect find sub_00213360 + stop [vt+0xD8]). After 8 strikes (or the time limit, or the left bumper) the gloves FALL OFF: off the
+// held layer, dynamic, woken - they drop from the hands - and are parked again 6 s later. The car stays gone.
+// Numbers: mods\turlin_steelfists.txt ("key value" lines: damage, hits, on_ms, life_s, car_fwd, car_down), read at start.
+X86_EXTERN_FUNC(sub_0020A7D0);
+static uint32_t call_play(X86Context& ctx, uint8_t* base, uint32_t actor, uint32_t motion);
+static int is_attack(uint32_t m);
+static uint32_t anim_of(uint8_t* base, uint32_t actor);
+struct SfCfg { float dmg; uint32_t hits, on_ms, life_ms; float car_fwd, car_down; uint32_t fire; };
+static SfCfg g_sfc = { 2.0f, 8u, 2100u, 120000u, 2.0f, 0.7f, 4u };
+static int g_sfc_read = 0;
+static uint32_t g_gob[4];                   // glove objects: 0 = L1, 1 = R1, 2 = L2, 3 = R2
+static const char* SF_CAR[7][2] = { { "taxi_nolights", "tn" }, { "taxi", "tx" }, { "futurecar", "fc" }, { "deliverytruck", "dt" }, { "policecar", "pc" }, { "ralleycar", "rc" }, { "minivan", "mv" } };
+static uint32_t g_half[7][2];               // torn halves by car: [car][0 front (right hand), 1 back (left hand)]
+static uint32_t g_gmem = 0;                 // guest scratch (matrices, the hand query)
+static uint32_t g_rip = 0, g_ripTried = 0;  // the rip clip in guest memory
+static const float SF_BIND[2][3] = { { -0.9818f, -0.0158f, 1.7603f }, { 0.9818f, -0.0158f, 1.7603f } };   // L / R hand at rest
+static const uint32_t SF_BONE[2] = { 43u, 27u };
+static const float SF_GC[2][3] = { { -1.0718f, 0.0139f, 1.7342f }, { 1.0718f, 0.0139f, 1.7342f } };   // each glove's centre (bind space)
+struct Fist { uint32_t half[2], fire, tfall, atkm, atkdone; uint32_t actor, car, t0, phase, hits, lasthit, entry, oldclip, played, conv, logged, at[5], was[5]; float boost[5]; };
+static Fist g_fist[2];
+static uint32_t g_sfhp_a[32]; static float g_sfhp[32]; static uint32_t g_sfhp_n = 0, g_sfmiss = 0;
+static void sf_cfg() {
+    if (g_sfc_read) return; g_sfc_read = 1;
+    char p[700]; path(p, "mods\\turlin_steelfists.txt");
+    static uint8_t b[2048]; uint32_t n = read_file(p, b, sizeof(b) - 1); if (n == ~0u) return; b[n] = 0;
+    const char* keys[7] = { "damage", "hits", "on_ms", "life_s", "car_fwd", "car_down", "fire_hits" };
+    for (uint32_t i = 0; i < n; ) {
+        uint32_t e = i; while (e < n && b[e] != '\n') e++;
+        for (int k = 0; k < 7; k++) {
+            uint32_t j = 0; while (keys[k][j] && i + j < e && b[i + j] == (uint8_t)keys[k][j]) j++;
+            if (keys[k][j]) continue;
+            uint32_t q = i + j; while (q < e && (b[q] == ' ' || b[q] == '\t' || b[q] == '=')) q++;
+            float v = 0.f, d = 0.f; int neg = 0, any = 0; if (q < e && b[q] == '-') { neg = 1; q++; }
+            for (; q < e; q++) { if (b[q] >= '0' && b[q] <= '9') { any = 1; if (d > 0.f) { v += (float)(b[q] - '0') * d; d *= 0.1f; } else v = v * 10.f + (float)(b[q] - '0'); } else if (b[q] == '.' && d == 0.f) d = 0.1f; else break; }
+            if (!any) continue; if (neg) v = -v;
+            if (k == 0) g_sfc.dmg = v; else if (k == 1) g_sfc.hits = (uint32_t)v; else if (k == 2) g_sfc.on_ms = (uint32_t)v; else if (k == 3) g_sfc.life_ms = (uint32_t)(v * 1000.f); else if (k == 4) g_sfc.car_fwd = v; else if (k == 5) g_sfc.car_down = v; else g_sfc.fire = (uint32_t)v;
+        }
+        i = e + 1;
+    }
+    logs("steel fists: mods\\turlin_steelfists.txt read\r\n");
+}
+// the stage-object hook: "turglove_<l|r><1|2>"
+static char sf_lc(char c) { return (c >= 'A' && c <= 'Z') ? (char)(c + 32) : c; }
+static int sf_lcat(const char* nm, uint32_t i, const char* w) { uint32_t j = 0; while (w[j] && nm[i + j] && sf_lc(nm[i + j]) == w[j]) j++; return !w[j]; }
+static int sf_carcode(const char* nm) {   // which car a model name is (longest name first), -1 = none
+    for (int c = 0; c < 7; c++) for (uint32_t i = 0; nm[i]; i++) if (sf_lcat(nm, i, SF_CAR[c][0])) return c;
+    return -1;
+}
+static void sf_register(uint8_t* base, uint32_t obj, const char* nm) {
+    for (uint32_t i = 0; nm[i]; i++) if (sf_lcat(nm, i, "turhalf_")) {
+        const char* c = nm + i + 8;
+        for (int k = 0; k < 7; k++) if (c[0] == SF_CAR[k][1][0] && c[1] == SF_CAR[k][1][1] && (c[2] == 'f' || c[2] == 'b')) {
+            g_half[k][c[2] == 'f' ? 0 : 1] = obj; logs("steel fists: torn half "); logs(nm); logs(" = "); logx(obj); logs("\r\n"); flush_log(); return; }
+        return;
+    }
+    for (uint32_t i = 0; nm[i]; i++) {
+        const char* w = "turglove_"; uint32_t j = 0; while (w[j] && nm[i + j] == w[j]) j++;
+        if (w[j]) continue;
+        char s = nm[i + j], c = nm[i + j + 1]; if ((s != 'l' && s != 'r') || (c != '1' && c != '2')) return;
+        uint32_t k = (uint32_t)(c - '1') * 2u + (s == 'r' ? 1u : 0u); g_gob[k] = obj;
+        logs("steel fists: glove object "); logs(nm); logs(" = "); logx(obj); logs("\r\n"); flush_log(); return;
+    }
+}
+static uint32_t sf_glove(uint8_t* base, uint32_t k) {   // still ours (the same stage)?
+    uint32_t o = g_gob[k]; if (!gptr(o) || !gptr(X86_MEM32(o + 408u))) return 0;
+    char nm[48]; sh_name(base, sh_model(base, o), nm); if (!sh_has(nm, "turglove_")) { g_gob[k] = 0; return 0; }
+    return o;
+}
+static uint32_t sf_halfobj(uint8_t* base, uint32_t o) {
+    if (!gptr(o) || !gptr(X86_MEM32(o + 408u))) return 0;
+    char nm[48]; sh_name(base, sh_model(base, o), nm); return sh_has(nm, "turhalf_") ? o : 0;
+}
+static void sf_place(X86Context& ctx, uint8_t* base, uint32_t obj, uint32_t M) {   // keyframed body + drawn matrix to M (16 floats)
+    uint32_t a1[1] = { M }; gcall(ctx, base, 0, 0x000563F0u, obj, a1, 1);
+    for (uint32_t k = 0; k < 64u; k += 4) X86_MEM32(obj + 144u + k) = X86_MEM32(M + k);
+}
+static void sf_hold(X86Context& ctx, uint8_t* base, uint32_t obj) {   // keyframed, on the held layer
+    uint32_t one[1] = { 1 }; gcall(ctx, base, 0, 0x00056810u, obj, one, 1);
+    uint32_t one2[1] = { 1 }; gcall(ctx, base, 0, 0x000AC1C0u, obj, one2, 1);
+}
+static void sf_park(X86Context& ctx, uint8_t* base, uint32_t obj, const float* at) {
+    uint32_t M = g_gmem + 0xC0u;
+    for (uint32_t k = 0; k < 16u; k++) X86_MEMF32(M + 4u * k) = (k % 5u == 0u) ? 1.f : 0.f;
+    X86_MEMF32(M + 0x30u) = at[0]; X86_MEMF32(M + 0x34u) = at[1]; X86_MEMF32(M + 0x38u) = at[2];
+    sf_place(ctx, base, obj, M);
+}
+// the rip clip into guest memory, pointers fixed
+static void sf_load_rip(X86Context& ctx, uint8_t* base) {
+    if (g_ripTried) return; g_ripTried = 1;
+    char p[700]; path(p, "mods\\turlin_steelrip.nad");
+    static uint8_t b[262144]; uint32_t n = read_file(p, b, sizeof(b)); if (n == ~0u || n < 0x50u) { logs("steel fists: no mods\\turlin_steelrip.nad - gloves without the rip animation\r\n"); return; }
+    uint32_t g = guest_malloc(ctx, base, n + 32u); if (!g) return; g = (g + 15u) & ~15u;
+    for (uint32_t i = 0; i < n; i++) X86_MEM8(g + i) = b[i];
+    uint32_t ntr = X86_MEM32(g + 0x2Cu), nev = X86_MEM32(g + 0x3Cu), nex = X86_MEM32(g + 0x44u), o = 0x50u + 16u * ntr;
+    X86_MEM32(g + 0x30u) = g + 0x50u;
+    for (uint32_t t = 0; t < ntr; t++) { uint32_t tr = g + 0x50u + 16u * t; X86_MEM32(tr + 12u) = g + o; o += 12u * X86_MEM32(tr + 8u); }
+    X86_MEM32(g + 0x40u) = nev ? g + o : 0; o += 12u * nev;
+    X86_MEM32(g + 0x48u) = nex ? g + o : 0; o += 0x50u * nex;
+    if (o > n) { logs("steel fists: turlin_steelrip.nad is cut short - not used\r\n"); return; }
+    g_rip = g; logs("steel fists: rip animation loaded ("); logn(ntr); logs(" tracks, "); gl_logf(X86_MEMF32(g + 0x28u)); logs(" frames)\r\n"); flush_log();
+}
+// the actor's motion-set entry for state st (0 = none)
+static uint32_t sf_entry(uint8_t* base, uint32_t actor, uint32_t st) {
+    uint32_t set = X86_MEM32(actor + 0x1D0u); if (!gptr(set)) return 0;
+    uint32_t ng = X86_MEM32(set + 0x24u);
+    for (uint32_t g = 0; g < ng && g < 64u; g++) {
+        uint32_t grp = set + 0x28u + g * 0x2Cu, ne = X86_MEM32(grp + 0x24u), ents = X86_MEM32(grp + 0x28u);
+        if (!gptr(ents)) continue;
+        for (uint32_t e = 0; e < ne && e < 4096u; e++) if (X86_MEM32(ents + e * 0x18u) == st && gptr(X86_MEM32(ents + e * 0x18u + 4u))) return ents + e * 0x18u;
+    }
+    return 0;
+}
+static void sf_unswap(uint8_t* base, Fist& F) { if (F.entry && F.oldclip && X86_MEM32(F.entry + 4u) == g_rip) X86_MEM32(F.entry + 4u) = F.oldclip; F.entry = 0; F.oldclip = 0; }
+// damage: the 5 damage tuning slots point at the fist's own floats (x damage) while worn
+static void sf_boost(X86Context& ctx, uint8_t* base, Fist& F, int on) {
+    static uint32_t mem = 0; if (!mem) mem = guest_malloc(ctx, base, 64u); if (!mem) return;
+    uint32_t mine = mem + (uint32_t)(&F - g_fist) * 20u;
+    if (on) {
+        if (g_zn && z_live(ctx, base, F.actor, 0xFFFFFFFFu)) return;      // a Z character's stats are Z's
+        uint32_t t = X86_MEM32(F.actor + 0x184u); if (!gptr(t)) return;
+        uint32_t arr = X86_MEM32(t + 0x24u), var = X86_MEM32(F.actor + 0x188u);
+        for (int i = 0; i < 5; i++) {
+            uint32_t at = arr + (STAT_FIELDS[i] * 9u + var) * 4u + 8u, was = X86_MEM32(at); if (!gptr(was)) continue;
+            X86_MEMF32(mine + 4u * i) = X86_MEMF32(was) * g_sfc.dmg; F.at[i] = at; F.was[i] = was; X86_MEM32(at) = mine + 4u * i;
+        }
+    } else for (int i = 0; i < 5; i++) { if (F.at[i] && X86_MEM32(F.at[i]) == mine + 4u * (uint32_t)i) X86_MEM32(F.at[i]) = F.was[i]; F.at[i] = 0; }
+}
+// the hands: world position of bone b
+static void sf_bonepos(uint8_t* base, uint32_t model, uint32_t b, float* v) { uint32_t q = X86_MEM32(model + 0xB0u) + 16u * b; v[0] = X86_MEMF32(q); v[1] = X86_MEMF32(q + 4u); v[2] = X86_MEMF32(q + 8u); }
+static uint32_t sf_pose_update(X86Context& ctx, uint8_t* base, uint32_t actor) {   // the model's pose this frame (sub_0020A210 via the attachment query)
+    uint32_t model = X86_MEM32(actor + 0x1CCu); if (!gptr(model)) return 0;
+    uint32_t a[4] = { 23u, 1u, g_gmem, actor + 0x90u }; gcall(ctx, base, sub_0020A7D0, 0, model, a, 4);
+    return gptr(X86_MEM32(model + 0x64u)) && gptr(X86_MEM32(model + 0xB0u)) ? model : 0;
+}
+// skin matrix of bone b as an object matrix at M (rows: x, y, z axes, translation), in the layout F.conv found (1 rows, 2 columns)
+static int sf_skin(uint8_t* base, Fist& F, uint32_t model, int h, uint32_t M) {
+    uint32_t S = X86_MEM32(model + 0x64u) + 64u * SF_BONE[h];
+    float m[16]; for (int k = 0; k < 16; k++) m[k] = X86_MEMF32(S + 4u * (uint32_t)k);
+    float bp[3]; sf_bonepos(base, model, SF_BONE[h], bp); const float* x = SF_BIND[h];
+    if (!F.conv) {
+        float r[3], c[3], er = 0.f, ec = 0.f;
+        for (int i = 0; i < 3; i++) { r[i] = x[0] * m[i] + x[1] * m[4 + i] + x[2] * m[8 + i] + m[12 + i]; c[i] = x[0] * m[4 * i] + x[1] * m[4 * i + 1] + x[2] * m[4 * i + 2] + m[4 * i + 3]; er += (r[i] - bp[i]) * (r[i] - bp[i]); ec += (c[i] - bp[i]) * (c[i] - bp[i]); }
+        er = __builtin_sqrtf(er); ec = __builtin_sqrtf(ec);
+        F.conv = er <= ec ? (er < 0.3f ? 1u : 3u) : (ec < 0.3f ? 2u : 3u);
+        logs("steel fists: hand skin check - rows off by "); gl_logf(er); logs(" m, columns off by "); gl_logf(ec); logs(" m -> ");
+        logs(F.conv == 1 ? "rows\r\n" : F.conv == 2 ? "columns\r\n" : "neither: gloves follow the hand bone with the fighter's turn\r\n");
+        logs("steel fists: hand bone at "); gl_logf(bp[0]); logs(","); gl_logf(bp[1]); logs(","); gl_logf(bp[2]); logs(", axis lengths "); gl_logf(__builtin_sqrtf(m[0] * m[0] + m[1] * m[1] + m[2] * m[2])); logs(" "); gl_logf(__builtin_sqrtf(m[0] * m[0] + m[4] * m[4] + m[8] * m[8])); logs("\r\n"); flush_log();
+    }
+    float o[16];
+    if (F.conv == 1) for (int k = 0; k < 16; k++) o[k] = m[k];
+    else if (F.conv == 2) { for (int r = 0; r < 3; r++) for (int c = 0; c < 3; c++) o[4 * r + c] = m[4 * c + r]; for (int c = 0; c < 3; c++) o[12 + c] = m[4 * c + 3]; o[3] = o[7] = o[11] = 0.f; o[15] = 1.f; }
+    else {      // fall back: the fighter's turn, the glove's bind offset from the hand kept
+        uint32_t A = F.actor; for (int r = 0; r < 3; r++) for (int c = 0; c < 3; c++) o[4 * r + c] = X86_MEMF32(A + 0x90u + 16u * (uint32_t)r + 4u * (uint32_t)c);
+        for (int c = 0; c < 3; c++) o[12 + c] = bp[c] - (x[0] * o[c] + x[1] * o[4 + c] + x[2] * o[8 + c]);
+        o[3] = o[7] = o[11] = 0.f; o[15] = 1.f;
+    }
+    for (int k = 0; k < 16; k++) X86_MEMF32(M + 4u * (uint32_t)k) = o[k];
+    return 1;
+}
+static void sf_car_pose(X86Context& ctx, uint8_t* base, Fist& F, uint32_t model) {   // the car between the hands, the fighter's turn
+    float L[3], R[3]; sf_bonepos(base, model, SF_BONE[0], L); sf_bonepos(base, model, SF_BONE[1], R);
+    uint32_t A = F.actor, M = g_gmem + 0x80u;
+    for (uint32_t k = 0; k < 12u; k++) X86_MEM32(M + 4u * k) = X86_MEM32(A + 0x90u + 4u * k);
+    X86_MEMF32(M + 0x0Cu) = 0.f; X86_MEMF32(M + 0x1Cu) = 0.f; X86_MEMF32(M + 0x2Cu) = 0.f; X86_MEMF32(M + 0x3Cu) = 1.f;
+    for (uint32_t c = 0; c < 3u; c++) X86_MEMF32(M + 0x30u + 4u * c) = 0.5f * (L[c] + R[c]) + g_sfc.car_fwd * X86_MEMF32(A + 0xA0u + 4u * c) - g_sfc.car_down * X86_MEMF32(A + 0xB0u + 4u * c);
+    sf_place(ctx, base, F.car, M);
+}
+static void sf_gloves_park(X86Context& ctx, uint8_t* base, Fist& F) {
+    int q = (int)(&F - g_fist);
+    for (int h = 0; h < 2; h++) { uint32_t o = sf_glove(base, (uint32_t)(2 * q + h)); if (!o) continue; float at[3] = { X86_MEMF32(F.actor + 0xC0u) + 2.f * (float)h, X86_MEMF32(F.actor + 0xC4u), X86_MEMF32(F.actor + 0xC8u) - 300.f }; sf_park(ctx, base, o, at); }
+}
+static void sf_halves_park(X86Context& ctx, uint8_t* base, Fist& F) {
+    for (int h = 0; h < 2; h++) { uint32_t o = sf_halfobj(base, F.half[h]); if (o) { float at[3] = { X86_MEMF32(F.actor + 0xC0u) - 2.f - 2.f * (float)h, X86_MEMF32(F.actor + 0xC4u), X86_MEMF32(F.actor + 0xC8u) - 300.f }; sf_park(ctx, base, o, at); } F.half[h] = 0; }
+}
+// the car back between the fists, dropped the game's way (v109) and broken (v111): the crumble
+static void sf_burst(X86Context& ctx, uint8_t* base, Fist& F, uint32_t model) {
+    uint32_t lo = F.car; if (!gptr(lo) || !gptr(X86_MEM32(lo + 408u))) return;
+    if (model) sf_car_pose(ctx, base, F, model);
+    uint32_t m1[1] = { lo + 144u }; gcall(ctx, base, 0, 0x000563F0u, lo, m1, 1);
+    uint32_t m2[1] = { lo }; gcall(ctx, base, 0, 0x00056980u, F.actor, m2, 1);
+    gcall(ctx, base, 0, 0x000AC170u, lo, 0, 0);
+    uint32_t ovt = X86_MEM32(lo), f112 = gptr(ovt) ? X86_MEM32(ovt + 112u) : 0;
+    if (f112) { uint32_t z1[1] = { 0 }; gcall(ctx, base, 0, f112, lo, z1, 1); }
+    uint32_t z2[1] = { 0 }; gcall(ctx, base, 0, 0x00056810u, lo, z2, 1);
+    gcall(ctx, base, 0, 0x00052EB0u, lo, 0, 0);
+    X86_MEM32(lo + 60u) &= 0x7FFFFFFFu;
+    if (X86_MEM32(lo + 672u) & 64u) { g_shOn = 1; g_shN = 0; for (int q = 0; q < 2 && g_shN == 0; q++) { uint32_t b5[5] = { 12u, 0, 0, 0, 0 }; gcall(ctx, base, sub_000A65E0, 0, lo, b5, 5); } g_shOn = 0; logs("steel fists: the car bursts into "); logn(g_shN); logs(" pieces\r\n"); }
+}
+X86_EXTERN_FUNC(sub_00213360);
+X86_EXTERN_FUNC(sub_00214300);
+static uint32_t g_sfx = 0;
+static void sf_fx_name(X86Context& ctx, uint8_t* base, const char* n) { if (!g_sfx) g_sfx = guest_malloc(ctx, base, 64u); if (!g_sfx) return; uint32_t k = 0; for (; n[k] && k < 60u; k++) X86_MEM8(g_sfx + k) = (uint8_t)n[k]; X86_MEM8(g_sfx + k) = 0; }
+static void sf_fx_start(X86Context& ctx, uint8_t* base, uint32_t actor, const char* n) {
+    sf_fx_name(ctx, base, n); if (!g_sfx) return;
+    uint32_t fa[3] = { g_sfx, 0xFFu, 0xFFu }; uint32_t fx = gcall(ctx, base, sub_00214300, 0, actor, fa, 3);
+    if (gptr(fx)) gcall(ctx, base, 0, X86_MEM32(X86_MEM32(fx) + 0xE0u), fx, 0, 0);
+    else { static int miss = 0; if (miss++ < 6) { logs("steel fists: effect "); logs(n); logs(" did not start\r\n"); flush_log(); } }
+}
+static void sf_fx_stop(X86Context& ctx, uint8_t* base, uint32_t actor, const char* n) {
+    sf_fx_name(ctx, base, n); if (!g_sfx) return;
+    for (int t = 0; t < 4; t++) { uint32_t a[2] = { g_sfx, 0u }; uint32_t fx = gcall(ctx, base, sub_00213360, 0, actor, a, 2); if (!gptr(fx)) break; gcall(ctx, base, 0, X86_MEM32(X86_MEM32(fx) + 0xD8u), fx, 0, 0); }
+}
+static void sf_fire_out(X86Context& ctx, uint8_t* base, Fist& F) { if (F.fire && gptr(F.actor)) sf_fx_stop(ctx, base, F.actor, "sfGloveFire"); F.fire = 0; }
+static void sf_off(X86Context& ctx, uint8_t* base, Fist& F, const char* why);
+// v114: the gloves drop from the hands (dynamic, off the held layer, woken); parked again 6 s later
+static void sf_fall(X86Context& ctx, uint8_t* base, Fist& F, const char* why) {
+    if (F.phase != 2) { sf_off(ctx, base, F, why); return; }
+    int q = (int)(&F - g_fist);
+    sf_unswap(base, F); sf_boost(ctx, base, F, 0); sf_fire_out(ctx, base, F);
+    for (int h = 0; h < 2; h++) { uint32_t o = sf_glove(base, (uint32_t)(2 * q + h)); if (!o) continue;
+        uint32_t m1[1] = { o + 144u }; gcall(ctx, base, 0, 0x000563F0u, o, m1, 1);
+        gcall(ctx, base, 0, 0x000AC170u, o, 0, 0);
+        uint32_t z2[1] = { 0 }; gcall(ctx, base, 0, 0x00056810u, o, z2, 1);
+        gcall(ctx, base, 0, 0x00052EB0u, o, 0, 0); }
+    F.phase = 3; F.tfall = X86_MEM32(CLOCK);
+    logs("steel fists: the gloves FALL OFF ("); logs(why); logs(", "); logn(F.hits); logs(" strikes)\r\n"); flush_log();
+}
+static void sf_off(X86Context& ctx, uint8_t* base, Fist& F, const char* why) {
+    if (!F.phase) return;
+    uint32_t model = gptr(F.actor) ? X86_MEM32(F.actor + 0x1CCu) : 0;
+    sf_unswap(base, F); sf_boost(ctx, base, F, 0); sf_fire_out(ctx, base, F); sf_gloves_park(ctx, base, F); sf_halves_park(ctx, base, F);
+    if (F.phase == 1) { if (gptr(model) && gptr(X86_MEM32(model + 0xB0u))) sf_burst(ctx, base, F, model); else sf_burst(ctx, base, F, 0); }      // stopped mid-rip: the car comes back and bursts
+    logs("steel fists: gloves off ("); logs(why); logs(", "); logn(F.hits); logs(" hits)\r\n"); flush_log();
+    F.phase = 0; F.car = 0;
+}
+// LEFT BUMPER while a brute carries object lo
+static void sf_start(X86Context& ctx, uint8_t* base, uint32_t owner, uint32_t actor, uint32_t lo) {
+    sf_cfg(); if (!g_gmem) g_gmem = guest_malloc(ctx, base, 0x100u); if (!g_gmem) return;
+    int q = -1; for (int i = 0; i < 2; i++) if (g_fist[i].actor == actor) q = i;
+    if (q < 0) for (int i = 0; i < 2; i++) if (!g_fist[i].phase && q < 0) q = i;
+    if (q < 0) q = 0;
+    Fist& F = g_fist[q]; if (F.phase) sf_off(ctx, base, F, "a new car");
+    // the carry ends (v107/v109) but the car stays keyframed on the held layer: we pose it
+    uint32_t ovt = X86_MEM32(lo), f112 = gptr(ovt) ? X86_MEM32(ovt + 112u) : 0;
+    if (f112) { uint32_t z1[1] = { 0 }; gcall(ctx, base, 0, f112, lo, z1, 1); }
+    sf_hold(ctx, base, lo);
+    X86_MEM32(lo + 60u) &= 0x7FFFFFFFu;      // v113: the carried bit (the game's drop clears it): with it set our pose never held
+    X86_MEM32(owner + 0xF8u) = 0; X86_MEM32(owner + 0xFCu) = 0;
+    uint32_t mdl = X86_MEM32(actor + 460u), lay = gptr(mdl) ? X86_MEM32(mdl + 184u) : 0;
+    if (gptr(lay)) { uint32_t z0[1] = { 0 }; gcall(ctx, base, 0, 0x0020D110u, lay, z0, 1); }
+    uint32_t vt = X86_MEM32(owner), setst = gptr(vt) ? X86_MEM32(vt + 20u) : 0;
+    if (setst) { uint32_t s2[1] = { 2 }; gcall(ctx, base, 0, setst, owner, s2, 1); }
+    X86_MEM32(owner + 0x100u) = 0;
+    F.fire = 0; F.tfall = 0; F.actor = actor; F.car = lo; F.t0 = X86_MEM32(CLOCK); F.phase = 1; F.hits = 0; F.lasthit = 0; F.conv = 0; F.logged = 0; F.played = 0;
+    // v113: the car tears in two - its halves in the hands, the car itself away
+    { char cn[48]; sh_name(base, sh_model(base, lo), cn); int c = sf_carcode(cn); F.half[0] = F.half[1] = 0;
+      if (c >= 0) { F.half[0] = sf_halfobj(base, g_half[c][0]); F.half[1] = sf_halfobj(base, g_half[c][1]); }
+      for (int q2 = 0; q2 < 2; q2++) if (&g_fist[q2] != &F && g_fist[q2].phase) for (int h = 0; h < 2; h++) for (int h2 = 0; h2 < 2; h2++) if (g_fist[q2].half[h2] == F.half[h]) F.half[h] = 0;   // in the other brute's hands
+      logs("steel fists: the car is "); logs(cn); logs(c >= 0 ? (F.half[0] && F.half[1] ? " - torn in two\r\n" : " - its halves are not on this stage (or in use): it stays whole\r\n") : " - no halves made for it: it stays whole\r\n");
+      if (F.half[0] && F.half[1]) { for (int h = 0; h < 2; h++) sf_hold(ctx, base, F.half[h]);
+          float at[3] = { X86_MEMF32(actor + 0xC0u), X86_MEMF32(actor + 0xC4u), X86_MEMF32(actor + 0xC8u) - 300.f }; sf_park(ctx, base, lo, at);
+          logs("steel fists: the car went to"); gl_where(base, lo); logs("\r\n"); }
+      else F.half[0] = F.half[1] = 0; }
+    // the rip
+    sf_load_rip(ctx, base);
+    uint32_t st = 231u, e = g_rip ? sf_entry(base, actor, st) : 0;      // 231 = CarryTossSmash (motion ids = the name table 0x4F3508 + 4 x id)
+    if (e) {
+        F.entry = e; F.oldclip = X86_MEM32(e + 4u);
+        logs("steel fists: CarryTossSmash (state "); logn(st); logs(") clip "); logx(F.oldclip); logs(" header");
+        for (uint32_t k = 0x20u; k < 0x50u; k += 4u) { logs(" "); logx(X86_MEM32(F.oldclip + k)); } logs("\r\n            rip header");
+        for (uint32_t k = 0x20u; k < 0x50u; k += 4u) { logs(" "); logx(X86_MEM32(g_rip + k)); } logs("\r\n");
+        X86_MEM32(e + 4u) = g_rip;
+        F.played = call_play(ctx, base, actor, st);
+        logs(F.played != 0xFFFFFFFFu ? "steel fists: the rip plays\r\n" : "steel fists: the rip did not play\r\n");
+        if (F.played == 0xFFFFFFFFu) sf_unswap(base, F);
+    } else { logs("steel fists: no rip ("); logs(g_rip ? "no CarryTossSmash in the motion set" : "no clip"); logs(")\r\n"); }
+    int have = (sf_glove(base, (uint32_t)(2 * q)) ? 1 : 0) + (sf_glove(base, (uint32_t)(2 * q + 1)) ? 1 : 0);
+    logs("steel fists: LEFT BUMPER - "); logstr(base, actor + 212u); logs(" rips the car "); logx(lo); logs(", glove pair "); logn((uint32_t)q + 1u); logs(": "); logn((uint32_t)have); logs(" of 2 glove objects on this stage\r\n"); flush_log();
+}
+static void sf_tick(X86Context& ctx, uint8_t* base, uint32_t actor) {
+    for (int q = 0; q < 2; q++) {
+        Fist& F = g_fist[q]; if (!F.phase || F.actor != actor) continue;
+        uint32_t now = X86_MEM32(CLOCK), dt = now - F.t0;
+        if (now < F.t0 || dt > 600000u) { F.phase = 0; continue; }      // a new match: the clock started again
+        if (F.phase == 3) { if (now - F.tfall > 6000u) { sf_gloves_park(ctx, base, F); F.phase = 0; F.car = 0; logs("steel fists: fallen gloves put away\r\n"); flush_log(); } continue; }
+        uint32_t model = sf_pose_update(ctx, base, actor);
+        if (!model) { sf_off(ctx, base, F, "no model"); continue; }
+        if (F.entry && dt > 4500u) sf_unswap(base, F);
+        if (F.phase == 1) {
+            if (F.half[0] && F.half[1]) {      // v113: front half on the right hand, back half on the left
+                for (int h = 0; h < 2; h++) { uint32_t o = sf_halfobj(base, F.half[h]); if (!o) continue; uint32_t M = g_gmem + 0x40u; sf_skin(base, F, model, h == 0 ? 1 : 0, M); sf_place(ctx, base, o, M); }
+            } else if (gptr(F.car) && gptr(X86_MEM32(F.car + 408u))) sf_car_pose(ctx, base, F, model);
+            if (dt < g_sfc.on_ms) continue;
+            // the slam: the halves (or the car) away, the gloves on
+            sf_halves_park(ctx, base, F);
+            if (gptr(F.car) && gptr(X86_MEM32(F.car + 408u))) { float at[3] = { X86_MEMF32(actor + 0xC0u), X86_MEMF32(actor + 0xC4u), X86_MEMF32(actor + 0xC8u) - 300.f }; sf_park(ctx, base, F.car, at); }
+            for (int h = 0; h < 2; h++) { uint32_t o = sf_glove(base, (uint32_t)(2 * q + h)); if (o) sf_hold(ctx, base, o); }
+            sf_boost(ctx, base, F, 1); F.phase = 2;
+            sf_fx_start(ctx, base, actor, "sfGloveFire"); F.fire = 1;      // v114: they come on burning
+            logs("steel fists: gloves ON and BURNING (damage x"); gl_logf(g_sfc.dmg); logs(", fire + explosions for "); logn(g_sfc.fire); logs(" strikes, fall off after "); logn(g_sfc.hits); logs(")\r\n"); flush_log();
+        }
+        for (int h = 0; h < 2; h++) {
+            uint32_t o = sf_glove(base, (uint32_t)(2 * q + h)); if (!o) continue;
+            uint32_t M = g_gmem + 0x40u; sf_skin(base, F, model, h, M); sf_place(ctx, base, o, M);
+        }
+        if (F.logged < 6 && dt > 2600u + 2000u * F.logged) {
+            F.logged++; float hp[3], gp[3]; sf_bonepos(base, model, SF_BONE[0], hp); uint32_t o = sf_glove(base, (uint32_t)(2 * q));
+            logs("steel fists: left hand "); gl_logf(hp[0]); logs(","); gl_logf(hp[1]); logs(","); gl_logf(hp[2]);
+            if (o) { uint32_t M = o + 144u; for (int c = 0; c < 3; c++) gp[c] = SF_GC[0][0] * X86_MEMF32(M + 4u * (uint32_t)c) + SF_GC[0][1] * X86_MEMF32(M + 16u + 4u * (uint32_t)c) + SF_GC[0][2] * X86_MEMF32(M + 32u + 4u * (uint32_t)c) + X86_MEMF32(M + 48u + 4u * (uint32_t)c);
+                logs(", left glove centre "); gl_logf(gp[0]); logs(","); gl_logf(gp[1]); logs(","); gl_logf(gp[2]); gl_where(base, o); }
+            logs(", hits "); logn(F.hits); logs("\r\n"); flush_log();
+        }
+        if (F.phase == 2 && F.hits >= g_sfc.hits) sf_fall(ctx, base, F, "strikes");
+        else if (F.phase == 2 && dt > g_sfc.life_ms) sf_fall(ctx, base, F, "time");
+    }
+}
+// every actor every frame (sub_00063EB0): a fighter near a gloved brute losing health while he attacks = a glove strike.
+// v115 (Alex: "Can we count blocked hits towards the count though?"): a BLOCKED one counts too - the fighter starts a block reaction
+// (motions 79-84 BlockHardRedirect .. BlockBreakLarge, 119-122 BlockreactZero .. BlockReactLarge) while the brute attacks within
+// 9 m; one per brute attack (a new attack = his motion changes) and 0.4 s apart, as hits are.
+static uint32_t g_sfmv[32];
+static int sf_blockreact(uint32_t m) { return (m >= 79u && m <= 84u) || (m >= 119u && m <= 122u); }
+static void sf_strike(X86Context& ctx, uint8_t* base, Fist& F, const float* pe, uint32_t m, float was, float hp, int blocked) {
+    F.lasthit = X86_MEM32(CLOCK); F.hits++; F.atkdone = 1;
+    logs("steel fists: glove strike "); logn(F.hits); logs(" (motion "); logn(m);
+    if (blocked) logs(", BLOCKED"); else { logs(", health "); gl_logf(was); logs(" -> "); gl_logf(hp); } logs(")");
+    if (F.fire && F.hits <= g_sfc.fire) {      // v114: the punch explodes at the hand nearer the victim
+        uint32_t model = X86_MEM32(F.actor + 0x1CCu); int right = 1;
+        if (gptr(model) && gptr(X86_MEM32(model + 0xB0u))) { float L[3], R[3]; sf_bonepos(base, model, SF_BONE[0], L); sf_bonepos(base, model, SF_BONE[1], R);
+            float dl = 0.f, dr = 0.f; for (int c = 0; c < 3; c++) { dl += (L[c] - pe[c]) * (L[c] - pe[c]); dr += (R[c] - pe[c]) * (R[c] - pe[c]); } right = dr <= dl; }
+        sf_fx_start(ctx, base, F.actor, right ? "sfPunchExpR" : "sfPunchExpL"); logs(right ? " - BOOM (right)" : " - BOOM (left)");
+        if (F.hits >= g_sfc.fire) { sf_fire_out(ctx, base, F); logs(" - the fire goes out"); }
+    }
+    logs("\r\n"); flush_log();
+}
+static void sf_hits(X86Context& ctx, uint8_t* base, uint32_t e) {
+    if (!g_fist[0].phase && !g_fist[1].phase) return;
+    if (!(X86_MEMF32(e + 0x330u) > 1.f)) return;      // fighters only (max health)
+    uint32_t ae = anim_of(base, e), me = gptr(ae) ? X86_MEM32(ae + 0x44u) : 0;
+    for (int q = 0; q < 2; q++) if (g_fist[q].phase == 2 && g_fist[q].actor == e && g_fist[q].atkm != me) { g_fist[q].atkm = me; g_fist[q].atkdone = 0; }   // a new attack
+    int k = -1; for (uint32_t i = 0; i < 32u; i++) if (g_sfhp_a[i] == e) k = (int)i;
+    float hp = X86_MEMF32(e + 0x32Cu);
+    if (k < 0) { k = (int)(g_sfhp_n++ & 31u); g_sfhp_a[k] = e; g_sfhp[k] = hp; g_sfmv[k] = me; return; }
+    float was = g_sfhp[k]; g_sfhp[k] = hp;
+    uint32_t mprev = g_sfmv[k]; g_sfmv[k] = me;
+    int hurt = hp < was - 0.2f, block = sf_blockreact(me); (void)mprev;      // in a block reaction (counted once per brute attack)
+    if (!hurt && !block) return;
+    for (int q = 0; q < 2; q++) {
+        Fist& F = g_fist[q]; if (F.phase != 2 || F.actor == e) continue;
+        float pa[3], pe[3]; if (!gl_pos(base, F.actor, pa) || !gl_pos(base, e, pe)) continue;
+        float dx = pa[0] - pe[0], dy = pa[1] - pe[1], dz = pa[2] - pe[2];
+        uint32_t an = anim_of(base, F.actor), m = gptr(an) ? X86_MEM32(an + 0x44u) : 0;
+        int melee = (m >= 39u && m <= 64u) || m == 92u || m == 93u;
+        uint32_t now = X86_MEM32(CLOCK);
+        if (dx * dx + dy * dy + dz * dz > 9.f * 9.f || !melee) {
+            if (hurt && g_sfmiss < 12u) { g_sfmiss++; logs("steel fists: a fighter lost health but it was not a glove hit (distance "); gl_logf(__builtin_sqrtf(dx * dx + dy * dy + dz * dz)); logs(" m, the brute's motion "); logn(m); logs(")\r\n"); flush_log(); }
+            continue; }
+        if (now - F.lasthit < 400u) continue;
+        if (hurt) sf_strike(ctx, base, F, pe, m, was, hp, 0);
+        else if (!F.atkdone) sf_strike(ctx, base, F, pe, m, was, hp, 1);      // blocked: once per attack
+    }
+}
+// ---- v130: CHAIR THROW + KICK (WWE 2K17 animation 15054; Alex 2026-11-20: "Is there one where you throw the chair to your opponent,
+// then kick them while they hold it?" ... "Yes! Add the chair and put that animation in"; button = left bumper, any character that is
+// not a brute) ----
+// A male / female fighter carrying the stage object 'turchair' (xarena/sm1chair.py: 2K17's steel chair, a dumpster-recipe throwable)
+// presses the LEFT BUMPER with another fighter within CK_REACH:
+//  1. the carry ends as the steel fists end it (the chair stays keyframed on the held layer: we pose it);
+//  2. the MOVE FRAME is the attacker's spot with +y towards the victim; the attacker is turned to it (sub_0004CFE0), the victim is put
+//     on his start spot (the table's offset: 1.35 m in front) and given the SAME facing (his clip is in the attacker's frame: in it
+//     he stands turned round, facing the attacker);
+//  3. both play their half of the move (mods\turlin_chairkick_<male|female|brute>_<attacker|victim>.nad: 2K17's clips retargeted,
+//     124 frames at 30 a second, travel on the root) through a motion-set entry whose clip is swapped for 4.6 s, as the car rip is:
+//     attacker = CarryTossSmash / CarryTossLarge / Attack1 (first one his set has), victim = HitReactLarge (else FlailLand);
+//  4. the chair follows the 2K17 path, frame by frame, from mods\turlin_chairkick.bin (w2k/chairkit.py: the chair's matrix in the
+//     attacker's start frame: in his hand, tossed, held in front of the victim's face, kicked away), then is let go (dynamic again);
+//  5. at the kick frame the victim loses CK_DMG of his full health (never below 1).
+// v131 (Alex on v130: "the chair does the animation, but neither I or the opponent are locked into it. Instead, we can just keep
+// doing whatever and the chair just magically goes through the motions" + "it is picked up overhead. Really it should be held up
+// more like a parking meter or pipe"; log: both motions "play", the kick and the path worked - call_play only starts a clip on the
+// model, the controllers stay free):
+//  * both fighters are put into a REAL hit-reaction state, the way the laser stuns ([controller vt+0x94](motion, point, 1, 1.0, 0,
+//    the other's handle, 0, 0)): the victim into HitReactLarge, the attacker into HitReactMedium (else Light), each with its clip
+//    swapped for his half of the move - the game itself keeps them in it; and while the move runs neither one's buttons count
+//    (sub_000B2F70 answers no for both). Their motion is logged every half second.
+//  * the chair as a WEAPON: stage object 'turchairw' (xarena/sm1chair.py v2) = a 1-health breakable whose only piece is the chair on
+//    the game's prp_propbust_wield template with grip / tip / base markers - swung and carried in one hand like a pipe. The engine
+//    breaks each 'turchairw' 1.5 s into the match, so the chair lies there loose from the start; the pieces are remembered and count
+//    as the chair for the left bumper (as does anything whose model name has 'turchair': the overhead test chair 'turchairb').
+// Body class: actor+0x210 (2 = brute; 1 taken as female, anything else male - logged, so a wrong guess shows in roster.log).
+#define CK_REACH 6.0f
+#define CK_DMG 0.18f
+#define CK_MAXF 200
+X86_EXTERN_FUNC(sub_0004CFE0);
+X86_EXTERN_FUNC(sub_0003B510);
+X86_EXTERN_FUNC(sub_000A65E0);
+static uint32_t pym_shift_actor(uint8_t* base, uint32_t actor, const float* p, const float* d);
+static float g_ckT[CK_MAXF][12], g_ckVoff[2]; static uint32_t g_ckN = 0, g_ckKick = 0, g_ckRel = 0, g_ckTried = 0;
+static uint32_t g_ckClip[3][2], g_ckF[8], g_ckmem = 0;
+struct Ck { uint32_t phase, att, vic, chair, t0, entA, oldA, entV, oldV, clipA, clipV, hit, freed, last, stA, stV, logn; float A[12]; float fy[2]; };
+static uint32_t g_ckHold[4], g_ckHoldT[4], g_ckW[8], g_ckWn = 0, g_ckRegClock = 0;
+static Ck g_ck;
+// v190: chair kit files come only from mods (the Chairs add-on); a missing file leaves chairs where they are
+static uint32_t kit_file(const char* rel, uint8_t* buf, uint32_t cap) {      // bytes; ~0 = not there / too big
+    char p[700]; path(p, rel); return read_file(p, buf, cap);
+}
+static uint32_t ck_loadclip(X86Context& ctx, uint8_t* base, const char* rel) {
+    static uint8_t b[262144]; uint32_t n = kit_file(rel, b, sizeof(b)); if (n == ~0u || n < 0x50u) { logs("chair kick: no "); logs(rel); logs("\r\n"); return 0; }
+    uint32_t g = guest_malloc(ctx, base, n + 32u); if (!g) return 0; g = (g + 15u) & ~15u;
+    for (uint32_t i = 0; i < n; i++) X86_MEM8(g + i) = b[i];
+    uint32_t ntr = X86_MEM32(g + 0x2Cu), nev = X86_MEM32(g + 0x3Cu), nex = X86_MEM32(g + 0x44u), o = 0x50u + 16u * ntr;
+    X86_MEM32(g + 0x30u) = g + 0x50u;
+    for (uint32_t t = 0; t < ntr; t++) { uint32_t tr = g + 0x50u + 16u * t; X86_MEM32(tr + 12u) = g + o; o += 12u * X86_MEM32(tr + 8u); }
+    X86_MEM32(g + 0x40u) = nev ? g + o : 0; o += 12u * nev;
+    X86_MEM32(g + 0x48u) = nex ? g + o : 0; o += 0x50u * nex;
+    if (o > n) { logs("chair kick: "); logs(rel); logs(" is cut short - not used\r\n"); return 0; }
+    return g;
+}
+static float g_ckSpeed = 1.7f, g_kpSpeed = 1.5f, g_ckDmgMul = 1.f; static uint32_t g_ckWhy = 0;      // g_ckWhy: why ck_start said no (1 nobody in reach, 2 he blocks)
+X86_EXTERN_FUNC(sub_00030510);      // v137: how fast the throw and kick / the pick-up play (x 2K17's own speed)
+static void ck_speeds() {
+    char p[700]; path(p, "mods\\turlin_chairkit.txt");
+    static uint8_t b[2048]; uint32_t n = read_file(p, b, sizeof(b) - 1);
+    if (n == ~0u) {      // v139: no dial file yet - write the one with the defaults, so the dials can be found
+        static const char D[] = "# Chair kit dials (Turlin Engine). Read when the game starts. Delete this file to get the defaults back.\r\n# kick_speed / pick_speed: 1 = the speed WWE 2K17 plays the throw and kick / the pick-up at.\r\n# kick_damage: 1 = the kick hits as hard as one powered strike of whoever holds the chair (2 = twice that, 0.5 = half).\r\n# Each number can be 0.25 to 4.\r\nkick_speed 1.7\r\npick_speed 1.5\r\nkick_damage 1.0\r\n";
+        if (GetFileAttributesA(p) == 0xFFFFFFFFu) write_if_changed(p, (const uint8_t*)D, sizeof(D) - 1u);
+        return; }
+    b[n] = 0;
+    const char* keys[3] = { "kick_speed", "pick_speed", "kick_damage" };
+    for (uint32_t i = 0; i < n; ) {
+        uint32_t e = i; while (e < n && b[e] != '\n') e++;
+        for (int k = 0; k < 3; k++) {
+            uint32_t j = 0; while (keys[k][j] && i + j < e && b[i + j] == (uint8_t)keys[k][j]) j++;
+            if (keys[k][j]) continue;
+            uint32_t q = i + j; while (q < e && (b[q] == ' ' || b[q] == '\t' || b[q] == '=')) q++;
+            float v = 0.f, d = 0.f; int any = 0;
+            for (; q < e; q++) { if (b[q] >= '0' && b[q] <= '9') { any = 1; if (d > 0.f) { v += (float)(b[q] - '0') * d; d *= 0.1f; } else v = v * 10.f + (float)(b[q] - '0'); } else if (b[q] == '.' && d == 0.f) d = 0.1f; else break; }
+            if (!any || v < 0.25f || v > 4.f) continue;
+            if (k == 0) g_ckSpeed = v; else if (k == 1) g_kpSpeed = v; else g_ckDmgMul = v;
+        }
+        i = e + 1;
+    }
+}
+static void ck_retime(uint8_t* base, uint32_t g, float k) {      // a loaded clip's times x k (k > 1 = slower)
+    if (!gptr(g) || !(k > 0.f)) return;
+    uint32_t ntr = X86_MEM32(g + 0x2Cu), tt = X86_MEM32(g + 0x30u), nev = X86_MEM32(g + 0x3Cu), ev = X86_MEM32(g + 0x40u);
+    X86_MEMF32(g + 0x28u) = X86_MEMF32(g + 0x28u) * k;
+    for (uint32_t t = 0; t < ntr && t < 600u; t++) { uint32_t nk = X86_MEM32(tt + 16u * t + 8u), ky = X86_MEM32(tt + 16u * t + 12u); if (!gptr(ky)) continue; for (uint32_t i = 0; i < nk && i < 100000u; i++) X86_MEMF32(ky + 12u * i) = X86_MEMF32(ky + 12u * i) * k; }
+    if (gptr(ev)) for (uint32_t i = 0; i < nev && i < 1000u; i++) X86_MEMF32(ev + 12u * i) = X86_MEMF32(ev + 12u * i) * k;
+}
+static void ck_load(X86Context& ctx, uint8_t* base) {
+    if (g_ckTried) return; g_ckTried = 1; ck_speeds();
+    static uint8_t b[24 + CK_MAXF * 48 + 64]; uint32_t n = kit_file("mods\\turlin_chairkick.bin", b, sizeof(b));
+    if (n == ~0u || n < 24u || b[0] != 'T' || b[1] != 'C' || b[2] != 'K' || b[3] != '1') { logs("chair kick: no mods\\turlin_chairkick.bin - the move is off\r\n"); flush_log(); return; }
+    uint32_t nf; __builtin_memcpy(&nf, b + 4, 4); __builtin_memcpy(&g_ckKick, b + 8, 4); __builtin_memcpy(&g_ckRel, b + 12, 4); __builtin_memcpy(g_ckVoff, b + 16, 8);
+    if (nf > CK_MAXF || 24u + nf * 48u > n) { logs("chair kick: turlin_chairkick.bin is cut short\r\n"); flush_log(); return; }
+    { uint8_t* dst = (uint8_t*)g_ckT; for (uint32_t i = 0; i < nf * 48u; i++) dst[i] = b[24u + i]; }      // (a byte loop: no C library in this DLL)
+    static const char* C[3] = { "male", "female", "brute" }; static const char* R[2] = { "attacker", "victim" }; uint32_t got = 0;
+    for (int c = 0; c < 3; c++) for (int r = 0; r < 2; r++) {
+        char nm[96]; const char* a = "mods\\turlin_chairkick_"; uint32_t k = 0; for (; a[k]; k++) nm[k] = a[k];
+        for (uint32_t j = 0; C[c][j]; j++) nm[k++] = C[c][j]; nm[k++] = '_'; for (uint32_t j = 0; R[r][j]; j++) nm[k++] = R[r][j];
+        nm[k++] = '.'; nm[k++] = 'n'; nm[k++] = 'a'; nm[k++] = 'd'; nm[k] = 0;
+        g_ckClip[c][r] = ck_loadclip(ctx, base, nm); if (g_ckClip[c][r]) { got++; ck_retime(base, g_ckClip[c][r], 2.f / g_ckSpeed); }      // the files are at 2x
+    }
+    g_ckN = nf;
+    logs("chair kick v137: speed x"); gl_logf(g_ckSpeed); logs(" (mods\\turlin_chairkit.txt kick_speed), path of "); logn(nf); logs(" frames (kick at "); logn(g_ckKick); logs(", chair let go at "); logn(g_ckRel); logs("), victim starts "); gl_logf(g_ckVoff[1]); logs(" m in front; "); logn(got); logs(" of 6 clips loaded\r\n"); flush_log();
+}
+static uint32_t ck_state(uint8_t* base, const char* name) {      // a motion's id by its name (the game's table at 0x4F3508)
+    for (uint32_t id = 1; id < 420u; id++) {
+        uint32_t s = X86_MEM32(0x4F3508u + 4u * id); if (!gptr(s)) continue;
+        uint32_t j = 0; for (; name[j]; j++) { char c = (char)X86_MEM8(s + j), d = name[j]; if (c >= 'A' && c <= 'Z') c = (char)(c + 32); if (d >= 'A' && d <= 'Z') d = (char)(d + 32); if (c != d) break; }
+        if (!name[j] && X86_MEM8(s + j) == 0) return id;
+    }
+    return 0;
+}
+static uint32_t ck_class(uint8_t* base, uint32_t actor) { uint32_t t = X86_MEM32(actor + 0x210u); return t == 2u ? 2u : (t == 1u ? 1u : 0u); }
+static void ck_seen(uint8_t* base, uint32_t e) {      // every fighter (max health > 1), from the every-actor hook
+    if (!gptr(e) || !(X86_MEMF32(e + 0x330u) > 1.f)) return;
+    int fr = -1; for (int i = 0; i < 8; i++) { if (g_ckF[i] == e) return; if (fr < 0 && (!gptr(g_ckF[i]) || !(X86_MEMF32(g_ckF[i] + 0x330u) > 1.f))) fr = i; }
+    if (fr >= 0) g_ckF[fr] = e;
+}
+// ---- the chair kit (v135) ----
+// Alex on v134: "The chairs don't hold right, and once they've been held, they can't be picked up again. The chairs should also be
+// able to be picked up by everyone, and not too heavy for anyone. Look in 2k17 for the animations for picking up and holding the
+// chairs, this is super important. Once the chairs are used, they should be able to be used over and over without being broken or
+// exhausted" + "This animation is choppy, and needs to be like twice as fast".
+// The game's own carrying (weight classes, the overhead hold, breaking, a weapon's wear) is left out of it altogether: a chair is an
+// inert stage object ('turchaire', as the steel fists' gloves: 2e9 health) that the ENGINE moves.
+//  * LEFT BUMPER near a loose chair (any body class): WWE 2K17's pick-up (15210, 1.5x) as a held reaction state; at the frame the
+//    hand is lowest the chair goes to the RIGHT hand (its pose in the hand = 2K17's own grip, from the chair move's first frame).
+//  * held: the chair rides the hand's skin matrix every frame; the fighter's arms take 2K17's armed stance for the chair (15250 /
+//    0010): his own Stand / Walk / Run / Turn / Strafe clips get a hybrid copy whose arm tracks are that stance (track-table surgery,
+//    no keys copied), put back when the chair leaves his hand. Attacks stay his own - the chair swings with the arm.
+//  * LEFT BUMPER while holding: an opponent in reach (not for brutes) -> the throw and kick, now at 2x (clips rebuilt at twice the
+//    speed, the chair's path read at 60 table frames a second and blended between frames: it was stepped at 30); otherwise the
+//    chair is put down. After the kick the chair is a loose physics object again and can be picked up at once, for ever.
+struct KitC { uint32_t hand; float bind[3]; float K[12]; uint32_t narm, grab, plen; float reach; uint32_t ab[60]; int16_t aq[60][4]; };
+struct KChair { uint32_t obj, state, holder, t0, cls; float from[16]; };      // 0 loose, 1 in the hand, 2 pick-up before the grab, 5 easing into the hand, 3 in the move, 4 flying
+struct KSwap { uint32_t ent, old, hyb; };
+struct KPick { uint32_t on, actor, ent, old, clip, t0, cls; };
+static KitC g_kit[3]; static uint32_t g_kitOk = 0, g_kitTried = 0, g_kpick[3], g_kconv[3];
+static KChair g_kc[4]; static uint32_t g_kcn = 0;
+static KSwap g_ksw[4][16]; static KPick g_kp;
+static uint32_t g_khS[64], g_khH[64], g_khC[64], g_khN = 0;      // hybrid clips made: source, hybrid, class
+static void kit_arms_off(uint8_t* base, int slot) {
+    for (int i = 0; i < 16; i++) { KSwap& s = g_ksw[slot][i]; if (s.ent && s.hyb && X86_MEM32(s.ent + 4u) == s.hyb) X86_MEM32(s.ent + 4u) = s.old; s.ent = s.old = s.hyb = 0; }
+}
+static void kit_reset(uint8_t* base) {      // a new stage load
+    for (int c = 0; c < 4; c++) kit_arms_off(base, c);
+    if (g_kp.on && g_kp.ent && X86_MEM32(g_kp.ent + 4u) == g_kp.clip) X86_MEM32(g_kp.ent + 4u) = g_kp.old;
+    g_kp.on = 0; g_kcn = 0;
+}
+static void kit_register(uint8_t* base, uint32_t obj, const char* nm) {
+    for (uint32_t i = 0; i < g_kcn; i++) if (g_kc[i].obj == obj) return;
+    if (g_kcn < 4u) { KChair& c = g_kc[g_kcn++]; c.obj = obj; c.state = 0; c.holder = 0; c.t0 = 0; c.cls = 0; logs("chair kit: chair "); logn(g_kcn); logs(" = "); logx(obj); logs(" ("); logs(nm); logs(")\r\n"); flush_log(); }
+}
+static void ck_register(uint8_t* base, uint32_t obj, const char* nm) {      // the stage-object hook: a 'turchairw' holder
+    bool meter = sh_has(nm, "turchairm"), kit = sh_has(nm, "turchaire");      // v134: a parking-meter-style chair; v135: a chair kit chair
+    if ((!sh_has(nm, "turchairw") && !meter && !kit) || g_shOn) return;      // v132: not the piece its own break spawns
+    uint32_t now = X86_MEM32(CLOCK);
+    if (!g_ckRegClock || now < g_ckRegClock || now - g_ckRegClock > 3000u) { for (int i = 0; i < 4; i++) g_ckHold[i] = 0; g_ckWn = 0; kit_reset(base); }      // a new stage load
+    g_ckRegClock = now ? now : 1u;
+    if (kit) { kit_register(base, obj, nm); return; }
+    if (meter) {
+        for (uint32_t i = 0; i < g_ckWn; i++) if (g_ckW[i] == obj) return;
+        if (g_ckWn < 8u) { g_ckW[g_ckWn++] = obj; logs("chair kick: hand-weapon chair "); logs(nm); logs(" = "); logx(obj); logs("\r\n"); flush_log(); }
+        return;
+    }
+    for (int i = 0; i < 4; i++) if (g_ckHold[i] == obj) return;
+    for (int i = 0; i < 4; i++) if (!g_ckHold[i]) { g_ckHold[i] = obj; g_ckHoldT[i] = 0; logs("chair kick: weapon chair "); logs(nm); logs(" = "); logx(obj); logs("\r\n"); flush_log(); return; }
+}
+static uint32_t g_ckLooseClock = 0;
+static void ck_loose_(X86Context& ctx, uint8_t* base);
+static void ck_loose(X86Context& ctx, uint8_t* base) { ck_loose_(ctx, base); g_ckLooseClock = X86_MEM32(CLOCK); }
+static void ck_loose_(X86Context& ctx, uint8_t* base) {      // 1.5 s after the stage's objects came up: each holder breaks, its piece = the chair
+    uint32_t now = X86_MEM32(CLOCK), any = 0;
+    for (int i = 0; i < 4; i++) {
+        uint32_t o = g_ckHold[i]; if (!o) continue;
+        if (now == g_ckLooseClock) continue;
+        if (++g_ckHoldT[i] < 90u) continue;      // v132: 90 game frames with a fighter about
+        g_ckHold[i] = 0;
+        if (!gptr(o) || !gptr(X86_MEM32(o + 408u))) { logs("chair kick: the weapon chair's holder is gone\r\n"); flush_log(); continue; }
+        char nm[48]; sh_name(base, sh_model(base, o), nm); if (!sh_has(nm, "turchairw")) { logs("chair kick: the holder is something else now ("); logs(nm); logs(")\r\n"); flush_log(); continue; }
+        logs("chair kick: breaking the holder "); logx(o); logs(" flags672 "); logx(X86_MEM32(o + 672u)); logs("\r\n"); flush_log();
+        g_shOn = 1; g_shN = 0;
+        for (int q = 0; q < 2 && g_shN == 0; q++) { uint32_t b5[5] = { 12u, 0, 0, 0, 0 }; gcall(ctx, base, sub_000A65E0, 0, o, b5, 5); }
+        g_shOn = 0; uint32_t n = g_shN;
+        for (uint32_t k = 0; k < n; k++) if (g_ckWn < 8u && gptr(g_shP[k])) g_ckW[g_ckWn++] = g_shP[k];
+        g_shN = 0;
+        any = 1; logs("chair kick: the chair is loose ("); logn(n); logs(" piece(s) - pick it up like a pipe)\r\n"); flush_log();
+    }
+}
+static bool ck_is_chair(uint8_t* base, uint32_t lo) {
+    if (!gptr(lo)) return false;
+    for (uint32_t i = 0; i < g_ckWn; i++) if (g_ckW[i] == lo) return true;
+    char cn[48]; sh_name(base, sh_model(base, lo), cn); return sh_has(cn, "turchair");
+}
+static void ck_react(X86Context& ctx, uint8_t* base, uint32_t who, uint32_t from, uint32_t motion, int tell) {      // a real hit-reaction state
+    uint32_t vc = X86_MEM32(who + 0x3ECu); if (!gptr(vc) || !gptr(X86_MEM32(vc))) return;
+    uint32_t pt = g_ckmem + 0x20u; X86_MEMF32(pt) = X86_MEMF32(who + 0xC0u); X86_MEMF32(pt + 4u) = X86_MEMF32(who + 0xC4u); X86_MEMF32(pt + 8u) = X86_MEMF32(who + 0xC8u) + 1.2f;
+    uint32_t r[8] = { motion, pt, 1u, 0x3F800000u, 0u, X86_MEM32(from + 0x34u), 0u, 0u };
+    gcall(ctx, base, 0, X86_MEM32(X86_MEM32(vc) + 0x94u), vc, r, 8);
+    if (tell) { uint32_t h[3] = { who, from, 1u }; gcall(ctx, base, sub_0003B510, 0, 0, h, 3); }
+}
+static uint32_t ck_motion(uint8_t* base, uint32_t actor) { uint32_t a = anim_of(base, actor); return gptr(a) ? X86_MEM32(a + 0x44u) : 0xFFFFFFFFu; }
+static void ck_unswap(uint8_t* base) {
+    if (g_ck.entA && g_ck.oldA && X86_MEM32(g_ck.entA + 4u) == g_ck.clipA) X86_MEM32(g_ck.entA + 4u) = g_ck.oldA;
+    if (g_ck.entV && g_ck.oldV && X86_MEM32(g_ck.entV + 4u) == g_ck.clipV) X86_MEM32(g_ck.entV + 4u) = g_ck.oldV;
+    g_ck.entA = g_ck.oldA = g_ck.entV = g_ck.oldV = 0;
+}
+static void ck_free_chair(X86Context& ctx, uint8_t* base) {      // off the held layer, dynamic, woken (as the gloves fall off)
+    uint32_t o = g_ck.chair; if (g_ck.freed || !gptr(o) || !gptr(X86_MEM32(o + 408u))) return; g_ck.freed = 1;
+    uint32_t m1[1] = { o + 144u }; gcall(ctx, base, 0, 0x000563F0u, o, m1, 1);
+    gcall(ctx, base, 0, 0x000AC170u, o, 0, 0);
+    uint32_t z2[1] = { 0 }; gcall(ctx, base, 0, 0x00056810u, o, z2, 1);
+    gcall(ctx, base, 0, 0x00052EB0u, o, 0, 0);
+    for (uint32_t i = 0; i < g_kcn; i++) if (g_kc[i].obj == o) { g_kc[i].state = 4u; g_kc[i].t0 = X86_MEM32(CLOCK); g_kc[i].holder = 0; }
+}
+static void ck_chair_at(X86Context& ctx, uint8_t* base, float tf) {      // table frame tf (blended) in the move frame g_ck.A -> the chair
+    uint32_t o = g_ck.chair; if (!gptr(o) || !gptr(X86_MEM32(o + 408u)) || !g_ckmem || !g_ckN) return;
+    if (tf < 0.f) tf = 0.f; uint32_t f = (uint32_t)tf; if (f >= g_ckN) f = g_ckN - 1u;
+    uint32_t f1 = f + 1u < g_ckN ? f + 1u : f; float fr = tf - (float)f; if (fr < 0.f || f1 == f) fr = 0.f; if (fr > 1.f) fr = 1.f;
+    float Tb[12]; for (int i = 0; i < 12; i++) Tb[i] = g_ckT[f][i] + (g_ckT[f1][i] - g_ckT[f][i]) * fr;
+    const float* T = Tb; const float* A = g_ck.A; uint32_t M = g_ckmem + 0x40u;
+    for (int r = 0; r < 4; r++) {      // rows 0-2: the chair's axes, row 3: its place; each = a move-frame vector through A (rows 0-2 axes, 3 origin)
+        float v0 = T[3 * r], v1 = T[3 * r + 1], v2 = T[3 * r + 2];
+        for (int c = 0; c < 3; c++) X86_MEMF32(M + 16u * (uint32_t)r + 4u * (uint32_t)c) = v0 * A[c] + v1 * A[3 + c] + v2 * A[6 + c] + (r == 3 ? A[9 + c] : 0.f);
+        X86_MEMF32(M + 16u * (uint32_t)r + 12u) = r == 3 ? 1.f : 0.f;
+    }
+    sf_place(ctx, base, o, M);
+}
+static void ck_face(X86Context& ctx, uint8_t* base, uint32_t actor, const float* dir) {
+    uint32_t at = g_ckmem + 0x10u, ctl = X86_MEM32(actor + 0x3ECu);
+    X86_MEMF32(at) = dir[0]; X86_MEMF32(at + 4u) = dir[1]; X86_MEMF32(at + 8u) = 0.f;
+    uint32_t a[1] = { at }; gcall(ctx, base, sub_0004CFE0, 0, actor, a, 1);
+    if (gptr(ctl)) { X86_MEMF32(ctl + 0x460u) = dir[0]; X86_MEMF32(ctl + 0x464u) = dir[1]; X86_MEMF32(ctl + 0x468u) = 0.f; }
+}
+static bool ck_start(X86Context& ctx, uint8_t* base, uint32_t owner, uint32_t actor, uint32_t lo) {
+    g_ckWhy = 0; ck_load(ctx, base); if (!g_ckN) return false;
+    if (!g_ckmem) g_ckmem = guest_malloc(ctx, base, 0x100u); if (!g_ckmem) return false;
+    if (g_ck.phase) { logs("chair kick: one is already going\r\n"); return false; }
+    float pa[3] = { X86_MEMF32(actor + 0xC0u), X86_MEMF32(actor + 0xC4u), X86_MEMF32(actor + 0xC8u) };
+    uint32_t vic = 0; float best = CK_REACH * CK_REACH;
+    for (int i = 0; i < 8; i++) { uint32_t e = g_ckF[i]; if (!gptr(e) || e == actor || !(X86_MEMF32(e + 0x330u) > 1.f) || !(X86_MEMF32(e + 0x32Cu) > 1.f)) continue;
+        float dx = X86_MEMF32(e + 0xC0u) - pa[0], dy = X86_MEMF32(e + 0xC4u) - pa[1], dz = X86_MEMF32(e + 0xC8u) - pa[2]; if (dz > 1.2f || dz < -1.2f) continue;
+        float d2 = dx * dx + dy * dy; if (d2 < best && d2 > 0.04f) { best = d2; vic = e; } }
+    if (!vic) { logs("chair kick: left bumper with the chair, but no opponent within "); gl_logf(CK_REACH); logs(" m on the same level\r\n"); flush_log(); g_ckWhy = 1; return false; }
+    { uint32_t vc = X86_MEM32(vic + 0x3ECu);
+      if (gptr(vc) && (X86_MEM8(vc + 0x18u) == 0x16u || (X86_MEM32(vc + 0x28u) & 0x100u))) { g_ckWhy = 2; logs("chair kick: the opponent is blocking - no throw (controller state "); logn(X86_MEM8(vc + 0x18u)); logs(")\r\n"); flush_log(); return false; } }
+    g_ckWhy = 0;
+    uint32_t ca = ck_class(base, actor), cv = ck_class(base, vic), clipA = g_ckClip[ca][0], clipV = g_ckClip[cv][1];
+    logs("chair kick: "); logstr(base, actor + 212u); logs(" (body type "); logn(X86_MEM32(actor + 0x210u)); logs(" -> class "); logn(ca); logs(") on "); logstr(base, vic + 212u); logs(" (body type "); logn(X86_MEM32(vic + 0x210u)); logs(" -> class "); logn(cv); logs("), "); gl_logf(__builtin_sqrtf(best)); logs(" m apart\r\n");
+    if (!clipA || !clipV) { logs("chair kick: a clip is missing - not started\r\n"); flush_log(); return false; }
+    // the carry ends, the chair stays ours (keyframed, held layer)
+    if (owner) {      // v135: a chair kit chair (owner 0) is the engine's already
+    uint32_t ovt = X86_MEM32(lo), f112 = gptr(ovt) ? X86_MEM32(ovt + 112u) : 0;
+    if (f112) { uint32_t z1[1] = { 0 }; gcall(ctx, base, 0, f112, lo, z1, 1); }
+    sf_hold(ctx, base, lo);
+    X86_MEM32(lo + 60u) &= 0x7FFFFFFFu;
+    X86_MEM32(owner + 0xF8u) = 0; X86_MEM32(owner + 0xFCu) = 0;
+    uint32_t mdl = X86_MEM32(actor + 460u), lay = gptr(mdl) ? X86_MEM32(mdl + 184u) : 0;
+    if (gptr(lay)) { uint32_t z0[1] = { 0 }; gcall(ctx, base, 0, 0x0020D110u, lay, z0, 1); }
+    uint32_t vt = X86_MEM32(owner), setst = gptr(vt) ? X86_MEM32(vt + 20u) : 0;
+    if (setst) { uint32_t s2[1] = { 2 }; gcall(ctx, base, 0, setst, owner, s2, 1); }
+    X86_MEM32(owner + 0x100u) = 0;
+    }
+    // the move frame: x right, y towards the victim, z up, origin = the attacker
+    float inv = 1.f / __builtin_sqrtf(best), fy[2] = { (X86_MEMF32(vic + 0xC0u) - pa[0]) * inv, (X86_MEMF32(vic + 0xC4u) - pa[1]) * inv };
+    float* A = g_ck.A; A[0] = fy[1]; A[1] = -fy[0]; A[2] = 0.f; A[3] = fy[0]; A[4] = fy[1]; A[5] = 0.f; A[6] = 0.f; A[7] = 0.f; A[8] = 1.f; A[9] = pa[0]; A[10] = pa[1]; A[11] = pa[2];
+    ck_face(ctx, base, actor, fy);
+    float pv[3] = { X86_MEMF32(vic + 0xC0u), X86_MEMF32(vic + 0xC4u), X86_MEMF32(vic + 0xC8u) };
+    float want[3] = { pa[0] + g_ckVoff[0] * A[0] + g_ckVoff[1] * A[3], pa[1] + g_ckVoff[0] * A[1] + g_ckVoff[1] * A[4], pv[2] };
+    float d[3] = { want[0] - pv[0], want[1] - pv[1], 0.f };
+    uint32_t moved = pym_shift_actor(base, vic, pv, d);
+    ck_face(ctx, base, vic, fy);
+    logs("chair kick: victim moved "); gl_logf(__builtin_sqrtf(d[0] * d[0] + d[1] * d[1])); logs(" m to his mark ("); logn(moved); logs(" places)\r\n");
+    // the two clips
+    static const char* SA[3] = { "HitReactMedium", "HitReactLight", "HitReactBackMed" }; static const char* SV[3] = { "HitReactLarge", "HitReactBackLarge", "HitReactUp" };
+    uint32_t stA = 0, stV = 0, eA = 0, eV = 0;
+    for (int i = 0; i < 3 && !eA; i++) { stA = ck_state(base, SA[i]); eA = stA ? sf_entry(base, actor, stA) : 0; }
+    for (int i = 0; i < 3 && !eV; i++) { stV = ck_state(base, SV[i]); eV = stV ? sf_entry(base, vic, stV) : 0; }
+    g_ck.att = actor; g_ck.vic = vic; g_ck.chair = lo; g_ck.t0 = X86_MEM32(CLOCK); g_ck.hit = 0; g_ck.freed = 0; g_ck.last = 0xFFFFFFFFu; g_ck.clipA = clipA; g_ck.clipV = clipV; g_ck.phase = 1; g_ck.stA = stA; g_ck.stV = stV; g_ck.logn = 0; g_ck.fy[0] = fy[0]; g_ck.fy[1] = fy[1];
+    uint32_t rA = 0xFFFFFFFFu, rV = 0xFFFFFFFFu;
+    if (eA) { g_ck.entA = eA; g_ck.oldA = X86_MEM32(eA + 4u); X86_MEM32(eA + 4u) = clipA; ck_react(ctx, base, actor, vic, stA, 0); rA = ck_motion(base, actor); if (rA != stA) { call_play(ctx, base, actor, stA); } }
+    if (eV) { g_ck.entV = eV; g_ck.oldV = X86_MEM32(eV + 4u); X86_MEM32(eV + 4u) = clipV; ck_react(ctx, base, vic, actor, stV, 1); rV = ck_motion(base, vic); if (rV != stV) { call_play(ctx, base, vic, stV); } }
+    ck_face(ctx, base, actor, fy); ck_face(ctx, base, vic, fy);      // a reaction may have turned them
+    logs("chair kick: attacker put in reaction "); logn(stA); logs(eA ? " - his motion right after: " : " - NONE in his set, motion: "); logn(rA); logs("; victim in reaction "); logn(stV); logs(eV ? " - his motion right after: " : " - NONE in his set, motion: "); logn(rV); logs("\r\n"); flush_log();
+    ck_chair_at(ctx, base, 0.f);
+    return true;
+}
+static uint32_t k_u32(const uint8_t* q) { uint32_t v; __builtin_memcpy(&v, q, 4); return v; }
+static float k_f32(const uint8_t* q) { float v; __builtin_memcpy(&v, q, 4); return v; }
+static void kit_load(X86Context& ctx, uint8_t* base) {
+    if (g_kitTried) return; g_kitTried = 1; ck_speeds();
+    static uint8_t b[8192]; uint32_t n = kit_file("mods\\turlin_chairkit.bin", b, sizeof(b));      // v136: room to spare (a file that fills the buffer reads as "too big")
+    if (n == ~0u || n < 16u + 3u * 1024u || b[0] != 'T' || b[1] != 'C' || b[2] != 'K' || b[3] != '2') { logs("chair kit: no mods\\turlin_chairkit.bin - chairs stay where they are\r\n"); flush_log(); return; }
+    static const char* C[3] = { "mods\\turlin_chairpick_male.nad", "mods\\turlin_chairpick_female.nad", "mods\\turlin_chairpick_brute.nad" }; uint32_t got = 0;
+    for (int c = 0; c < 3; c++) {
+        const uint8_t* q = b + 16 + c * 1024; KitC& k = g_kit[c];
+        k.hand = k_u32(q); for (int i = 0; i < 3; i++) k.bind[i] = k_f32(q + 4 + 4 * i); for (int i = 0; i < 12; i++) k.K[i] = k_f32(q + 16 + 4 * i);
+        k.narm = k_u32(q + 64); if (k.narm > 60u) k.narm = 60u; k.grab = k_u32(q + 68); k.reach = k_f32(q + 72); k.plen = k_u32(q + 76);
+        for (uint32_t a = 0; a < k.narm; a++) { k.ab[a] = k_u32(q + 96 + 12 * a); for (int j = 0; j < 4; j++) { int16_t v; __builtin_memcpy(&v, q + 100 + 12 * a + 2 * j, 2); k.aq[a][j] = v; } }
+        g_kpick[c] = ck_loadclip(ctx, base, C[c]); if (g_kpick[c]) { got++; ck_retime(base, g_kpick[c], 1.5f / g_kpSpeed); }
+        k.grab = (uint32_t)((float)k.grab * 1.5f / g_kpSpeed + 0.5f); k.plen = (uint32_t)((float)k.plen * 1.5f / g_kpSpeed + 0.5f);
+    }
+    g_kitOk = 1;
+    logs("chair kit v135: hold data for 3 body classes ("); logn(g_kit[0].narm); logs(" / "); logn(g_kit[1].narm); logs(" / "); logn(g_kit[2].narm); logs(" arm bones), "); logn(got); logs(" of 3 pick-up clips, grab at frame "); logn(g_kit[0].grab); logs(" of "); logn(g_kit[0].plen); logs("\r\n"); flush_log();
+}
+static bool kit_ok(uint8_t* base, KChair& c) {
+    if (!gptr(c.obj) || !gptr(X86_MEM32(c.obj + 408u))) return false;
+    char nm[48]; sh_name(base, sh_model(base, c.obj), nm); return sh_has(nm, "turchaire");
+}
+// a copy of a clip whose arm rotation tracks are the chair stance (header + track table only: every other track keeps the source's keys)
+static uint32_t kit_hybrid(X86Context& ctx, uint8_t* base, uint32_t clip, uint32_t cls) {
+    for (uint32_t i = 0; i < g_khN; i++) { if (g_khH[i] == clip) return 0; if (g_khS[i] == clip && g_khC[i] == cls) return g_khH[i]; }      // (a hybrid itself: leave it)
+    if (!gptr(clip) || g_khN >= 64u) return 0;
+    uint32_t ntr = X86_MEM32(clip + 0x2Cu), tt = X86_MEM32(clip + 0x30u); if (!gptr(tt) || !ntr || ntr > 600u) return 0;
+    KitC& k = g_kit[cls]; float len = X86_MEMF32(clip + 0x28u); if (!(len > 0.f) || !k.narm) return 0;
+    uint32_t g = guest_malloc(ctx, base, 0x50u + 16u * (ntr + k.narm) + 24u * k.narm + 48u); if (!g) return 0; g = (g + 15u) & ~15u;
+    for (uint32_t i = 0; i < 0x50u; i += 4u) X86_MEM32(g + i) = X86_MEM32(clip + i);
+    uint32_t T = g + 0x50u, KY = T + 16u * (ntr + k.narm), no = 0, ai = 0;
+    for (uint32_t a = 0; a < k.narm; a++) for (uint32_t e = 0; e < 2u; e++) {
+        uint32_t q = KY + 24u * a + 12u * e; X86_MEMF32(q) = e ? len : 0.f;
+        for (uint32_t j = 0; j < 4u; j++) X86_MEM16(q + 4u + 2u * j) = (uint16_t)k.aq[a][j];
+    }
+    auto arm = [&](uint32_t a) { uint32_t d = T + 16u * no++; X86_MEM32(d) = k.ab[a]; X86_MEM32(d + 4u) = 0u; X86_MEM32(d + 8u) = 2u; X86_MEM32(d + 12u) = KY + 24u * a; };
+    for (uint32_t t = 0; t < ntr; t++) {
+        uint32_t s = tt + 16u * t, bone = X86_MEM32(s), ch = X86_MEM32(s + 4u);
+        while (ai < k.narm && k.ab[ai] < bone) arm(ai++);
+        if (ai < k.narm && k.ab[ai] == bone) { arm(ai++); if (ch == 0u) continue; }      // replaces the source's rotation track for that bone
+        uint32_t d = T + 16u * no++; for (uint32_t i = 0; i < 16u; i += 4u) X86_MEM32(d + i) = X86_MEM32(s + i);
+    }
+    while (ai < k.narm) arm(ai++);
+    X86_MEM32(g + 0x2Cu) = no; X86_MEM32(g + 0x30u) = T;
+    g_khS[g_khN] = clip; g_khH[g_khN] = g; g_khC[g_khN] = cls; g_khN++;
+    return g;
+}
+static void kit_arms_on(X86Context& ctx, uint8_t* base, int slot, uint32_t actor, uint32_t cls) {
+    static const char* ST[12] = { "Stand", "Walk", "Run", "Turn180", "StrafeLeft", "StrafeRight", "StrafeBack", "StandToRun", "StandToRunLeft", "StandToRunRight", "StandToRunBack", "RunLand" };
+    kit_arms_off(base, slot); uint32_t n = 0;
+    for (int i = 0; i < 12; i++) {
+        uint32_t st = ck_state(base, ST[i]), ent = st ? sf_entry(base, actor, st) : 0; if (!ent) continue;
+        uint32_t old = X86_MEM32(ent + 4u), h = kit_hybrid(ctx, base, old, cls); if (!h) continue;
+        g_ksw[slot][n].ent = ent; g_ksw[slot][n].old = old; g_ksw[slot][n].hyb = h; X86_MEM32(ent + 4u) = h; n++;
+    }
+    logs("chair kit: the chair stance on "); logn(n); logs(" of his standing / moving clips\r\n");
+}
+// the hand bone's skin matrix as an object matrix (rows: axes, place), as the steel fists read theirs
+static bool kit_hand(X86Context& ctx, uint8_t* base, uint32_t actor, uint32_t cls, float* o) {
+    if (!g_gmem) g_gmem = guest_malloc(ctx, base, 0x100u); if (!g_gmem) return false;
+    uint32_t model = sf_pose_update(ctx, base, actor); if (!model) return false;
+    KitC& k = g_kit[cls]; uint32_t S = X86_MEM32(model + 0x64u) + 64u * k.hand;
+    float m[16]; for (int i = 0; i < 16; i++) m[i] = X86_MEMF32(S + 4u * (uint32_t)i);
+    float bp[3]; sf_bonepos(base, model, k.hand, bp); const float* x = k.bind;
+    if (!g_kconv[cls]) {
+        float r[3], c[3], er = 0.f, ec = 0.f;
+        for (int i = 0; i < 3; i++) { r[i] = x[0] * m[i] + x[1] * m[4 + i] + x[2] * m[8 + i] + m[12 + i]; c[i] = x[0] * m[4 * i] + x[1] * m[4 * i + 1] + x[2] * m[4 * i + 2] + m[4 * i + 3]; er += (r[i] - bp[i]) * (r[i] - bp[i]); ec += (c[i] - bp[i]) * (c[i] - bp[i]); }
+        er = __builtin_sqrtf(er); ec = __builtin_sqrtf(ec);
+        g_kconv[cls] = er <= ec ? (er < 0.3f ? 1u : 3u) : (ec < 0.3f ? 2u : 3u);
+        logs("chair kit: hand skin check (class "); logn(cls); logs(", bone "); logn(k.hand); logs(") - rows off by "); gl_logf(er); logs(" m, columns off by "); gl_logf(ec); logs(" m -> ");
+        logs(g_kconv[cls] == 1 ? "rows\r\n" : g_kconv[cls] == 2 ? "columns\r\n" : "neither: the chair follows the hand bone with the fighter's turn\r\n"); flush_log();
+    }
+    if (g_kconv[cls] == 1) for (int i = 0; i < 16; i++) o[i] = m[i];
+    else if (g_kconv[cls] == 2) { for (int r = 0; r < 3; r++) for (int c = 0; c < 3; c++) o[4 * r + c] = m[4 * c + r]; for (int c = 0; c < 3; c++) o[12 + c] = m[4 * c + 3]; }
+    else { for (int r = 0; r < 3; r++) for (int c = 0; c < 3; c++) o[4 * r + c] = X86_MEMF32(actor + 0x90u + 16u * (uint32_t)r + 4u * (uint32_t)c);
+        for (int c = 0; c < 3; c++) o[12 + c] = bp[c] - (x[0] * o[c] + x[1] * o[4 + c] + x[2] * o[8 + c]); }
+    o[3] = o[7] = o[11] = 0.f; o[15] = 1.f;
+    return true;
+}
+static void kit_on_hand(X86Context& ctx, uint8_t* base, KChair& c, float blend) {
+    float o[16], r[16]; if (!g_ckmem || !kit_hand(ctx, base, c.holder, c.cls, o)) return;
+    const float* K = g_kit[c.cls].K;
+    for (int a = 0; a < 3; a++) { for (int j = 0; j < 3; j++) r[4 * a + j] = K[3 * a] * o[j] + K[3 * a + 1] * o[4 + j] + K[3 * a + 2] * o[8 + j]; r[4 * a + 3] = 0.f; }
+    for (int j = 0; j < 3; j++) r[12 + j] = K[9] * o[j] + K[10] * o[4 + j] + K[11] * o[8 + j] + o[12 + j];
+    r[15] = 1.f;
+    if (blend < 1.f) for (int i = 0; i < 15; i++) r[i] = c.from[i] + (r[i] - c.from[i]) * blend;
+    for (int i = 0; i < 16; i++) { if (!(r[i] == r[i]) || r[i] > 1.0e5f || r[i] < -1.0e5f) return; }      // never a bad matrix
+    uint32_t M = g_ckmem + 0x40u; for (int i = 0; i < 16; i++) X86_MEMF32(M + 4u * (uint32_t)i) = r[i];
+    sf_place(ctx, base, c.obj, M);
+}
+static void kit_release(X86Context& ctx, uint8_t* base, int ci, const char* why) {      // dynamic again, where it is
+    KChair& c = g_kc[ci]; uint32_t o = c.obj;
+    if (kit_ok(base, c)) { uint32_t m1[1] = { o + 144u }; gcall(ctx, base, 0, 0x000563F0u, o, m1, 1); gcall(ctx, base, 0, 0x000AC170u, o, 0, 0); uint32_t z2[1] = { 0 }; gcall(ctx, base, 0, 0x00056810u, o, z2, 1); gcall(ctx, base, 0, 0x00052EB0u, o, 0, 0); }
+    kit_arms_off(base, ci); c.holder = 0; c.state = 4; c.t0 = X86_MEM32(CLOCK);
+    logs("chair kit: chair "); logn((uint32_t)ci + 1u); logs(" let go ("); logs(why); logs(")\r\n"); flush_log();
+}
+static bool kit_pick(X86Context& ctx, uint8_t* base, uint32_t actor, int ci) {
+    KChair& c = g_kc[ci]; uint32_t cls = ck_class(base, actor); if (g_kp.on) return false;
+    if (!g_ckmem) g_ckmem = guest_malloc(ctx, base, 0x100u); if (!g_ckmem) return false;
+    float pc[3], pa[3] = { X86_MEMF32(actor + 0xC0u), X86_MEMF32(actor + 0xC4u), X86_MEMF32(actor + 0xC8u) }; if (!gl_pos(base, c.obj, pc)) return false;
+    float dx = pc[0] - pa[0], dy = pc[1] - pa[1], d = __builtin_sqrtf(dx * dx + dy * dy), dir[2] = { X86_MEMF32(actor + 0xA0u), X86_MEMF32(actor + 0xA4u) };
+    if (d > 0.08f) { dir[0] = dx / d; dir[1] = dy / d; }
+    ck_face(ctx, base, actor, dir);
+    float reach = g_kit[cls].reach; uint32_t moved = 0;
+    if (d > reach + 0.05f) { float mv = d - reach, dd[3] = { dir[0] * mv, dir[1] * mv, 0.f }; moved = pym_shift_actor(base, actor, pa, dd); }
+    for (int i = 0; i < 16; i++) c.from[i] = X86_MEMF32(c.obj + 144u + 4u * (uint32_t)i);
+    c.state = 2; c.holder = actor; c.cls = cls; c.t0 = X86_MEM32(CLOCK);
+    uint32_t st = 0, ent = 0, clip = g_kpick[cls], got = 0xFFFFFFFFu;
+    if (clip) {      // the pick-up as a held reaction state (a clip only played is walked out of at once)
+        static const char* SA[3] = { "HitReactMedium", "HitReactLight", "HitReactBackMed" };
+        for (int i = 0; i < 3 && !ent; i++) { st = ck_state(base, SA[i]); ent = st ? sf_entry(base, actor, st) : 0; }
+        if (ent) {
+            uint32_t from = actor; for (int i = 0; i < 8; i++) { uint32_t e = g_ckF[i]; if (gptr(e) && e != actor && X86_MEMF32(e + 0x330u) > 1.f) { from = e; break; } }
+            g_kp.on = 1; g_kp.actor = actor; g_kp.ent = ent; g_kp.old = X86_MEM32(ent + 4u); g_kp.clip = clip; g_kp.t0 = c.t0; g_kp.cls = cls;
+            X86_MEM32(ent + 4u) = clip; ck_react(ctx, base, actor, from, st, 0); got = ck_motion(base, actor); if (got != st) call_play(ctx, base, actor, st);
+            ck_face(ctx, base, actor, dir);
+        }
+    }
+    kit_arms_on(ctx, base, ci, actor, cls);
+    logs("chair kit:"); logstr(base, actor + 212u); logs(" (class "); logn(cls); logs(") picks up chair "); logn((uint32_t)ci + 1u); logs(" from "); gl_logf(d); logs(" m (moved up: "); logn(moved); logs("), pick-up state "); logn(st); logs(", motion right after "); logn(got); logs("\r\n"); flush_log();
+    return true;
+}
+static void kit_tick(X86Context& ctx, uint8_t* base, uint32_t e) {
+    if (!g_kcn || !g_kitOk) return; uint32_t now = X86_MEM32(CLOCK);
+    if (g_kp.on && e == g_kp.actor) { uint32_t dt = now - g_kp.t0;
+        if (now < g_kp.t0 || dt > g_kit[g_kp.cls].plen * 1000u / 30u + 100u) { if (g_kp.ent && X86_MEM32(g_kp.ent + 4u) == g_kp.clip) X86_MEM32(g_kp.ent + 4u) = g_kp.old; g_kp.on = 0; } }
+    for (uint32_t i = 0; i < g_kcn; i++) { KChair& c = g_kc[i];
+        if (c.state == 4u) { if (now < c.t0 || now - c.t0 > 1500u) c.state = 0; continue; }
+        if (c.holder != e || !c.holder) continue;
+        if (!kit_ok(base, c)) { kit_arms_off(base, (int)i); c.holder = 0; c.state = 0; continue; }
+        if (!(X86_MEMF32(e + 0x32Cu) > 0.f)) { kit_release(ctx, base, (int)i, "its holder is down"); continue; }
+        uint32_t dt = now - c.t0;
+        if (c.state == 2u) { if (now < c.t0 || dt >= g_kit[c.cls].grab * 1000u / 30u) { sf_hold(ctx, base, c.obj); c.state = 5u; c.t0 = now; kit_on_hand(ctx, base, c, 0.f); } }
+        else if (c.state == 5u) { float b = (float)dt / 130.f; if (b >= 1.f || now < c.t0) { c.state = 1u; b = 1.f; } kit_on_hand(ctx, base, c, b); }
+        else if (c.state == 1u) kit_on_hand(ctx, base, c, 1.f);
+    }
+}
+static bool ck_start(X86Context& ctx, uint8_t* base, uint32_t owner, uint32_t actor, uint32_t lo);
+static bool kit_lb(X86Context& ctx, uint8_t* base, uint32_t actor) {      // the left bumper: true = it was about a chair
+    kit_load(ctx, base); if (!g_kitOk || !g_kcn) return false;
+    if (g_ck.phase && (actor == g_ck.att || actor == g_ck.vic)) return true;
+    if (g_kp.on && g_kp.actor == actor) return true;
+    for (uint32_t i = 0; i < g_kcn; i++) { KChair& c = g_kc[i]; if (c.holder != actor) continue;
+        if (c.state != 1u) return true;      // still coming up
+        if (g_ck.phase) return true;
+        if (ck_class(base, actor) != 2u && ck_start(ctx, base, 0u, actor, c.obj)) { kit_arms_off(base, (int)i); c.holder = 0; c.state = 3u; c.t0 = X86_MEM32(CLOCK); logs("chair kit: chair "); logn(i + 1u); logs(" goes into the throw and kick\r\n"); flush_log(); }
+        else if (g_ckWhy == 2u) { g_ckWhy = 0; }      // v138: he blocks - nothing happens, the chair stays in the hand
+        else kit_release(ctx, base, (int)i, "put down: left bumper with nobody in reach");
+        return true;
+    }
+    float pa[3] = { X86_MEMF32(actor + 0xC0u), X86_MEMF32(actor + 0xC4u), X86_MEMF32(actor + 0xC8u) }; int best = -1; float bd = 2.0f * 2.0f;
+    for (uint32_t i = 0; i < g_kcn; i++) { KChair& c = g_kc[i]; float pc[3]; if (c.state != 0u || !kit_ok(base, c) || !gl_pos(base, c.obj, pc)) continue;
+        float dx = pc[0] - pa[0], dy = pc[1] - pa[1], dz = pc[2] - pa[2], d2 = dx * dx + dy * dy; if (dz > 1.5f || dz < -1.5f) continue; if (d2 < bd) { bd = d2; best = (int)i; } }
+    if (best < 0) return false;
+    return kit_pick(ctx, base, actor, best);
+}
+static void ck_tick(X86Context& ctx, uint8_t* base, uint32_t e) {
+    ck_seen(base, e);
+    kit_tick(ctx, base, e);
+    if (g_ckHold[0] || g_ckHold[1] || g_ckHold[2] || g_ckHold[3]) ck_loose(ctx, base);
+    if (!g_ck.phase || e != g_ck.att) return;
+    uint32_t now = X86_MEM32(CLOCK), dt = now - g_ck.t0;
+    if (now < g_ck.t0 || dt > 60000u || !gptr(g_ck.att)) { ck_unswap(base); g_ck.phase = 0; return; }      // a new match
+    float tf = (float)dt * 0.03f * g_ckSpeed; uint32_t f = (uint32_t)tf;      // v135: twice as fast (60 table frames a second), blended between frames
+    if (dt / 500u >= g_ck.logn && g_ck.logn < 10u) { g_ck.logn = dt / 500u + 1u; logs("chair kick: at "); logn(dt); logs(" ms attacker motion "); logn(ck_motion(base, g_ck.att)); logs(" at"); gl_logf(X86_MEMF32(g_ck.att + 0xC0u)); logs(","); gl_logf(X86_MEMF32(g_ck.att + 0xC4u)); logs(", victim motion "); logn(gptr(g_ck.vic) ? ck_motion(base, g_ck.vic) : 0u); if (gptr(g_ck.vic)) { logs(" at"); gl_logf(X86_MEMF32(g_ck.vic + 0xC0u)); logs(","); gl_logf(X86_MEMF32(g_ck.vic + 0xC4u)); } logs("\r\n"); flush_log(); }
+    if (f + 1u < g_ckN) { g_ck.last = f; ck_chair_at(ctx, base, tf); }
+    else if (!g_ck.freed) { ck_chair_at(ctx, base, (float)(g_ckN - 1u)); ck_free_chair(ctx, base); logs("chair kick: the chair is let go\r\n"); flush_log(); }
+    if (!g_ck.hit && f >= g_ckKick) {
+        g_ck.hit = 1; uint32_t v = g_ck.vic;
+        if (gptr(v) && X86_MEMF32(v + 0x330u) > 1.f) {
+            uint32_t a = g_ck.att; float hp = X86_MEMF32(v + 0x32Cu), power = 0.f;
+            uint32_t t = X86_MEM32(a + 0x184u), arr = gptr(t) ? X86_MEM32(t + 0x24u) : 0, var = X86_MEM32(a + 0x188u), at = gptr(arr) ? X86_MEM32(arr + (24u * 9u + var) * 4u + 8u) : 0;
+            if (gptr(at)) power = X86_MEMF32(at);      // the attacker's powered-strike damage (tuning field 24)
+            bool own = power >= 0.5f && power <= 5000.f; float dmg = (own ? power : X86_MEMF32(v + 0x330u) * CK_DMG) * g_ckDmgMul, done = 0.f;
+            uint32_t pt = g_ckmem + 0x20u, dir = g_ckmem + 0x10u, db; __builtin_memcpy(&db, &dmg, 4);
+            X86_MEMF32(pt) = X86_MEMF32(v + 0xC0u); X86_MEMF32(pt + 4u) = X86_MEMF32(v + 0xC4u); X86_MEMF32(pt + 8u) = X86_MEMF32(v + 0xC8u) + 1.2f;
+            X86_MEMF32(dir) = g_ck.fy[0]; X86_MEMF32(dir + 4u) = g_ck.fy[1]; X86_MEMF32(dir + 8u) = 0.f;
+            uint32_t d13[13] = { a, 1u, 2u, db, pt, dir, 2u, 1u, 0u, 0u, 0u, 0xFFu, 0xFFu };      // a hit of the powered-strike kind, not blockable (he is held in the move)
+            gcall(ctx, base, sub_00030510, 0, v, d13, 13, &done);
+            float nh = X86_MEMF32(v + 0x32Cu);
+            if (!(done > 0.f) && !(nh < hp) && hp > 1.f) { nh = hp - dmg; if (nh < 1.f) nh = 1.f; X86_MEMF32(v + 0x32Cu) = nh; logs("chair kick: (the game's damage call changed nothing - taken off directly)\r\n"); }
+            logs("chair kick: THE KICK - attacker's powered strike "); gl_logf(power); logs(own ? "" : " (not usable: 18 % of full health instead)"); logs(" x "); gl_logf(g_ckDmgMul); logs(", the game dealt "); gl_logf(done); logs(", victim health "); gl_logf(hp); logs(" -> "); gl_logf(nh); logs(" of "); gl_logf(X86_MEMF32(v + 0x330u)); logs("\r\n"); flush_log(); }
+    }
+    if (dt > (uint32_t)((float)g_ckN * 1000.f / (30.f * g_ckSpeed)) + 250u) { ck_unswap(base); ck_free_chair(ctx, base); g_ck.phase = 0; logs("chair kick: done\r\n"); flush_log(); }
+}
+static void glove_research(X86Context& ctx, uint8_t* base, uint32_t input) {
+    uint32_t owner = X86_MEM32(input + 0x5C4u), actor = gptr(owner) ? X86_MEM32(owner + 0xF4u) : 0;
+    if (!gptr(actor)) return;
+    if (g_gl_button == -2) {
+        g_gl_button = -1; sf_cfg();
+        logs("steel fists v115: a brute carrying something + LEFT BUMPER = UD's car rip, then the car gloves (x"); gl_logf(g_sfc.dmg); logs(" damage, "); logn(g_sfc.hits); logs(" hits)\r\n"); flush_log();
+    }
+    if (!g_gmem) g_gmem = guest_malloc(ctx, base, 0x100u);
+    sf_tick(ctx, base, actor);
+    int k = -1;
+    for (int i = 0; i < 4; i++) if (g_gl_in[i] == input) k = i;
+    if (k < 0) { k = (int)(g_gl_next++ & 3u); g_gl_in[k] = input; g_gl_held[k] = 0xFFFFFFFFu; g_gl_carry[k] = 0; }
+    uint32_t carry = X86_MEM32(owner + 0xF8u), btype = X86_MEM32(actor + 0x210u);
+    // the left bumper (XInput, once per game frame)
+    if (X86_MEM32(CLOCK) != g_xclock) {
+        g_xclock = X86_MEM32(CLOCK);
+        uint16_t xb = gl_xpad(), xp = (uint16_t)(xb & ~g_xprev); g_xprev = xb;
+        if ((xp & 0x0100u) && btype != 2u) {      // v135: the chair kit (pick up / throw and kick / put down)
+            if (!kit_lb(ctx, base, actor) && g_xlogs < 20u) { g_xlogs++; logs("chair kit: left bumper, but no chair in the hand or within 2 m ("); logn(g_kcn); logs(" chair(s) on this stage)\r\n"); flush_log(); }
+        }
+        if ((xp & 0x0100u) && btype == 2u) {
+            bool held = false; uint32_t lo = 0;
+            if (g_gl_last[k]) { uint32_t a2[1] = { g_gl_last[k] }; lo = gcall(ctx, base, __imp__sub_000AB770, 0, 0, a2, 1); float po[3], pa[3];
+                if (gptr(lo) && gl_pos(base, lo, po) && gl_pos(base, actor, pa)) { float dx = po[0] - pa[0], dy = po[1] - pa[1], dz = po[2] - pa[2]; float dd = __builtin_sqrtf(dx * dx + dy * dy + dz * dz); held = dd < 4.f && !carry; if (dd > 6.f) g_gl_last[k] = 0; } }
+            int worn = -1; for (int q = 0; q < 2; q++) if (g_fist[q].phase == 2 && g_fist[q].actor == actor) worn = q;
+            if (held) { sf_start(ctx, base, owner, actor, lo); g_gl_last[k] = 0; }
+            else if (worn >= 0) sf_fall(ctx, base, g_fist[worn], "left bumper");
+            else if (!kit_lb(ctx, base, actor) && g_xlogs < 20u) { g_xlogs++; logs("steel fists: left bumper, but nothing carried\r\n"); flush_log(); }
+        }
+    }
+    if (carry != g_gl_carry[k]) {
+        if (carry) {
+            uint32_t a[1] = { carry }; uint32_t obj = gcall(ctx, base, __imp__sub_000AB770, 0, 0, a, 1);
+            g_gl_last[k] = carry; g_gl_lastobj[k] = obj; g_gl_lastt[k] = X86_MEM32(CLOCK);
+            if (g_gl_logs < 30u) { g_gl_logs++; logs("carry: "); logstr(base, actor + 212u); logs(" (body type "); logn(btype); logs(") picked up object "); logx(obj); if (gptr(obj)) { gl_names(base, obj, 0x400u); } logs("\r\n"); flush_log(); }
+        }
+        g_gl_carry[k] = carry;
+    }
+}
 X86_FUNC(sub_000DB6E0) { g_gb = base;
     uint32_t input = ctx.ecx, owner = X86_MEM32(input + 0x5C4u);
     own(ctx, base, owner ? X86_MEM32(owner + 0xF4u) : 0, __imp__sub_000DB6E0);
     if (g_zn) { z_update(ctx, base, input); imp_frame(ctx, base, input); }
+    glove_research(ctx, base, input);
 }
-X86_FUNC(sub_00063EB0) { g_gb = base; uint32_t e = ctx.ecx; own(ctx, base, e, __imp__sub_00063EB0); laser_tick(ctx, base, e); }
+static void pym_tick(X86Context& ctx, uint8_t* base, uint32_t actor);
+// ---- v119: LIGHT PROBE (Alex: Doc Ock black on the Wrestling Arena after the level lights changed) ----
+// Which of the two lighting paths each object really takes, and what light it ends up with. sub_00027CD0(obj) = the light-map
+// path, sub_00028590(obj, maxlights) = the level-lights path (both cdecl). After each, the object's light list is read from its
+// model instance ([obj+460]: count +400, entries of 32 bytes at +272: direction xyz, radius, colour rgb, weight). Each object is
+// logged at its 1st and 200th call; up to 90 objects a load. Lines start "light probe:".
+X86_EXTERN_FUNC(__imp__sub_00027CD0);
+X86_EXTERN_FUNC(__imp__sub_00028590);
+static uint32_t g_lpo[256], g_lpc[256], g_lpn = 0, g_lplog = 0, g_lpclock = 0;
+static void lp_f(float f) { if (!(f == f) || f > 1e7f || f < -1e7f) { logs("?"); return; } gl_logf(f); }
+static int g_lp_on = -1;
+static void light_probe(X86Context& ctx, uint8_t* base, uint32_t obj, int pathA) {
+    if (g_lp_on < 0) { char p[700]; path(p, "mods\\turlin_light_probe.txt"); g_lp_on = GetFileAttributesA(p) != 0xFFFFFFFFu; }      // v180: only when asked for
+    if (!g_lp_on || !gptr(obj)) return;
+    uint32_t now = X86_MEM32(CLOCK);
+    if (now + 2000u < g_lpclock) { g_lpn = 0; g_lplog = 0; logs("light probe: new load\r\n"); }
+    g_lpclock = now;
+    int k = -1; for (uint32_t i = 0; i < g_lpn && i < 256u; i++) if (g_lpo[i] == obj) k = (int)i;
+    if (k < 0) { if (g_lpn >= 256u) return; k = (int)g_lpn++; g_lpo[k] = obj; g_lpc[k] = 0; }
+    uint32_t c = ++g_lpc[k]; if ((c != 1u && c != 200u) || g_lplog >= 180u) return;
+    g_lplog++;
+    uint32_t kind = X86_MEM8(obj + 16u), model = X86_MEM32(obj + 460u), sector = X86_MEM32(obj + 36u);
+    logs(pathA ? "light probe: MAP   " : "light probe: LEVEL "); logs(c == 1u ? "first " : "later ");
+    if (kind == 7u) logstr(base, obj + 212u); else { char nm[48]; nm[0] = 0; uint32_t md = sh_model(base, obj); if (gptr(md)) sh_name(base, md, nm); logs(nm); }
+    logs(" kind "); logn(kind); logs(" f60 "); logx(X86_MEM32(obj + 60u)); logs(" f64 "); logx(X86_MEM32(obj + 64u));
+    logs(" at "); lp_f(X86_MEMF32(obj + 192u)); logs(","); lp_f(X86_MEMF32(obj + 196u)); logs(","); lp_f(X86_MEMF32(obj + 200u));
+    if (gptr(sector)) { logs(" sector lights "); logn(X86_MEM16(sector + 16u)); logs(X86_MEM32(sector + 280u) ? " tree" : " no tree"); } else logs(" NO SECTOR");
+    if (gptr(model)) {
+        uint32_t n = X86_MEM32(model + 400u); logs(" mflags "); logx(X86_MEM32(model + 4u)); logs(" lights "); logn(n);
+        for (uint32_t i = 0; i < n && i < 4u; i++) { uint32_t e = model + 272u + 32u * i;
+            logs(" ["); lp_f(X86_MEMF32(e)); logs(","); lp_f(X86_MEMF32(e + 4u)); logs(","); lp_f(X86_MEMF32(e + 8u)); logs(" r "); lp_f(X86_MEMF32(e + 12u));
+            logs(" col "); lp_f(X86_MEMF32(e + 16u)); logs(","); lp_f(X86_MEMF32(e + 20u)); logs(","); lp_f(X86_MEMF32(e + 24u)); logs(" w "); lp_f(X86_MEMF32(e + 28u)); logs("]"); }
+    } else logs(" no model");
+    if (pathA) { uint32_t w = 0x47EF30u; logs(" set amb "); logn(X86_MEM8(w + 6u)); logs(","); logn(X86_MEM8(w + 5u)); logs(","); logn(X86_MEM8(w + 4u));
+        for (uint32_t i = 0; i < 4u; i++) { logs(" L"); logn(i); logs(" "); lp_f(X86_MEMF32(w + 32u + 32u * i)); logs(","); lp_f(X86_MEMF32(w + 36u + 32u * i)); logs(","); lp_f(X86_MEMF32(w + 40u + 32u * i)); }
+        logs(" tri "); logx(X86_MEM32(obj + 332u)); logs(" box "); logx(X86_MEM32(obj + 316u)); logs(" t312 "); logx(X86_MEM32(obj + 312u)); }
+    logs("\r\n"); flush_log();
+}
+// ---- v121: A CHARACTER'S OWN LIGHT (Alex, Doc Ock on the Daily Bugle: "Dock Ock just looks generally dark everywhere") ----
+// A fighter's light = the stage's set + the stage's per-character override (.nlo, by the name of the SLOT the character was
+// built on: Doc Ock = The Thing's alt costume, tuned by the artists for that costume, e.g. ambient 2,2,7 and a dim blue light
+// on the Bugle). mods\turlin_char_light.txt, one line a character: "<object name> <gain> <ambient add>" (e.g. plr_ock 1.30 28):
+// such a character takes NO stage override (obj+996 = -1 = unknown character), and its light = the stage's set with the three
+// lights a fighter uses (0, 2, 3) x gain and ambient x gain + add. Applied between the blend (sub_000255E0) and the hand-over
+// (sub_000231C0(set in ecx; obj)), on the working set, every frame. Lines "char light:" in the log.
+X86_EXTERN_FUNC(__imp__sub_000231C0);
+struct ChLt { char nm[32]; float gain, add; };
+static ChLt g_cl[24]; static uint32_t g_cln = 0; static int g_cl_read = 0, g_cl_log = 0;
+static void cl_cfg() {
+    if (g_cl_read) return; g_cl_read = 1;
+    char p[700]; path(p, "mods\\turlin_char_light.txt");
+    static uint8_t b[2048]; uint32_t n = read_file(p, b, sizeof(b) - 1); if (n == ~0u) return; b[n] = 0;
+    for (uint32_t i = 0; i < n && g_cln < 24u; ) {
+        uint32_t e = i; while (e < n && b[e] != '\n') e++;
+        uint32_t q = i; while (q < e && (b[q] == ' ' || b[q] == '\t')) q++;
+        if (q < e && b[q] != '#' && b[q] != '\r') {
+            ChLt& c = g_cl[g_cln]; uint32_t k = 0; for (; q < e && b[q] > ' ' && k < 31u; q++) { uint8_t ch = b[q]; if (ch >= 'A' && ch <= 'Z') ch += 32; c.nm[k++] = (char)ch; } c.nm[k] = 0;
+            float v[2] = { 1.f, 0.f };
+            for (int f = 0; f < 2; f++) {
+                while (q < e && (b[q] == ' ' || b[q] == '\t')) q++;
+                float x = 0.f, d = 0.f; int any = 0, neg = 0; if (q < e && b[q] == '-') { neg = 1; q++; }
+                for (; q < e; q++) { if (b[q] >= '0' && b[q] <= '9') { any = 1; if (d > 0.f) { x += (float)(b[q] - '0') * d; d *= 0.1f; } else x = x * 10.f + (float)(b[q] - '0'); } else if (b[q] == '.' && d == 0.f) d = 0.1f; else break; }
+                if (any) v[f] = neg ? -x : x;
+            }
+            if (k && v[0] >= 0.1f && v[0] <= 4.f && v[1] >= -128.f && v[1] <= 128.f) { c.gain = v[0]; c.add = v[1]; g_cln++; logs("char light: "); logs(c.nm); logs(" gain "); gl_logf(c.gain); logs(" ambient + "); gl_logf(c.add); logs("\r\n"); }
+        }
+        i = e + 1;
+    }
+    flush_log();
+}
+static int cl_find(uint8_t* base, uint32_t obj) {
+    if (!g_cln || !gptr(obj)) return -1;
+    uint8_t kind = X86_MEM8(obj + 16u); if (kind != 0 && kind != 7) return -1;
+    for (uint32_t i = 0; i < g_cln; i++) {
+        const char* w = g_cl[i].nm; uint32_t k = 0;
+        for (; k < 31u; k++) { uint8_t ch = X86_MEM8(obj + 212u + k); if (ch >= 'A' && ch <= 'Z') ch += 32; if (ch != (uint8_t)w[k]) break; if (!ch) return (int)i; }
+    }
+    return -1;
+}
+// ---- v184: CANDLELIGHT ON FIGHTERS AND OBJECTS (Alex: the flames should cast a flickering light on the characters) ----
+// The game's 'light' effects only light the level's surfaces, and steadily. Fighters take their light from the light-map set handed
+// over in sub_000231C0 (ambient bytes b,g,r at +4, four lights' colours as floats at +32 + 32 i), every other object from the level
+// lights (sub_00028590 -> its model's list: count +400, 32-byte entries at +272, colour at +16). Near a candle marker
+// (turlight_candle_, the Church's candelabras) both get a warm glow that flickers like fire: each candle has its own rhythm, the
+// glow falls off over 8 m.
+static float cdl_sin(float x) {
+    const float PI = 3.14159265f, TP = 6.28318531f; float q = x / TP; int k = (int)q; if (q < 0.f) k--; x -= (float)k * TP; if (x > PI) x -= TP;
+    float y = 1.27323954f * x - 0.40528473f * x * (x < 0.f ? -x : x); return 0.225f * (y * (y < 0.f ? -y : y) - y) + y;
+}
+static int g_cdl_log = 0; static float g_cdl_max = 0.f;
+static float candle_glow(uint8_t* base, uint32_t obj) {      // 0 = none .. about 1.3 = right beside burning candles (already flickering)
+    if (!g_tln || !gptr(obj)) return 0.f;
+    float x = X86_MEMF32(obj + 192u), y = X86_MEMF32(obj + 196u), z = X86_MEMF32(obj + 200u);
+    if (!(x == x && y == y && z == z)) return 0.f;
+    float t = (float)X86_MEM32(0x49E924u) * 0.001f, sum = 0.f, sk = 0.f; (void)t;
+    for (uint32_t i = 0; i < g_tln && i < 96u; i++) {
+        uint32_t c = g_tl[i]; if (!c || !gptr(c)) continue;
+        const char* w = g_tlw[i]; if (!(w[9] == 'c' && w[10] == 'a' && w[11] == 'n' && w[12] == 'd')) continue;      // turLight_candle
+        uint32_t fl = X86_MEM32(c + 0x3Cu); if (fl == 0xDDDDDDDDu || (fl & 0x1000000u)) continue;                     // freed / going
+        float dx = X86_MEMF32(c + 192u) - x, dy = X86_MEMF32(c + 196u) - y, dz = X86_MEMF32(c + 200u) - (z + 1.f);
+        float d2 = dx * dx + dy * dy + dz * dz; if (!(d2 < 64.f)) continue;
+        float k = 1.f - d2 / 64.f; k *= k;
+        // v188: the candle's rhythm = the fire light style of its floor pool (groups 10-15, see sub_00209750 below): candles NN 1-7 style 10,
+        // 8-14 style 11, 15-21 style 12 ... (turlight_candle_NN), so floor, wall and fighter flicker together
+        uint32_t nn = 0; for (uint32_t q = 0; q < 31u; q++) { uint8_t ch = X86_MEM8(c + 212u + q); if (!ch) break; if (ch >= '0' && ch <= '9') nn = nn * 10u + (uint32_t)(ch - '0'); else nn = 0; }
+        uint32_t st = nn ? (nn - 1u) / 7u : 0u; if (st > 5u) st = 5u;
+        float f = X86_MEMF32(0x528758u + 20u * (10u + st) + 8u); if (!(f >= 0.f && f <= 1.f)) f = 0.6f;
+        sum += k * f; sk += k;
+    }
+    if (!(sk > 0.f)) return 0.f;
+    return (sk > 1.3f ? 1.3f : sk) * (sum / sk);
+}
+X86_FUNC(sub_000231C0) {
+    g_gb = base; uint32_t set = ctx.ecx, obj = X86_MEM32(ctx.esp + 4u);
+    cl_cfg(); int k = cl_find(base, obj);
+    if (k >= 0 && gptr(set)) {
+        float g = g_cl[k].gain, ad = g_cl[k].add;
+        for (uint32_t j = 0; j < 3u; j++) { float v = (float)X86_MEM8(set + 4u + j) * g + ad; X86_MEM8(set + 4u + j) = (uint8_t)(v < 0.f ? 0.f : v > 255.f ? 255.f : v); }
+        static const uint32_t LI[3] = { 0u, 2u, 3u };
+        for (uint32_t i = 0; i < 3u; i++) for (uint32_t j = 0; j < 3u; j++) { uint32_t a = set + 32u + 32u * LI[i] + 4u * j; float v = X86_MEMF32(a); if (v == v && v >= 0.f && v < 2000.f) { v *= g; X86_MEMF32(a) = v > 255.f ? 255.f : v; } }
+        if (g_cl_log < 6) { g_cl_log++; logs("char light: applied to "); logs(g_cl[k].nm); logs("\r\n"); flush_log(); }
+    }
+    if (gptr(set)) {      // v184: candlelight on a fighter: warm ambient + his main light warmer and brighter, flickering
+        float g = candle_glow(base, obj);
+        if (g > 0.01f) {
+            static const float AMB[3] = { 10.f, 34.f, 66.f };      // v188: stronger (was 6, 20, 38)
+            static const float AMB_OLD[3] = { 6.f, 20.f, 38.f }; (void)AMB_OLD;      // b, g, r added at full glow
+            for (uint32_t j = 0; j < 3u; j++) { float v = (float)X86_MEM8(set + 4u + j) + AMB[j] * g; X86_MEM8(set + 4u + j) = (uint8_t)(v > 255.f ? 255.f : v); }
+            static const float KEY[3] = { 84.f, 52.f, 16.f };      // v188: stronger (was 44, 27, 9)      // r, g, b added to light 0
+            for (uint32_t j = 0; j < 3u; j++) { uint32_t a = set + 32u + 4u * j; float v = X86_MEMF32(a); if (v == v && v >= 0.f && v < 2000.f) { v += KEY[j] * g; X86_MEMF32(a) = v > 255.f ? 255.f : v; } }
+            if (g_cdl_log < 4 || (g > g_cdl_max + 0.25f && g_cdl_log < 16)) { g_cdl_log++; if (g > g_cdl_max) g_cdl_max = g; logs("candlelight: on a fighter, glow "); gl_logf(g); logs(" ambient now "); logn(X86_MEM8(set + 6u)); logs(","); logn(X86_MEM8(set + 5u)); logs(","); logn(X86_MEM8(set + 4u)); logs(" light 0 "); gl_logf(X86_MEMF32(set + 32u)); logs("\r\n"); flush_log(); }
+        }
+    }
+    __imp__sub_000231C0(ctx, base);
+}
+X86_FUNC(sub_00027CD0) { g_gb = base; uint32_t obj = X86_MEM32(ctx.esp + 4u);
+    cl_cfg(); if (cl_find(base, obj) >= 0) X86_MEM32(obj + 996u) = 0xFFFFFFFFu;      // v121: no stage override for a character with its own light
+    __imp__sub_00027CD0(ctx, base); light_probe(ctx, base, obj, 1); }
+struct CdlObj { uint32_t obj; float base0[3], wrote[3]; };
+static CdlObj g_cdo[128];
+static int g_cdl_olog = 0;
+X86_FUNC(sub_00028590) { g_gb = base; uint32_t obj = X86_MEM32(ctx.esp + 4u); __imp__sub_00028590(ctx, base); light_probe(ctx, base, obj, 0);
+    if (g_tln && gptr(obj)) {      // v184: candlelight on an object near the candles: its lights warmer and brighter, flickering
+        float g = candle_glow(base, obj); uint32_t model = X86_MEM32(obj + 460u);
+        if (g > 0.01f && gptr(model)) {
+            uint32_t n = X86_MEM32(model + 400u); static const float ADD[3] = { 60.f, 38.f, 12.f };
+            // the game may keep an object's list from frame to frame: remember what was written, so the glow is always put on
+            // the game's own values (never on top of last frame's glow)
+            uint32_t h = (obj >> 4) & 127u; CdlObj& M = g_cdo[h];
+            if (n >= 1u && n <= 4u) {
+                uint32_t e0 = model + 272u + 16u; float cur[3] = { X86_MEMF32(e0), X86_MEMF32(e0 + 4u), X86_MEMF32(e0 + 8u) };
+                bool same = M.obj == obj && cur[0] == M.wrote[0] && cur[1] == M.wrote[1] && cur[2] == M.wrote[2];
+                if (!same) { M.obj = obj; for (int j = 0; j < 3; j++) M.base0[j] = cur[j]; }
+                for (uint32_t j = 0; j < 3u; j++) { float v = M.base0[j]; if (v == v && v >= 0.f && v < 2000.f) { v = v * (1.f + 0.35f * g) + ADD[j] * g; if (v > 255.f) v = 255.f; X86_MEMF32(e0 + 4u * j) = v; M.wrote[j] = v; } else M.wrote[j] = cur[j]; }
+            }
+            if (g_cdl_olog < 3) { g_cdl_olog++; logs("candlelight: on an object, glow "); gl_logf(g); logs(" lights "); logn(n); logs("\r\n"); flush_log(); }
+        }
+    } }
+// ---- v122: THE CAGE COLLAPSES (Alex, Wrestling Arena: "If the cage takes 10 hits, I want it to collapse. You can make it 5
+// pieces, 1 for each wall. Shatter the roof on impact with the ground, and it should damage the players") ----
+// The stage's cage is five objects (xarena/sm1cage.py): models turcage_s / _n / _e / _w (a wall each, origin = the middle of its
+// bottom outer edge) and turcage_roof (origin = the ring's middle at the roof's underside), parent brk_gcrailing, health 1,000,000
+// so the game itself never breaks them. A breakable's health = float obj+680 (max +684; sub_000A6B40 acts on it).
+//  - every drop of a wall's health = one HIT (at most one per 150 ms);
+//  - at CG_HITS hits all five are held (keyframed, off the fighters' collision layer, as the steel-fists gloves) and placed every
+//    frame: each wall turns outward about its bottom edge (0.12 s apart, 98 degrees = its top on the arena floor), the roof waits
+//    0.45 s and falls straight down;
+//  - when the roof reaches the mat it is broken the game's way (sub_000A65E0: its 16 cells become pieces), the pieces are thrown
+//    outward and up, effect cageBoom, and every fighter inside the cage's footprint loses CG_DMG of its full health (not below 1).
+// Log lines "cage:". A rematch loads the stage again = a fresh cage.
+#define CG_HITS 10u
+#define CG_DMG 0.15f
+static uint32_t g_cgo[5], g_cgreg = 0, g_cghits = 0, g_cgphase = 0, g_cgt0 = 0, g_cgclock = 0, g_cghitT = 0, g_cgA[4], g_cgmem = 0, g_cgland = 0;
+static float g_cghp[4], g_cgM[5][16]; static uint8_t g_cghave[4]; static int g_cglog = 0;
+static float g_cgC[3], g_cgH[4]; static uint8_t g_cgChave = 0;      // v129: the ring's middle + mat height; the fighters' health last frame
+// ---- v124: THE RING ROPES HOLD AND GIVE (Alex: "Can we give the ropes collision? Can they be a little stretchy like a wrestling
+// ring?") ----
+// Once the cage is down the ring's ropes are a SOFT wall, made here (a static collision wall cannot give): the rope line is a
+// square RP_R from the ring's middle. A fighter whose feet are at mat height (RP_Z0..RP_Z1 over the mat: he can still jump over,
+// or be thrown over) and who is d past the line gets, on the Havok step (sub_002CEC40, where Bullet Time already rewrites
+// fighters' velocities: body [actor+0x198], motion [body+0x50], velocity +0xD0), his speed into the ropes cut by d / RP_D and a
+// push back of RP_B x d m/s: walking into them he sinks ~0.4 m and stops, let go and they return him; thrown in, he is slowed,
+// then flung back. It works from outside too (a fighter standing on the apron). Which side a fighter is on is remembered.
+// The ropes of each side are an object (turrope_s/n/e/w): it is held and shifted with the deepest fighter (0.6 x d, eased).
+#define RP_R 6.75f
+#define RP_D 1.30f      // v126 (Alex: "Can they stretch a little more? It looks good, but the effect is barely there"): was 0.70
+#define RP_B 4.0f       // v126: was 6.0 (softer: a walker sinks ~0.65 m, a thrown fighter ~1 m)
+#define RP_Z0 -1.0f      // v127: was -0.25. The ring platform ends 0.45 m past the rope line: a fighter 1 m into the ropes has stepped off it (0.83 m down) and was let go
+#define RP_Z1 1.0f
+// v125 (Alex: "Can we just make it bend and stretch like a rope?"): each side's ropes are RP_N lengths, objects turrope_<side><n>
+// (n = 0.. along +x for s / n, +y for e / w; origin = the middle of the length on the rope line). The side is a line of RP_N + 1
+// points: the two at the posts never move, the others are pulled towards a TENT - straight from each post to the fighter's place
+// along the rope, as deep as he is in it - by a spring (so the rope swings back and settles when he lets go). Each length is put
+// between its two points: turned, shifted, and stretched along itself (the stretch only in the drawn matrix; its body gets the
+// plain turn).
+#define RP_N 8
+#define RP_L 7.0f
+static uint32_t g_rpo[4][RP_N]; static float g_rpM[4][RP_N][16], g_rpd[4], g_rpa[4], g_rpw[4][RP_N + 1], g_rpu[4][RP_N + 1], g_rpc[3]; static uint8_t g_rpheld[4][RP_N], g_rpmov[4], g_rpin[4], g_rpon = 0; static int g_rplog = 0;
+static void rp_reset() {
+    for (int i = 0; i < 4; i++) { g_rpin[i] = 1; g_rpd[i] = 0.f; g_rpa[i] = 0.f; g_rpmov[i] = 0;
+        for (int j = 0; j < RP_N; j++) { g_rpo[i][j] = 0; g_rpheld[i][j] = 0; }
+        for (int j = 0; j <= RP_N; j++) { g_rpw[i][j] = 0.f; g_rpu[i][j] = 0.f; } }
+    g_rpon = 0; g_rplog = 0;
+}
+static void rp_register(uint8_t* base, uint32_t obj, const char* nm) {
+    for (uint32_t i = 0; nm[i]; i++) {
+        const char* w = "turrope_"; uint32_t j = 0; while (w[j] && nm[i + j] == w[j]) j++;
+        if (w[j]) continue;
+        char c = nm[i + j], n = nm[i + j + 1]; int k = c == 's' ? 0 : c == 'n' ? 1 : c == 'e' ? 2 : c == 'w' ? 3 : -1;
+        if (k < 0 || n < '0' || n >= '0' + RP_N) return;
+        g_rpo[k][n - '0'] = obj; return;
+    }
+}
+static void rp_step(uint8_t* base) {      // before each Havok step
+    if (!g_rpon) return;
+    for (int i = 0; i < 4; i++) {
+        uint32_t a = g_cgA[i]; if (!gptr(a) || !(X86_MEMF32(a + 0x330u) > 1.f)) continue;
+        uint32_t rb = X86_MEM32(a + 0x198u), m = gptr(rb) ? X86_MEM32(rb + 0x50u) : 0; if (!gptr(m)) continue;
+        float p[2] = { X86_MEMF32(a + 192u) - g_rpc[0], X86_MEMF32(a + 196u) - g_rpc[1] }, z = X86_MEMF32(a + 200u) - g_rpc[2];
+        if (!(sh_ok(p[0]) && sh_ok(p[1]) && sh_ok(z))) continue;
+        float ax = p[0] < 0.f ? -p[0] : p[0], ay = p[1] < 0.f ? -p[1] : p[1], mx = ax > ay ? ax : ay;
+        bool feet = z > RP_Z0 && z < RP_Z1;
+        // v128 (Alex: "You can walk through the ropes from the outside"): a fighter 5 cm inside the line counted as inside at once,
+        // so the ropes never met one coming in. The side now changes only CLEAR of the ropes' reach, or over the top.
+        bool over = z >= RP_Z1;
+        if (mx < RP_R - RP_D - 0.15f || (over && mx < RP_R - 0.05f)) g_rpin[i] = 1;                 // clearly inside, or came in over the top
+        else if (mx > RP_R + RP_D + 0.15f || (over && mx > RP_R + 0.05f)) g_rpin[i] = 0;            // clearly outside, or went out over the top
+        else if (g_rpin[i] && z < -0.5f && mx > 7.25f) g_rpin[i] = 0;                               // down on the arena floor beside the ring
+        if (!feet) continue;
+        int e = ax > ay ? 0 : 1; float s = p[e] < 0.f ? -1.f : 1.f, d, dir;      // dir: +1 = the push is towards the ring's middle
+        if (g_rpin[i]) { d = mx - RP_R; dir = 1.f; } else { d = RP_R - mx; dir = -1.f; if ((e == 0 ? ay : ax) > RP_R + 0.3f) continue; }
+        if (d <= 0.f) continue; if (d > RP_D) d = RP_D;
+        float v = X86_MEMF32(m + 0xD0u + 4u * (uint32_t)e); if (!sh_ok(v)) continue;
+        float into = v * s * dir;      // > 0 = moving into the ropes
+        float out = into > 0.f ? into * (1.f - d / RP_D) - RP_B * d : into - 0.5f * RP_B * d;
+        X86_MEMF32(m + 0xD0u + 4u * (uint32_t)e) = out * s * dir;
+        int side = e == 0 ? (s > 0.f ? 2 : 3) : (s > 0.f ? 1 : 0); float sd = d * dir;
+        if ((sd < 0.f ? -sd : sd) > (g_rpd[side] < 0.f ? -g_rpd[side] : g_rpd[side])) { g_rpd[side] = sd; g_rpa[side] = p[1 - e]; }
+        if (g_rplog < 12 && d > 0.2f) { g_rplog++; logs("ropes: fighter "); logn((uint32_t)i); logs(dir > 0.f ? " in the ropes from inside, " : " in the ropes from outside, "); gl_logf(d); logs(" m deep, speed "); gl_logf(into); logs(" -> "); gl_logf(out); logs("\r\n"); flush_log(); }
+    }
+}
+static void rp_show(X86Context& ctx, uint8_t* base) {      // once a frame: the rope lengths follow
+    static const float D[4][2] = { { 0.f, -1.f }, { 0.f, 1.f }, { 1.f, 0.f }, { -1.f, 0.f } };      // outward
+    static const float A[4][2] = { { 1.f, 0.f }, { 1.f, 0.f }, { 0.f, 1.f }, { 0.f, 1.f } };        // along (the way n counts)
+    if (!g_rpon || !g_cgmem) return;
+    const float h = 2.f * RP_L / (float)RP_N;
+    for (int k = 0; k < 4; k++) {
+        float d = g_rpd[k] * 1.2f, a = g_rpa[k]; g_rpd[k] = 0.f;      // v126: drawn 1.2 x as deep
+        if (a > RP_L - 0.9f) a = RP_L - 0.9f; if (a < -RP_L + 0.9f) a = -RP_L + 0.9f;
+        bool mov = false;
+        for (int j = 1; j < RP_N; j++) {
+            float t = -RP_L + h * (float)j, tg = d == 0.f ? 0.f : (t < a ? d * (t + RP_L) / (a + RP_L) : d * (RP_L - t) / (RP_L - a));
+            g_rpu[k][j] = g_rpu[k][j] * 0.80f + (tg - g_rpw[k][j]) * 0.22f; g_rpw[k][j] += g_rpu[k][j];      // v126: looser = it swings longer (was 0.70 / 0.30). v127: v126's comment had cut the second statement off = the ropes never moved
+            float w = g_rpw[k][j] < 0.f ? -g_rpw[k][j] : g_rpw[k][j], u = g_rpu[k][j] < 0.f ? -g_rpu[k][j] : g_rpu[k][j];
+            if (w > 0.003f || u > 0.003f) mov = true; else { g_rpw[k][j] = 0.f; g_rpu[k][j] = 0.f; }
+        }
+        if (!mov && !g_rpmov[k]) continue;      // at rest and already put straight
+        static int rsl = 0; bool lg = mov && !g_rpmov[k] && rsl < 10; uint32_t placed = 0, okn = 0; if (lg) rsl++;      // v127: what the drawing does (Alex on v126: "the ropes don't appear to move anymore")
+        g_rpmov[k] = mov ? 1 : 0;
+        for (int j = 0; j < RP_N; j++) {
+            uint32_t o = g_rpo[k][j]; if (!gptr(o) || !gptr(X86_MEM32(o + 408u))) continue;
+            char nm[48]; sh_name(base, sh_model(base, o), nm); if (!sh_has(nm, "turrope_")) { g_rpo[k][j] = 0; continue; }
+            if (!g_rpheld[k][j]) { for (uint32_t q = 0; q < 16u; q++) g_rpM[k][j][q] = X86_MEMF32(o + 144u + 4u * q); sf_hold(ctx, base, o); g_rpheld[k][j] = 1; }
+            const float* M0 = g_rpM[k][j];
+            float dw = g_rpw[k][j + 1] - g_rpw[k][j], mid = 0.5f * (g_rpw[k][j + 1] + g_rpw[k][j]), len = __builtin_sqrtf(h * h + dw * dw);
+            float ux = (A[k][0] * h + D[k][0] * dw) / len, uy = (A[k][1] * h + D[k][1] * dw) / len;      // the length's new direction
+            float nx = (D[k][0] * h - A[k][0] * dw) / len, ny = (D[k][1] * h - A[k][1] * dw) / len;      // and its outward side
+            uint32_t M = g_cgmem + 0x40u; float st = len / h, rows[2][2];
+            for (int r = 0; r < 2; r++) {      // rows 0, 1 = where the object's x and y axes go
+                float ca = M0[4 * r] * A[k][0] + M0[4 * r + 1] * A[k][1], cd = M0[4 * r] * D[k][0] + M0[4 * r + 1] * D[k][1];
+                X86_MEMF32(M + 16u * r) = ca * ux + cd * nx; X86_MEMF32(M + 16u * r + 4u) = ca * uy + cd * ny; X86_MEMF32(M + 16u * r + 8u) = M0[4 * r + 2]; X86_MEMF32(M + 16u * r + 12u) = M0[4 * r + 3];
+                rows[r][0] = ca * ux * st + cd * nx; rows[r][1] = ca * uy * st + cd * ny;
+            }
+            for (uint32_t q = 8u; q < 16u; q++) X86_MEMF32(M + 4u * q) = M0[q];
+            X86_MEMF32(M + 48u) = M0[12] + D[k][0] * mid; X86_MEMF32(M + 52u) = M0[13] + D[k][1] * mid;
+            sf_place(ctx, base, o, M); placed++; if (g_rpheld[k][j]) okn++;
+            if (lg && j == 3) { logs("ropes: side "); logn((uint32_t)k); logs(" starts to move: depth "); gl_logf(d); logs(" at "); gl_logf(a); logs(", length 3 drawn at "); gl_logf(X86_MEMF32(o + 192u)); logs(","); gl_logf(X86_MEMF32(o + 196u)); logs(" (rest "); gl_logf(M0[12]); logs(","); gl_logf(M0[13]); logs("), flags "); logx(X86_MEM32(o + 60u)); logs("\r\n"); flush_log(); }
+            for (int r = 0; r < 2; r++) { X86_MEMF32(o + 144u + 16u * r) = rows[r][0]; X86_MEMF32(o + 144u + 16u * r + 4u) = rows[r][1]; }      // the stretch, drawn only
+        }
+    }
+}
+static void cg_register(uint8_t* base, uint32_t obj, const char* nm) {
+    uint32_t nowc = X86_MEM32(0x49E924u);
+    if (!g_cgreg || nowc < g_cgreg || nowc - g_cgreg > 3000u) {      // a new stage load: a fresh cage
+        for (int i = 0; i < 5; i++) g_cgo[i] = 0;
+        for (int i = 0; i < 4; i++) { g_cghave[i] = 0; g_cgA[i] = 0; }
+        g_cghits = 0; g_cgphase = 0; g_cgland = 0; g_cglog = 0; g_cgChave = 0; for (int i = 0; i < 4; i++) g_cgH[i] = 0.f; rp_reset();
+    }
+    g_cgreg = nowc ? nowc : 1u;
+    if (sh_has(nm, "turrope_")) { rp_register(base, obj, nm); static int rl = 0; if (rl++ < 2) { logs("ropes: rope lengths listed ("); logs(nm); logs(" ...)\r\n"); flush_log(); } return; }
+    for (uint32_t i = 0; nm[i]; i++) {
+        const char* w = "turcage_"; uint32_t j = 0; while (w[j] && nm[i + j] == w[j]) j++;
+        if (w[j]) continue;
+        char c = nm[i + j]; int k = c == 's' ? 0 : c == 'n' ? 1 : c == 'e' ? 2 : c == 'w' ? 3 : c == 'r' ? 4 : -1;
+        if (k < 0 || g_cgo[k] == obj) return;
+        g_cgo[k] = obj; logs("cage: object "); logs(nm); logs(" = "); logx(obj); logs("\r\n"); flush_log(); return;
+    }
+}
+static uint32_t cg_obj(uint8_t* base, int k) {
+    uint32_t o = g_cgo[k]; if (!gptr(o) || !gptr(X86_MEM32(o + 408u))) return 0;
+    char nm[48]; sh_name(base, sh_model(base, o), nm); if (!sh_has(nm, "turcage_")) { g_cgo[k] = 0; return 0; }
+    return o;
+}
+// no C maths library is linked into the engine: sine / cosine by series (phi is 0..1.71 here; good to 1e-5 up to 2)
+static float cg_sin(float x) { float x2 = x * x; return x * (1.f - x2 / 6.f * (1.f - x2 / 20.f * (1.f - x2 / 42.f * (1.f - x2 / 72.f * (1.f - x2 / 110.f))))); }
+static float cg_cos(float x) { float x2 = x * x; return 1.f - x2 / 2.f * (1.f - x2 / 12.f * (1.f - x2 / 30.f * (1.f - x2 / 56.f * (1.f - x2 / 90.f * (1.f - x2 / 132.f))))); }
+static void cg_wall(X86Context& ctx, uint8_t* base, int k, float phi) {      // wall k turned phi outward about its bottom edge
+    static const float D[4][2] = { { 0.f, -1.f }, { 0.f, 1.f }, { 1.f, 0.f }, { -1.f, 0.f } };
+    uint32_t o = cg_obj(base, k); if (!o) return;
+    float u[3] = { -D[k][1], D[k][0], 0.f }, c = cg_cos(phi), s = cg_sin(phi); uint32_t M = g_cgmem;
+    for (int r = 0; r < 3; r++) {
+        const float* v = &g_cgM[k][4 * r]; float d = u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+        float cr[3] = { u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0] };
+        for (int j = 0; j < 3; j++) X86_MEMF32(M + 16u * r + 4u * j) = v[j] * c + cr[j] * s + u[j] * d * (1.f - c);
+        X86_MEMF32(M + 16u * r + 12u) = g_cgM[k][4 * r + 3];
+    }
+    for (int j = 0; j < 4; j++) X86_MEMF32(M + 48u + 4u * j) = g_cgM[k][12 + j];
+    sf_place(ctx, base, o, M);
+}
+static void cg_landed(X86Context& ctx, uint8_t* base, uint32_t roof, float cx, float cy, float matz) {
+    sf_fx_start(ctx, base, roof, "cageBoom");
+    uint32_t n = 0;
+    if (X86_MEM32(roof + 672u) & 64u) {
+        g_shOn = 1; g_shN = 0;
+        for (int q = 0; q < 2 && g_shN == 0; q++) { uint32_t b5[5] = { 12u, 0, 0, 0, 0 }; gcall(ctx, base, sub_000A65E0, 0, roof, b5, 5); }
+        g_shOn = 0; n = g_shN;
+        for (uint32_t i = 0; i < n; i++) {
+            uint32_t pc = g_shP[i]; if (!gptr(pc) || !X86_MEM8(pc + 17u)) continue;
+            uint32_t b = X86_MEM32(pc + 408u), m = gptr(b) ? X86_MEM32(b + 80u) : 0; if (!gptr(m)) continue;
+            float r[2] = { X86_MEMF32(m + 128u) - cx, X86_MEMF32(m + 132u) - cy };
+            if (!(sh_ok(r[0]) && sh_ok(r[1]))) r[0] = r[1] = 0.f;
+            float rl = __builtin_sqrtf(r[0] * r[0] + r[1] * r[1]); if (rl < 0.3f) { r[0] = sh_rnd(); r[1] = sh_rnd(); rl = 1.f; }
+            float sp = 3.f + 2.f * (sh_rnd() + 1.f);
+            X86_MEMF32(m + 208u) = r[0] / rl * sp + sh_rnd(); X86_MEMF32(m + 212u) = r[1] / rl * sp + sh_rnd(); X86_MEMF32(m + 216u) = 3.f + 2.f * (sh_rnd() + 1.f);
+            for (int k = 0; k < 3; k++) X86_MEMF32(m + 224u + 4u * k) = 5.f * sh_rnd();
+        }
+        g_shN = 0;
+    }
+    uint32_t hurt = 0;
+    for (int i = 0; i < 4; i++) {
+        uint32_t a = g_cgA[i]; if (!gptr(a)) continue;
+        float mx = X86_MEMF32(a + 0x330u), hp = X86_MEMF32(a + 0x32Cu); if (!(mx > 1.f) || !(hp > 1.f)) continue;
+        float x = X86_MEMF32(a + 192u) - cx, y = X86_MEMF32(a + 196u) - cy, z = X86_MEMF32(a + 200u) - matz;
+        if (!(x > -7.4f && x < 7.4f && y > -7.4f && y < 7.4f && z > -1.5f && z < 5.f)) continue;
+        float nh = hp - CG_DMG * mx; X86_MEMF32(a + 0x32Cu) = nh < 1.f ? 1.f : nh; hurt++;
+    }
+    logs("cage: the roof LANDED and broke into "); logn(n); logs(" pieces; "); logn(hurt); logs(" fighter(s) hurt\r\n"); flush_log();
+}
+// ---- v129: CLIMBABLE CAGE WALLS (Alex: "Can we make the cage walls climbable by characters who can climb? I want to be able to
+// recreate the iconic Bonesaw scene"; a climber got nothing from the wall objects' collision boxes) ----
+// The stage (mksm1ring.py cagecoll) now has four LEVEL collision slabs where the walls stand (level collision is what the game's
+// wall climbing uses), their inner face 3 cm in front of the objects' boxes. Level collision cannot be switched off, so at the
+// COLLAPSE all committed guest memory is searched once for the slabs' 32 corners - their coordinates are a signature (CG_SL_*, the
+// same odd numbers as in mksm1ring.py) - and every copy is sunk 1 km: the collision tree still points at the triangles, but they
+// are not there any more. A stage load reads them fresh.
+// The slab now takes the blows a thrown fighter gave the wall object, so a HIT is also: a fighter loses health within 0.9 m of a
+// standing wall (pinned / thrown against the cage). One hit per 150 ms as before.
+#define CG_SL_HALF 7.0613f
+#define CG_SL_IN 6.7007f
+#define CG_SL_OUT 7.1009f
+#define CG_SL_Z0 0.0117f
+#define CG_SL_Z1 6.6383f
+static bool cg_near(float v, float w) { float e = v - w; return e < 0.002f && e > -0.002f; }
+static uint32_t cg_sink_slabs(uint8_t* base) {
+    uint32_t n = 0; uint64_t a = 0x10000ull; const float cx = g_cgC[0], cy = g_cgC[1], z0 = g_cgC[2] + CG_SL_Z0, z1 = g_cgC[2] + CG_SL_Z1;
+    while (a < 0x04000000ull) {
+        MemInfo mi;
+        if (!VirtualQuery(g_gb + a, &mi, sizeof mi) || !mi.size) break;
+        uint64_t lo = (uint64_t)((uint8_t*)mi.base - g_gb), hi = lo + mi.size;
+        if (hi > 0x04000000ull) hi = 0x04000000ull;
+        if (mi.state == 0x1000u && !(mi.prot & 0x101u) && mi.prot && (mi.prot & 0x44u)) {      // committed, readable + writable
+            for (uint32_t p = (uint32_t)((a + 3ull) & ~3ull), e = (uint32_t)hi; p + 12u <= e; p += 4u) {
+                float z = X86_MEMF32(p + 8u); if (!(cg_near(z, z0) || cg_near(z, z1))) continue;
+                float x = X86_MEMF32(p) - cx, y = X86_MEMF32(p + 4u) - cy; if (x < 0.f) x = -x; if (y < 0.f) y = -y;
+                bool hit = (cg_near(x, CG_SL_HALF) && (cg_near(y, CG_SL_IN) || cg_near(y, CG_SL_OUT))) || (cg_near(y, CG_SL_HALF) && (cg_near(x, CG_SL_IN) || cg_near(x, CG_SL_OUT)));
+                if (!hit) continue;
+                X86_MEMF32(p + 8u) = z - 1000.f; n++; p += 8u;
+                if (n >= 512u) return n;
+            }
+        }
+        a = hi > a ? hi : a + 0x1000ull;
+    }
+    return n;
+}
+static void cg_tick(X86Context& ctx, uint8_t* base, uint32_t actor) {
+    if (!g_cgreg) return;
+    if (gptr(actor) && X86_MEMF32(actor + 0x330u) > 1.f) {      // the fighters (max health)
+        int have = 0, fr = -1; for (int i = 0; i < 4; i++) { if (g_cgA[i] == actor) have = 1; else if (!g_cgA[i] && fr < 0) fr = i; }
+        if (!have && fr >= 0) g_cgA[fr] = actor;
+        for (int i = 0; i < 4; i++) if (g_cgA[i] == actor) {      // v129: hurt while pinned against a standing wall = a hit on the cage
+            float hp = X86_MEMF32(actor + 0x32Cu), was = g_cgH[i]; g_cgH[i] = hp;
+            if (g_cgphase == 0u && g_cgChave && was > 0.f && hp < was - 0.5f) {
+                float x = X86_MEMF32(actor + 192u) - g_cgC[0], y = X86_MEMF32(actor + 196u) - g_cgC[1], z = X86_MEMF32(actor + 200u) - g_cgC[2];
+                if (x < 0.f) x = -x; if (y < 0.f) y = -y; float mx = x > y ? x : y; uint32_t nw = X86_MEM32(CLOCK);
+                if (mx > CG_SL_IN - 0.9f && mx < CG_SL_IN + 0.3f && z > -0.3f && z < 6.6f && (nw < g_cghitT || nw - g_cghitT > 150u)) {
+                    g_cghits++; g_cghitT = nw;
+                    if (g_cglog < 40) { g_cglog++; logs("cage: hit "); logn(g_cghits); logs(" (a fighter hurt against the cage, -"); gl_logf(was - hp); logs(")\r\n"); flush_log(); }
+                }
+            }
+        }
+    }
+    uint32_t now = X86_MEM32(CLOCK); if (now == g_cgclock) return; g_cgclock = now;
+    rp_show(ctx, base);
+    if (g_cgphase >= 3u) return;
+    uint32_t o[5]; for (int k = 0; k < 5; k++) { o[k] = cg_obj(base, k); if (!o[k] && (g_cgphase == 0u || k == 4)) return; }
+    if (!g_cgmem) { g_cgmem = guest_malloc(ctx, base, 0x80u); if (!g_cgmem) return; }
+    if (g_cgphase == 0u) {
+        if (!g_cgChave) { g_cgC[0] = X86_MEMF32(o[4] + 192u); g_cgC[1] = X86_MEMF32(o[4] + 196u); g_cgC[2] = X86_MEMF32(o[0] + 200u); g_cgChave = 1; }
+        for (int k = 0; k < 4; k++) {
+            float h = X86_MEMF32(o[k] + 680u); if (!(h == h)) continue;
+            if (!g_cghave[k]) { g_cghave[k] = 1; g_cghp[k] = h; if (k == 0) { logs("cage: ready, wall health "); gl_logf(h); logs(", "); logn(CG_HITS); logs(" hits bring it down\r\n"); flush_log(); } continue; }
+            if (h < g_cghp[k] - 0.5f && (now < g_cghitT || now - g_cghitT > 150u)) {
+                g_cghits++; g_cghitT = now;
+                if (g_cglog < 40) { g_cglog++; logs("cage: hit "); logn(g_cghits); logs(" (wall "); logn((uint32_t)k); logs(", -"); gl_logf(g_cghp[k] - h); logs(")\r\n"); flush_log(); }
+            }
+            g_cghp[k] = h;
+        }
+        if (g_cghits < CG_HITS) return;
+        for (int k = 0; k < 5; k++) for (uint32_t j = 0; j < 16u; j++) g_cgM[k][j] = X86_MEMF32(o[k] + 144u + 4u * j);
+        // v123 (Alex on v122: "there's still a cage there after the collapse ... we should be able to fight throughout the arena"):
+        // a held wall kept its collision box where it stood. Each wall is now BROKEN the game's way first: its body becomes the
+        // broken state's (a 0.1 m box by the hinge), the same model is drawn, and that is what falls.
+        for (int k = 0; k < 4; k++) if (X86_MEM32(o[k] + 672u) & 64u) {
+            g_shOn = 1; g_shN = 0; uint32_t b5[5] = { 12u, 0, 0, 0, 0 }; gcall(ctx, base, sub_000A65E0, 0, o[k], b5, 5); g_shOn = 0; g_shN = 0;
+            for (uint32_t j = 0; j < 16u; j++) X86_MEMF32(o[k] + 144u + 4u * j) = g_cgM[k][j];
+        }
+        for (int k = 0; k < 5; k++) { uint32_t q = cg_obj(base, k); if (q) sf_hold(ctx, base, q); else { logs("cage: piece "); logn((uint32_t)k); logs(" has no body after the break\r\n"); } }
+        g_cgphase = 1u; g_cgt0 = now; g_cgland = 0;
+        g_rpc[0] = g_cgM[4][12]; g_rpc[1] = g_cgM[4][13]; g_rpc[2] = g_cgM[0][14]; g_rpon = 1;      // v124: the ropes are the ring's edge now
+        { uint32_t sk = cg_sink_slabs(base); logs("cage: COLLAPSE; "); logn(sk); logs(" corners of the walls' level collision sunk (32 a copy)\r\n"); flush_log(); }
+        return;
+    }
+    float t = (float)(now - g_cgt0) * 0.001f; if (now < g_cgt0) t = 0.f;
+    for (int k = 0; k < 4; k++) { float ti = t - 0.12f * (float)k; if (ti <= 0.f) continue; float phi = 0.5f * 2.8f * ti * ti; if (phi > 1.71f) phi = 1.71f; cg_wall(ctx, base, k, phi); }
+    if (!g_cgland) {
+        float tr = t - 0.45f, drop = tr > 0.f ? 0.5f * 14.f * tr * tr : 0.f, H = g_cgM[4][14] - g_cgM[0][14] - 0.03f; if (H < 0.5f) H = 0.5f;
+        bool land = drop >= H; if (land) drop = H;
+        uint32_t M = g_cgmem; for (uint32_t j = 0; j < 16u; j++) X86_MEMF32(M + 4u * j) = g_cgM[4][j];
+        X86_MEMF32(M + 56u) = g_cgM[4][14] - drop;
+        if (tr > 0.f) sf_place(ctx, base, o[4], M);
+        if (land) { g_cgland = 1; cg_landed(ctx, base, o[4], g_cgM[4][12], g_cgM[4][13], g_cgM[0][14]); }
+    }
+    if (g_cgland && t > 0.36f + 1.2f) { g_cgphase = 3u; logs("cage: down\r\n"); flush_log(); }
+}
+// ---- v117: CPU vs CPU (Alex: "Can we add a cpu vs cpu mode for testing?") ----
+// A fighter's brain makes its input in sub_000B9100 (thiscall brain): actor = [brain+244], player record p = [actor+780]; no record
+// or bit 4 of [p+52] = an AI input (1504 bytes, ctor 0xBFD80), else a human input (2304 bytes, ctor 0xBFCD0); kept at [brain+452].
+// The game's own switch is sub_000B93C0(brain; mode): 0 human, 1 AI (old input shut down and freed, new one made).
+// Clicking BOTH STICKS together (XInput 0x40 + 0x80) during a match flips every human fighter between the pad and the CPU, at once
+// and for the following matches, until clicked again. mods\turlin_cpu_vs_cpu.txt = start with it on.
+X86_EXTERN_FUNC(__imp__sub_000B9100);
+struct CpuB { uint32_t brain, actor, gen, old, saved; };
+static CpuB g_cpub[8]; static uint32_t g_cpun = 0, g_cpu_gen = 1, g_cpu_clock = 0; static int g_cpu_on = -1; static uint16_t g_cpu_prev = 0;
+static void cpu_init() { if (g_cpu_on >= 0) return; char p[700]; path(p, "mods\\turlin_cpu_vs_cpu.txt"); g_cpu_on = GetFileAttributesA(p) != 0xFFFFFFFFu; if (g_cpu_on) { logs("cpu vs cpu: ON from the start (mods\\turlin_cpu_vs_cpu.txt)\r\n"); flush_log(); } }
+X86_FUNC(sub_000B9100) { g_gb = base;
+    uint32_t brain = ctx.ecx, actor = gptr(brain) ? X86_MEM32(brain + 244u) : 0, had = gptr(brain) ? X86_MEM32(brain + 452u) : 1;
+    __imp__sub_000B9100(ctx, base);
+    cpu_init();
+    if (had || !gptr(actor)) return;
+    uint32_t p = X86_MEM32(actor + 780u); if (!gptr(p) || (X86_MEM8(p + 52u) & 4u)) return;      // the game's own CPU fighters stay as they are
+    int k = -1; for (int i = 0; i < 8; i++) if (g_cpub[i].brain == brain) k = i;
+    if (k < 0) k = (int)(g_cpun++ & 7u);
+    g_cpub[k].brain = brain; g_cpub[k].actor = actor; g_cpub[k].saved = 0; g_cpub[k].old = 0; g_cpub[k].gen = g_cpu_on ? 0u : g_cpu_gen;      // made human: switched at its first frame when the mode is on
+}
+static void cpu_tick(X86Context& ctx, uint8_t* base, uint32_t e) {
+    cpu_init();
+    if (X86_MEM32(CLOCK) != g_cpu_clock) {
+        g_cpu_clock = X86_MEM32(CLOCK);
+        uint16_t xb = gl_xpad(), both = (uint16_t)(xb & 0x00C0u), was = (uint16_t)(g_cpu_prev & 0x00C0u); g_cpu_prev = xb;
+        if (both == 0x00C0u && was != 0x00C0u) { g_cpu_on = !g_cpu_on; g_cpu_gen++; logs(g_cpu_on ? "cpu vs cpu: ON (both sticks clicked)\r\n" : "cpu vs cpu: OFF (both sticks clicked)\r\n"); flush_log(); }
+    }
+    for (int i = 0; i < 8; i++) {
+        CpuB& b = g_cpub[i]; if (b.actor != e || b.gen == g_cpu_gen) continue;
+        if (!gptr(b.brain) || X86_MEM32(b.brain + 244u) != e || !gptr(X86_MEM32(b.brain + 452u))) { b.brain = 0; b.actor = 0; continue; }
+        b.gen = g_cpu_gen;
+        // v118 (Alex: "When I switch to CPU mode, my character should be level Hard"): the match difficulty (options value
+        // [[0x5151D4]+48] -> global 0x515D20, getter sub_0010F170; 0 easy, 1 medium, 2 hard, clamped to 2) is copied at match
+        // start into each player slot at +60 (slots 0x4F3B68 and 0x4F3C18 = the fighter's player record [actor+780]: 0x9815E,
+        // 0xE376F). A fighter handed to the CPU gets 2 there before its AI is made; the old value comes back with the pad.
+        uint32_t p = X86_MEM32(e + 780u); bool slot = p == 0x4F3B68u || p == 0x4F3C18u;
+        if (slot) {
+            if (g_cpu_on) { if (!b.saved) { b.old = X86_MEM32(p + 60u); b.saved = 1; } X86_MEM32(p + 60u) = 2u; }
+            else if (b.saved) { X86_MEM32(p + 60u) = b.old; b.saved = 0; }
+        }
+        uint32_t a[1] = { g_cpu_on ? 1u : 0u }; gcall(ctx, base, 0, 0x000B93C0u, b.brain, a, 1);
+        logs("cpu vs cpu: "); logstr(base, e + 212u); logs(g_cpu_on ? " -> CPU" : " -> pad");
+        if (slot) { logs(", difficulty in its slot "); logn(g_cpu_on ? b.old : X86_MEM32(p + 60u)); if (g_cpu_on) logs(" -> 2 (hard)"); logs(", the other slot has "); logn(X86_MEM32((p == 0x4F3B68u ? 0x4F3C18u : 0x4F3B68u) + 60u)); logs(", game setting "); logn(X86_MEM32(0x515D20u)); }
+        else { logs(", player record "); logx(p); logs(" is not a known slot: difficulty left alone"); }
+        logs("\r\n"); flush_log();
+    }
+}
+static void sf_hits(X86Context& ctx, uint8_t* base, uint32_t e);
+static void cg_tick(X86Context& ctx, uint8_t* base, uint32_t actor);
+static void gr_tick(X86Context& ctx, uint8_t* base, uint32_t e);
+
+// ---- v174/v175: MK9 blood, the logic (rebuilt from what the All-in-One MK9 Streams preview does; their effects in mods\turlin_blood.nfx) ----
+// COLOURS: each blood effect (BL_NAMES) has 6 coloured copies c1_..c7_ (1 green, 2 orange, 3 dark blue, 4 dark red, 6 bright
+// green, 7 purple; 0 = the red one, 5 = no blood). A stock fighter's colour comes from its type (actor +0x1BC, as their table:
+// Venom 4 -> 3; Human Torch 8 and Solara 18 -> 2, their alternate costume (a model part named *_ALT) 6; Thing 10 and Van Roekel 11
+// -> 5; Brigade 12 -> 4; Hazmat 17 -> 1, alternate 7). An added character (entity name plr_<internal>) is red unless its .character
+// says "BLOOD <n>" (its type is its template's, so it would otherwise take the template's colour).
+// THE HIT (v175): the game's hit-effect spawner sub_00236DB0 (victim, attacker, ..., arg6, arg7, ..., hand kind arg10; ret 0x28):
+// while it runs, its victim's colour is used for everything it spawns, and a Magneto victim (type 5) is hit as flesh (his hit class
+// +0x1B8 reads 16 during the call, as their "Magneto uses flesh hit effects"). A blade attacker's (types 1 4 6 11 13 14, args 6 and 7 = 1)
+// ordinary blood counts as a blade hit.
+// World effects (sub_00236480, this = the effect manager 0x53E690; name, owner, position, ...; ret 0x28) take the hit victim's colour,
+// else the owner's; in a finisher scene (game [0x4DA278] flag 0x10 at +6, attacker [0x4DB6B4], victim [0x4DB6B0]) the victim's, and
+// none at all when the attacker is a stock Wolverine/Spider-Man/Torch/Thing/Roekel/Brigade/Ohm (types 2 3 8 10 11 12 16: their exclusions).
+// Effects started on an actor (sub_00214300; name, kind, index; ret 0xC) are coloured only in finisher scenes, as theirs. A finisher
+// scene's blood cue (cutscene event 250, value 1: sub_0004BDD0) starts cbVictimBlood on the victim (v175).
+// BLADE BLEEDING: clawFlesh (or a blade attacker's bloodSml/bloodBlobSml/hitSweat) starts a wound on the hit victim where it hit: for
+// 5 s he drips mka_bodyDrip there every 0.06-0.08 s (0.12-0.16 s dark red); another blade hit restarts it; ordinary hits only splatter.
+// BLADE DROPS (v175): clawFlesh also drips mka_bladeDrop off the attacker's blade (markers 3 -> 5, index hand + 2i; 3 blades for a
+// claw fighter, controller +0x29 bit 0x10): 2-3 along each blade at once and again 0.16 s later.
+// FLOOR (v175): an MK9 streak (partsys seed 0x4D4B4101 + colour) that hits an upward surface (the particle's ray sub_000440D0 from
+// the particle bounce sub_0022CB90) stops there, leaves a floor stain (decal 1 = GE_PAR_bloodSpurt, the red splatter, size 0.32-0.50)
+// and splashes (mk9_groundSplash); a coloured fighter's streaks splash but leave no stain (the decals can't be tinted here). At most 4 a frame.
+// It stops when the fighter dies or is gone, and after a pause or scene change (no tick for 2.5 s).
+static const char* const BL_NAMES[] = { "cbVictimBlood", "bloodSml", "bloodBlobSml", "hitSweat", "clawFlesh", "rageHit", "bodyDust", "NISFallHard",
+    "NISBloodL", "NISBloodR", "magNISBlood", "nisTestVictimBlood", "nisFaultBloodL", "nisFaultBloodR", "mka_bodyDrip", "mka_bladeDrop",
+    "bladeBldTrl1", "bladeBldTrl0", "mka_finisherBurst", "bladeBldTrlL", "bladeBldTrlR", "clawBldTrlL", "clawBldTrlR", "asNISBloodL",
+    "asNISBloodR", "dc1NISBlood", "bloodMistMed", "mk9_groundSplash", 0 };
+static int g_bl_busy = 0, g_bl_logged = 0, g_bl_flog = 0; static uint32_t g_blmem = 0, g_blring = 0, g_blseed = 0x2545F491u;
+static uint32_t g_blhv = 0, g_blha = 0, g_blhk = 0; static int g_blhblade = 0, g_blhcol = -1;      // the hit sub_00236DB0 is spawning now
+static int bl_gstr(uint8_t* base, uint32_t s, const char* t) { uint32_t i = 0; for (; t[i]; i++) if (X86_MEM8(s + i) != (uint8_t)t[i]) return 0; return X86_MEM8(s + i) == 0; }
+static int bl_name(uint8_t* base, uint32_t s) {      // 0 no, 1 a blood effect, 2 clawFlesh, 3 bloodSml / bloodBlobSml / hitSweat
+    if (!gptr(s)) return 0;
+    for (int i = 0; BL_NAMES[i]; i++) if (bl_gstr(base, s, BL_NAMES[i])) return i == 4 ? 2 : (i >= 1 && i <= 3 ? 3 : 1);
+    return 0;
+}
+static int bl_fighter(uint8_t* base, uint32_t a) { if (!gptr(a)) return 0; uint8_t k = X86_MEM8(a + 0x10u); return k == 0u || k == 7u; }
+static int bl_alt(uint8_t* base, uint32_t actor) {   // a model part whose name has _ALT (their test for the alternate costume)
+    uint32_t m = X86_MEM32(actor + 0x1CCu); if (!gptr(m)) return 0;
+    uint32_t a = X86_MEM32(m), b = X86_MEM32(m + 0xB4u); if (!gptr(a) || !gptr(b)) return 0;
+    uint32_t n = X86_MEM8(a + 4u); if (n < 1u || n > 64u) return 0;
+    for (uint32_t i = 0; i < n; i++) {
+        uint32_t q = X86_MEM32(b + 4u * i); if (!gptr(q)) continue; q += 0x2Cu;
+        for (uint32_t j = 0; j < 48u; j++) {
+            uint8_t c = X86_MEM8(q + j); if (!c) break;
+            if (c == '_' && (X86_MEM8(q + j + 1) & 0xDFu) == 'A' && (X86_MEM8(q + j + 2) & 0xDFu) == 'L' && (X86_MEM8(q + j + 3) & 0xDFu) == 'T') return 1;
+        }
+    }
+    return 0;
+}
+static int bl_added(uint8_t* base, uint32_t actor) {   // an added character's piece index, or -1 (a stock fighter)
+    for (uint32_t o = 0; o < 0x800u; o += 4) {
+        if (X86_MEM8(actor + o) != 'p' || X86_MEM8(actor + o + 1) != 'l' || X86_MEM8(actor + o + 2) != 'r' || X86_MEM8(actor + o + 3) != '_') continue;
+        char t[40]; int k = 0; for (; k < 39; k++) { t[k] = (char)X86_MEM8(actor + o + 4u + (uint32_t)k); if (!t[k]) break; } t[39] = 0;
+        const char* u = t; if ((u[0] | 32) == 'a' && (u[1] | 32) == 'l' && (u[2] | 32) == 't') u += 3;
+        for (uint32_t i = 0; i < g_npc; i++) if (s_ieq(t, g_pc[i].internal) || s_ieq(u, g_pc[i].internal)) return (int)i;
+        return -1;
+    }
+    return -1;
+}
+static int bl_colour(uint8_t* base, uint32_t actor) {
+    if (!bl_fighter(base, actor)) return 0;
+    int c = bl_added(base, actor); if (c >= 0) return g_pc[c].blood;
+    switch (X86_MEM32(actor + 0x1BCu)) {
+        case 4: return 3;
+        case 8: case 18: return bl_alt(base, actor) ? 6 : 2;
+        case 10: case 11: return 5;
+        case 12: return 4;
+        case 17: return bl_alt(base, actor) ? 7 : 1;
+        default: return 0;
+    }
+}
+static int bl_nis(uint8_t* base, int* col) {      // 0 = not a finisher scene; 1 = one, *col = the colour to use
+    uint32_t g = X86_MEM32(0x4DA278u); if (!gptr(g) || !(X86_MEM8(g + 6u) & 0x10u)) return 0;
+    uint32_t a = X86_MEM32(0x4DB6B4u), v = X86_MEM32(0x4DB6B0u);
+    if (!bl_fighter(base, a)) return 0;
+    if (!bl_fighter(base, v)) { *col = 5; return 1; }
+    uint32_t ty = X86_MEM32(a + 0x1BCu);
+    if (ty >= 2u && ty <= 16u && ((0x4743u >> (ty - 2u)) & 1u) && bl_added(base, a) < 0) { *col = 5; return 1; }
+    *col = bl_colour(base, v); return 1;
+}
+static uint32_t bl_scratch(X86Context& ctx, uint8_t* base) {      // 8 x 96-byte guest buffers, in turn
+    if (!g_blmem) g_blmem = guest_malloc(ctx, base, 8u * 96u + 64u);
+    if (!g_blmem) return 0;
+    return g_blmem + 96u * (g_blring++ & 7u);
+}
+static uint32_t bl_cname(X86Context& ctx, uint8_t* base, uint32_t name, int col) {   // "c<col>_<name>" in a guest buffer (0 if none)
+    uint32_t b = bl_scratch(ctx, base); if (!b) return 0;
+    X86_MEM8(b) = 'c'; X86_MEM8(b + 1) = (uint8_t)('0' + col); X86_MEM8(b + 2) = '_';
+    uint32_t i = 0; for (; i < 80u; i++) { uint8_t c = X86_MEM8(name + i); X86_MEM8(b + 3 + i) = c; if (!c) break; }
+    X86_MEM8(b + 3 + 80) = 0; return b;
+}
+struct BlWound { uint32_t actor, id34, id50, t0, last; float l[3], cd, floor; int col; };
+static BlWound g_bw[8];
+struct BlDrop { uint32_t at; float p[3]; int col; };
+static BlDrop g_bd[32];
+struct BlBlade { uint32_t actor, id34, model, t0; int side, col, done; };      // blade drops: a burst now and one 0.16 s later
+static BlBlade g_bb[8];
+struct BlStain { int used, col; float p[3], n[3]; };
+static BlStain g_bs[16];
+static uint32_t g_blframe = 0; static int g_blframe_n = 0;
+// v176 (Alex: "no blood is being left on the floor"; v175's log had no streak contacts): the floor is also found by a ray straight
+// down from each blood burst / blade burst / every 4th wound drip (sub_000440D0: origin, (0,0,-1), 8 m, mask 0x8000, placement:
+// +4 distance, +0x1C normal), and the stain + splash go there when the blood would land. Counters logged every 5 s.
+static uint32_t g_bl_now = 0;
+struct BlLand { int used, col; float p[3], spread; uint32_t at; float q[3], n[3]; };
+static BlLand g_bl_land[24];
+static uint32_t g_bld[16], g_bld_was[16], g_bld_seed = 0, g_bld_logat = 0, g_bl_lastland = 0; static float g_bl_lastp[3];
+static void bl_land_q(const float* p, int col, float spread, int force) {
+    if (!force) {      // one landing per burst (a hit spawns several effects at once)
+        float dx = p[0] - g_bl_lastp[0], dy = p[1] - g_bl_lastp[1];
+        if (g_bl_lastland && g_bl_now - g_bl_lastland < 150u && dx * dx + dy * dy < 0.09f) return;
+    }
+    for (int i = 0; i < 24; i++) if (!g_bl_land[i].used) { BlLand& L = g_bl_land[i]; L.used = 1; L.col = col; L.p[0] = p[0]; L.p[1] = p[1]; L.p[2] = p[2]; L.spread = spread; L.at = 0;
+        g_bl_lastland = g_bl_now ? g_bl_now : 1u; g_bl_lastp[0] = p[0]; g_bl_lastp[1] = p[1]; g_bld[12]++; return; }
+}
+// v177: the game's hit points and the particle bounce's frame are on the GUEST STACK, which gptr() refuses (above 0x90000000):
+// a stack address within 1 MB of esp counts too. And a floor hit inside a fighter (his collision, ankle to head) is not floor.
+static int bl_sptr(X86Context& ctx, uint32_t v) { return v >= 0x10000u && !(v & 3u) && (gptr(v) || v - (ctx.esp - 0x10000u) < 0x110000u); }
+static int bl_in_fighter(uint8_t* base, const float* p) {
+    for (int i = 0; i < 8; i++) { uint32_t e = g_ckF[i]; if (!gptr(e) || !(X86_MEMF32(e + 0x330u) > 1.f)) continue;
+        float dx = p[0] - X86_MEMF32(e + 0xC0u), dy = p[1] - X86_MEMF32(e + 0xC4u), dz = p[2] - X86_MEMF32(e + 0xC8u);
+        if (dx * dx + dy * dy < 0.36f && dz > 0.08f && dz < 2.6f) return 1; }
+    return 0;
+}
+static void bl_world(const uint8_t* base, uint32_t actor, const float* l, float* w) {
+    for (int k = 0; k < 3; k++) w[k] = X86_MEMF32(actor + 0xC0u + 4u * k) + l[0] * X86_MEMF32(actor + 0x90u + 4u * k) + l[1] * X86_MEMF32(actor + 0xA0u + 4u * k) + l[2] * X86_MEMF32(actor + 0xB0u + 4u * k);
+}
+static X86Context* g_blctx = 0;
+static void bl_arm(uint8_t* base, uint32_t vic, uint32_t pos) {
+    if (!bl_sptr(*g_blctx, pos) || !bl_fighter(base, vic) || !(X86_MEMF32(vic + 0x330u) > 0.f) || !(X86_MEMF32(vic + 0x32Cu) > 0.f)) return;
+    float p[3] = { X86_MEMF32(pos), X86_MEMF32(pos + 4u), X86_MEMF32(pos + 8u) };
+    float d[3] = { p[0] - X86_MEMF32(vic + 0xC0u), p[1] - X86_MEMF32(vic + 0xC4u), p[2] - X86_MEMF32(vic + 0xC8u) };
+    if (d[0] * d[0] + d[1] * d[1] + d[2] * d[2] > 16.f) return;      // not on this fighter
+    float l[3];
+    for (int k = 0; k < 3; k++) {      // the wound in his own frame (their projection, divided by each row's length squared)
+        uint32_t r = vic + 0x90u + 0x10u * (uint32_t)k; float rx = X86_MEMF32(r), ry = X86_MEMF32(r + 4u), rz = X86_MEMF32(r + 8u), q = rx * rx + ry * ry + rz * rz;
+        if (!(q > 0.0001f) || q > 100.f) return;
+        l[k] = (d[0] * rx + d[1] * ry + d[2] * rz) / q;
+    }
+    int s = -1; for (int i = 0; i < 8 && s < 0; i++) if (g_bw[i].actor == vic) s = i;
+    for (int i = 0; i < 8 && s < 0; i++) if (!g_bw[i].actor) s = i;
+    if (s < 0) { s = 0; for (int i = 1; i < 8; i++) if ((int32_t)(g_bw[i].t0 - g_bw[s].t0) < 0) s = i; }
+    BlWound& w = g_bw[s]; uint32_t now = X86_MEM32(CLOCK);
+    if (w.actor != vic) { w.cd = 0.06f; w.floor = X86_MEMF32(vic + 0xC8u); }
+    w.actor = vic; w.id34 = X86_MEM32(vic + 0x34u); w.id50 = X86_MEM32(vic + 0x50u); w.t0 = now; w.last = now; w.col = bl_colour(base, vic);
+    w.l[0] = l[0]; w.l[1] = l[1]; w.l[2] = l[2]; g_bld[8]++;
+    if (g_bl_logged < 12) { g_bl_logged++; logs("blood: blade wound on fighter "); logn(vic); logs(" (colour "); logn((uint32_t)w.col); logs(") for 5 s\r\n"); flush_log(); }
+}
+X86_EXTERN_FUNC(__imp__sub_00236480);
+X86_EXTERN_FUNC(__imp__sub_00214300);
+X86_EXTERN_FUNC(__imp__sub_002392B0);
+X86_EXTERN_FUNC(__imp__sub_000440D0);
+X86_EXTERN_FUNC(__imp__sub_00236DB0);
+X86_EXTERN_FUNC(__imp__sub_0004BDD0);
+X86_EXTERN_FUNC(__imp__sub_0023A3E0);
+X86_EXTERN_FUNC(__imp__sub_00237EE0);
+// ---- v178: floor blood stays (Alex: "keep all blood dropped on the field instead of having it disappear") ----
+// The decal manager (this 0x53ECA0) keeps 200 decals, 48-byte records at +0x120 (+0 point, +0x10 normal, +0x20 age: -1 for good,
+// > 0 fading out, 0 gone; +0x24 size, +0x28 attached object, +0x2C decal type) in a ring (+0x13C). Each add (sub_002392B0) starts
+// the decal 30 behind fading (age 5 s), so only the last 30 stains stayed, and the 200th add overwrote the first. Blood decals
+// (type 1) now go to the engine's own pools of 200 records (BL_POOLS of them, filled in turn, the oldest replaced only once all
+// are full) and never fade; the game's draw (sub_0023A3E0, once per layer) is run over each pool with the pool pointer swapped
+// in; the game's clear (sub_00237EE0, at level load) clears them too. A stain on top of one already there (within 8 cm) is not
+// added again, so the pools last longer. Other decal types keep the game's pool and its fading.
+#define BL_POOLS 8
+static uint32_t g_dp[BL_POOLS], g_dp_cur = 0, g_dp_idx = 0, g_dp_kept = 0, g_dp_same = 0; static int g_dp_fail = 0, g_dp_clog = 0;
+static uint32_t bl_dpool(X86Context& ctx, uint8_t* base, uint32_t i) {
+    if (!g_dp[i]) {
+        if (g_dp_fail >= 3) return 0;
+        uint32_t p = guest_malloc(ctx, base, 0x2580u);
+        if (!p || !gptr(p) || !gptr(p + 0x257Cu)) { g_dp_fail++; logs("blood: no memory for a floor stain pool\r\n"); flush_log(); return 0; }
+        for (uint32_t k = 0; k < 0x2580u; k += 4) X86_MEM32(p + k) = 0;
+        g_dp[i] = p;
+    }
+    return g_dp[i];
+}
+static int bl_dnear(uint8_t* base, const float* p, float r2) {      // a live stain already within sqrt(r2) of p
+    for (int i = 0; i < BL_POOLS; i++) { uint32_t q = g_dp[i]; if (!q) continue;
+        for (uint32_t k = 0; k < 200u; k++) { uint32_t e = q + 48u * k; if (!X86_MEM32(e + 0x20u)) continue;
+            float dx = X86_MEMF32(e) - p[0], dy = X86_MEMF32(e + 4u) - p[1], dz = X86_MEMF32(e + 8u) - p[2];
+            if (dx * dx + dy * dy + dz * dz < r2) return 1; } }
+    return 0;
+}
+// sub_002392B0 (this; a1, decal type, point*, normal*, attach, a6, size) ret 0x1C -> 1 added / 0 not
+X86_FUNC(sub_002392B0) { g_gb = base;
+    const uint32_t D = 0x53ECA0u;
+    if (!g_bl || ctx.ecx != D || X86_MEM32(ctx.esp + 8u) != 1u || !X86_MEM32(D + 0x120u)) { __imp__sub_002392B0(ctx, base); return; }
+    uint32_t pool = bl_dpool(ctx, base, g_dp_cur);
+    if (!pool) { __imp__sub_002392B0(ctx, base); return; }
+    uint32_t P = X86_MEM32(D + 0x120u), I = X86_MEM32(D + 0x13Cu), at = g_dp_idx;
+    X86_MEM32(D + 0x120u) = pool; X86_MEM32(D + 0x13Cu) = at;
+    __imp__sub_002392B0(ctx, base);
+    if (ctx.eax) {
+        uint32_t f = pool + 48u * ((at + 170u) % 200u) + 0x20u;      // the one 30 behind: no fading
+        if (X86_MEM32(f) == 0x40A00000u) X86_MEM32(f) = 0xBF800000u;
+        uint32_t ni = X86_MEM32(D + 0x13Cu); if (ni >= 200u) ni = 0;
+        g_dp_idx = ni; if (!ni) g_dp_cur = (g_dp_cur + 1u) % BL_POOLS;
+        g_dp_kept++;
+    }
+    X86_MEM32(D + 0x120u) = P; X86_MEM32(D + 0x13Cu) = I;
+}
+// sub_0023A3E0 (this; layer, batch*) ret 8: draws the decals of that layer
+X86_FUNC(sub_0023A3E0) { g_gb = base;
+    const uint32_t D = 0x53ECA0u;
+    if (!g_bl || ctx.ecx != D || !g_dp[0] || !X86_MEM32(D + 0x120u)) { __imp__sub_0023A3E0(ctx, base); return; }
+    uint32_t a[2] = { X86_MEM32(ctx.esp + 4u), X86_MEM32(ctx.esp + 8u) };
+    uint32_t P = X86_MEM32(D + 0x120u);
+    uint32_t r = gcall(ctx, base, __imp__sub_0023A3E0, 0, D, a, 2);
+    for (int i = 0; i < BL_POOLS; i++) { if (!g_dp[i]) continue; X86_MEM32(D + 0x120u) = g_dp[i]; r += gcall(ctx, base, __imp__sub_0023A3E0, 0, D, a, 2); }
+    X86_MEM32(D + 0x120u) = P;
+    ctx.eax = r; ctx.esp += 12u;
+}
+// sub_00237EE0 (this): the decal manager's clear (level load)
+X86_FUNC(sub_00237EE0) { g_gb = base;
+    uint32_t th = ctx.ecx, ret = X86_MEM32(ctx.esp);
+    __imp__sub_00237EE0(ctx, base);
+    if (th != 0x53ECA0u) return;
+    for (int i = 0; i < BL_POOLS; i++) if (g_dp[i]) for (uint32_t k = 0; k < 0x2580u; k += 4) X86_MEM32(g_dp[i] + k) = 0;
+    g_dp_cur = 0; g_dp_idx = 0;
+    if (g_bl && g_dp_clog < 20) { g_dp_clog++; logs("blood: floor stains cleared (decal clear called from "); logn(ret); logs(")\r\n"); flush_log(); }
+}
+X86_EXTERN_FUNC(sub_0020A7D0);
+static uint8_t g_blsnap[0x340];      // the effect system's scratch (0x53D0F0), kept around our own spawns as theirs did
+static void bl_snap(uint8_t* base, int back) { for (uint32_t i = 0; i < 0x340u; i++) { if (back) X86_MEM8(0x53D0F0u + i) = g_blsnap[i]; else g_blsnap[i] = X86_MEM8(0x53D0F0u + i); } }
+static void bl_spawn(X86Context& ctx, uint8_t* base, const char* name, int col, const float* p) {
+    uint32_t b = bl_scratch(ctx, base); if (!b) return;
+    uint32_t k = 0; if (col > 0 && col != 5) { X86_MEM8(b) = 'c'; X86_MEM8(b + 1) = (uint8_t)('0' + col); X86_MEM8(b + 2) = '_'; k = 3; }
+    for (uint32_t i = 0; name[i] && k < 70u; i++) X86_MEM8(b + k++) = (uint8_t)name[i];
+    X86_MEM8(b + k) = 0;
+    X86_MEMF32(b + 80u) = p[0]; X86_MEMF32(b + 84u) = p[1]; X86_MEMF32(b + 88u) = p[2];
+    uint32_t a[10] = { b, 0u, b + 80u, 0u, 1u, 0u, 0xC7C34F80u, 0u, 0u, 0u };   // as their drip: name, no owner, position, 0, 1, 0, -99999
+    bl_snap(base, 0); g_bl_busy = 1; gcall(ctx, base, __imp__sub_00236480, 0, 0x53E690u, a, 10); g_bl_busy = 0; bl_snap(base, 1);
+}
+static int bl_blade(X86Context& ctx, uint8_t* base, uint32_t actor, uint32_t idx, float* b0, float* b1) {   // a blade's base and tip (markers 3, 5)
+    uint32_t model = X86_MEM32(actor + 0x1CCu); if (!gptr(model)) return 0;
+    uint32_t m = bl_scratch(ctx, base); if (!m) return 0;
+    uint32_t a[4] = { 3u, idx, m, actor + 0x90u };
+    if (!gcall(ctx, base, sub_0020A7D0, 0, model, a, 4)) return 0;
+    b0[0] = X86_MEMF32(m); b0[1] = X86_MEMF32(m + 4u); b0[2] = X86_MEMF32(m + 8u);
+    a[0] = 5u; a[2] = m + 16u;
+    if (!gcall(ctx, base, sub_0020A7D0, 0, model, a, 4)) return 0;
+    b1[0] = X86_MEMF32(m + 16u); b1[1] = X86_MEMF32(m + 20u); b1[2] = X86_MEMF32(m + 24u);
+    for (int k = 0; k < 3; k++) if (!(b0[k] < 100000.f && b0[k] > -100000.f && b1[k] < 100000.f && b1[k] > -100000.f)) return 0;
+    float dx = b1[0] - b0[0], dy = b1[1] - b0[1], dz = b1[2] - b0[2], q = dx * dx + dy * dy + dz * dz;
+    return q > 0.0025f && q < 16.f;
+}
+static void bl_blade_drops(X86Context& ctx, uint8_t* base, const BlBlade& B) {      // their f_22f900
+    uint32_t ctl = X86_MEM32(B.actor + 0x3ECu); int blades = 1;
+    if (gptr(ctl) && (X86_MEM8(ctl + 0x29u) & 0x10u)) blades = 3;
+    for (int i = 0; i < blades; i++) {
+        float b0[3], b1[3]; if (!bl_blade(ctx, base, B.actor, (uint32_t)(B.side + 2 * i), b0, b1)) continue;
+        if (i == 0) g_bld[9]++;
+        float dx = b1[0] - b0[0], dy = b1[1] - b0[1], dz = b1[2] - b0[2];
+        int n = (dx * dx + dy * dy + dz * dz > 0.3025f) ? 3 : 2; if (B.col == 4) n = 1;
+        for (int k = 0; k < n; k++) {
+            g_blseed = g_blseed * 0x19660Du + 0x3C6EF35Fu;
+            float f = ((float)k + 0.25f + (float)(g_blseed % 501u) * 0.001f) / (float)n;
+            float p[3] = { b0[0] + dx * f, b0[1] + dy * f, b0[2] + dz * f };
+            bl_spawn(ctx, base, "mka_bladeDrop", B.col, p);
+            if (k == 0 && i == 0) bl_land_q(p, B.col, 0.05f, 1);
+        }
+    }
+}
+static void bl_blade_arm(X86Context& ctx, uint8_t* base, uint32_t att, uint32_t vic, uint32_t pos, uint32_t kind) {
+    if (!bl_fighter(base, att) || !gptr(X86_MEM32(att + 0x1CCu))) return;
+    uint32_t now = X86_MEM32(CLOCK);
+    for (int i = 0; i < 8; i++) if (g_bb[i].actor == att && now - g_bb[i].t0 < 100u) return;      // one burst a 0.1 s
+    int side;
+    if (kind >= 1u && kind <= 6u) side = 2 - (int)(kind & 1u);
+    else {      // the hand whose blade is nearer the hit
+        side = 0; float best = 16.f;
+        if (!bl_sptr(ctx, pos)) return;
+        for (int h = 1; h <= 2; h++) { float b0[3], b1[3]; if (!bl_blade(ctx, base, att, (uint32_t)h, b0, b1)) continue;
+            float mx = (b0[0] + b1[0]) * 0.5f - X86_MEMF32(pos), my = (b0[1] + b1[1]) * 0.5f - X86_MEMF32(pos + 4u), mz = (b0[2] + b1[2]) * 0.5f - X86_MEMF32(pos + 8u), q = mx * mx + my * my + mz * mz;
+            if (q < best) { best = q; side = h; } }
+        if (!side) return;
+    }
+    int s = 0; for (int i = 1; i < 8; i++) if ((int32_t)(g_bb[i].t0 - g_bb[s].t0) < 0) s = i;
+    BlBlade& B = g_bb[s]; B.actor = att; B.id34 = X86_MEM32(att + 0x34u); B.model = X86_MEM32(att + 0x1CCu); B.t0 = now; B.side = side; B.col = bl_colour(base, vic); B.done = 0;
+}
+static void bl_lands(X86Context& ctx, uint8_t* base, uint32_t now) {
+    int rays = 0;
+    for (int i = 0; i < 24; i++) {
+        BlLand& L = g_bl_land[i]; if (!L.used) continue;
+        if (!L.at) {      // find the floor below (2 rays a frame at most)
+            if (rays >= 2) continue; rays++;
+            uint32_t m = bl_scratch(ctx, base); if (!m) { L.used = 0; continue; }
+            g_blseed = g_blseed * 0x19660Du + 0x3C6EF35Fu; float ox = L.spread * ((float)(g_blseed % 201u) * 0.01f - 1.f);
+            g_blseed = g_blseed * 0x19660Du + 0x3C6EF35Fu; float oy = L.spread * ((float)(g_blseed % 201u) * 0.01f - 1.f);
+            X86_MEMF32(m) = L.p[0] + ox; X86_MEMF32(m + 4u) = L.p[1] + oy; X86_MEMF32(m + 8u) = L.p[2] + 0.05f; X86_MEM32(m + 12u) = 0;
+            X86_MEM32(m + 16u) = 0; X86_MEM32(m + 20u) = 0; X86_MEM32(m + 24u) = 0xBF800000u; X86_MEM32(m + 28u) = 0;
+            uint32_t pl = m + 32u; for (uint32_t k = 0; k < 0x40u; k += 4) X86_MEM32(pl + k) = 0;
+            X86_MEM32(pl + 0x1Cu) = 0x3F800000u; X86_MEM32(pl + 0x2Cu) = 0x3F800000u;
+            float range = 8.f, d = 0.f, total = 0.f; uint32_t rb; __builtin_memcpy(&rb, &range, 4);
+            uint32_t hit = 0;
+            for (int tries = 0; tries < 4; tries++) {      // a hit inside a fighter: go on from just under it
+                for (uint32_t k = 0; k < 0x40u; k += 4) X86_MEM32(pl + k) = 0;
+                X86_MEM32(pl + 0x1Cu) = 0x3F800000u; X86_MEM32(pl + 0x2Cu) = 0x3F800000u;
+                uint32_t ra[9] = { m, m + 16u, rb, 0x8000u, pl, 0u, 0u, 0u, 0u };
+                hit = gcall(ctx, base, __imp__sub_000440D0, 0, 0, ra, 9);
+                d = X86_MEMF32(pl + 4u);
+                if (!hit || !(d >= 0.f) || !(d < 8.f)) { hit = 0; break; }
+                float hp[3] = { X86_MEMF32(m), X86_MEMF32(m + 4u), X86_MEMF32(m + 8u) - d };
+                if (!bl_in_fighter(base, hp)) { total += d; break; }
+                total += d + 0.1f; X86_MEMF32(m + 8u) = hp[2] - 0.1f; hit = 0; g_bld[3]++;
+            }
+            d = total;
+            if (!hit || !(d < 8.f)) { g_bld[13]++; L.used = 0; continue; }
+            g_bld[11]++;
+            float nx = X86_MEMF32(pl + 0x1Cu), ny = X86_MEMF32(pl + 0x20u), nz = X86_MEMF32(pl + 0x24u), q = nx * nx + ny * ny + nz * nz;
+            if (!(q > 0.5f && q < 1.5f) || !(nz > 0.35f)) { nx = 0.f; ny = 0.f; nz = 1.f; }
+            L.q[0] = L.p[0] + ox; L.q[1] = L.p[1] + oy; L.q[2] = L.p[2] + 0.05f - d + 0.005f; L.n[0] = nx; L.n[1] = ny; L.n[2] = nz;
+            float h = d; if (h < 0.f) h = 0.f;
+            float t = (-1.4f + __builtin_sqrtf(1.96f + 27.f * h)) / 13.5f;      // 1.4 m/s down, gravity 13.5 (the MK9 drops)
+            L.at = now + (uint32_t)(t * 1000.f) + 1u;
+            continue;
+        }
+        if ((int32_t)(now - L.at) < 0) continue;
+        L.used = 0;
+        if (now - L.at > 1000u) continue;
+        for (int k = 0; k < 16; k++) if (!g_bs[k].used) { BlStain& S = g_bs[k]; S.used = 1; S.col = L.col; for (int j = 0; j < 3; j++) { S.p[j] = L.q[j]; S.n[j] = L.n[j]; } break; }
+    }
+}
+static uint32_t g_bl_lasttick = 0;
+static void bl_tick(X86Context& ctx, uint8_t* base, uint32_t e) {
+    if (!g_bl) return;
+    uint32_t now = X86_MEM32(CLOCK); float dt = X86_MEMF32(DT); g_bl_now = now;
+    if (now != g_bl_lasttick) {      // once a frame: drips reaching the floor, floor stains, blade drop bursts
+        g_bl_lasttick = now;
+        for (int i = 0; i < 32; i++) {
+            BlDrop& d = g_bd[i]; if (!d.at || (int32_t)(now - d.at) < 0) continue;
+            uint32_t at = d.at; d.at = 0;
+            if (now - at < 1000u) bl_spawn(ctx, base, "mk9_groundSplash", d.col, d.p);
+        }
+        bl_lands(ctx, base, now);
+        if (now - g_bld_logat > 5000u) { g_bld_logat = now; int ch = 0; g_bld[14] = g_dp_kept; g_bld[15] = g_dp_same; for (int i = 0; i < 16; i++) ch |= g_bld[i] != g_bld_was[i];
+            if (ch) { static const char* const NM[16] = { "streak rays", "ray hits", "MK9 streaks", "on a floor / skipped a fighter", "particle bounces", "hits", "blood effects", "clawFlesh", "wounds", "blade bursts", "stains", "floor rays hit", "landings", "floor rays missed", "stains kept", "stains already there" };
+                logs("blood:"); for (int i = 0; i < 16; i++) { logs(" "); logs(NM[i]); logs(" "); logn(g_bld[i]); g_bld_was[i] = g_bld[i]; } logs(" (last bounce seed "); logn(g_bld_seed); logs(")\r\n"); flush_log(); } }
+        for (int i = 0; i < 16; i++) {
+            BlStain& s = g_bs[i]; if (!s.used) continue; s.used = 0;
+            if ((s.col == 0 || s.col == 4) && X86_MEM32(0x53EDC0u) && bl_dnear(base, s.p, 0.0064f)) g_dp_same++;
+            else if ((s.col == 0 || s.col == 4) && X86_MEM32(0x53EDC0u)) {      // the decal: sub_002392B0 (this 0x53ECA0; 0, decal 1, point*, normal*, 0, 0, size) ret 0x1C
+                uint32_t b = bl_scratch(ctx, base);
+                if (b) {
+                    for (int k = 0; k < 3; k++) { X86_MEMF32(b + 4u * (uint32_t)k) = s.p[k]; X86_MEMF32(b + 16u + 4u * (uint32_t)k) = s.n[k]; }
+                    g_blseed = g_blseed * 0x19660Du + 0x3C6EF35Fu;
+                    float sz = ((float)(g_blseed % 19u) * 0.01f + 0.32f) * (s.col == 4 ? 0.65f : 1.f);
+                    uint32_t a[7]; a[0] = 0u; a[1] = 1u; a[2] = b; a[3] = b + 16u; a[4] = 0u; a[5] = 0u; float* fs = (float*)&a[6]; *fs = sz;
+                    if (gcall(ctx, base, sub_002392B0, 0, 0x53ECA0u, a, 7)) g_bld[10]++;
+                }
+            }
+            bl_spawn(ctx, base, "mk9_groundSplash", s.col, s.p);
+        }
+        for (int i = 0; i < 8; i++) {
+            BlBlade& B = g_bb[i]; if (!B.actor || B.done >= 2) continue;
+            if (!bl_fighter(base, B.actor) || X86_MEM32(B.actor + 0x34u) != B.id34 || X86_MEM32(B.actor + 0x1CCu) != B.model || now - B.t0 > 400u || !(X86_MEMF32(B.actor + 0x32Cu) > 0.f)) { B.done = 2; continue; }
+            if (B.done == 0) { bl_blade_drops(ctx, base, B); B.done = 1; }
+            else if (now - B.t0 >= 160u) { bl_blade_drops(ctx, base, B); B.done = 2; }
+        }
+    }
+    for (int i = 0; i < 8; i++) {
+        BlWound& w = g_bw[i]; if (w.actor != e) continue;
+        if (!bl_fighter(base, e) || X86_MEM32(e + 0x34u) != w.id34 || X86_MEM32(e + 0x50u) != w.id50 || now - w.last > 2500u || now - w.t0 >= 5000u
+            || !(X86_MEMF32(e + 0x32Cu) > 0.f) || !(X86_MEMF32(e + 0x330u) > 0.f) || (X86_MEM8(e + 0x315u) & 1u) || w.col == 5) { w.actor = 0; continue; }
+        if (w.last == now) continue;
+        w.last = now;
+        if (!(dt > 0.f) || dt > 0.25f) continue;
+        float z = X86_MEMF32(e + 0xC8u); if (z < w.floor) w.floor = z;
+        w.cd -= dt; if (w.cd > 0.f) continue;
+        g_blseed = g_blseed * 0x19660Du + 0x3C6EF35Fu;
+        float iv = ((float)(g_blseed % 21u) * 0.001f + 0.06f) * (w.col == 4 ? 2.f : 1.f);
+        w.cd += iv; if (w.cd < 0.f) w.cd = 0.06f;
+        float p[3]; bl_world(base, e, w.l, p);
+        bl_spawn(ctx, base, "mka_bodyDrip", w.col, p);
+        if (((g_blseed >> 8) & 3u) == 0u) bl_land_q(p, w.col, 0.03f, 1);
+    }
+}
+X86_FUNC(sub_00236480) { g_gb = base;
+    if (g_bl && !g_bl_busy) {
+        uint32_t name = X86_MEM32(ctx.esp + 4u), owner = X86_MEM32(ctx.esp + 8u), pos = X86_MEM32(ctx.esp + 12u);
+        int kind = bl_name(base, name);
+        if (kind) {
+            int col = 0;
+            if (!bl_nis(base, &col)) col = g_blhcol >= 0 ? g_blhcol : bl_colour(base, owner);
+            if (col == 5) { ctx.eax = 0; ctx.esp += 0x2Cu; return; }
+            g_bld[6]++; if (kind == 2) g_bld[7]++;
+            if (bl_sptr(ctx, pos) && !bl_gstr(base, name, "mk9_groundSplash")) { float lp[3] = { X86_MEMF32(pos), X86_MEMF32(pos + 4u), X86_MEMF32(pos + 8u) };
+                if (lp[0] < 100000.f && lp[0] > -100000.f && lp[1] < 100000.f && lp[1] > -100000.f && lp[2] < 100000.f && lp[2] > -100000.f) bl_land_q(lp, col, 0.6f, 0); }
+            if (kind == 2 || (kind == 3 && g_blhblade)) {
+                uint32_t vic = g_blhv ? g_blhv : owner;
+                g_blctx = &ctx; bl_arm(base, vic, pos);
+                if (kind == 2 && g_blha) bl_blade_arm(ctx, base, g_blha, vic, pos, g_blhk);
+            }
+            if (col) { uint32_t c = bl_cname(ctx, base, name, col); if (c) X86_MEM32(ctx.esp + 4u) = c; }
+        }
+    }
+    __imp__sub_00236480(ctx, base);
+}
+X86_FUNC(sub_00214300) { g_gb = base;
+    if (g_bl && !g_bl_busy) {
+        uint32_t name = X86_MEM32(ctx.esp + 4u);
+        int col = 0;
+        if (bl_name(base, name) && bl_nis(base, &col)) {
+            if (col == 5) { ctx.eax = 0; ctx.esp += 0x10u; return; }
+            if (col) { uint32_t c = bl_cname(ctx, base, name, col); if (c) X86_MEM32(ctx.esp + 4u) = c; }
+        }
+    }
+    __imp__sub_00214300(ctx, base);
+}
+// v175: the hit-effect spawner: (victim, attacker, a3, a4, a5, a6, a7, a8, a9, hand kind) ret 0x28
+X86_FUNC(sub_00236DB0) { g_gb = base;
+    if (!g_bl) { __imp__sub_00236DB0(ctx, base); return; }
+    uint32_t pv = g_blhv, pa = g_blha, pk = g_blhk; int pb = g_blhblade, pc = g_blhcol;
+    uint32_t vic = X86_MEM32(ctx.esp + 8u), att = X86_MEM32(ctx.esp + 12u); g_bld[5]++;
+    g_blhv = bl_fighter(base, vic) ? vic : 0; g_blha = bl_fighter(base, att) ? att : 0; g_blhk = X86_MEM32(ctx.esp + 0x28u);
+    g_blhcol = g_blhv ? bl_colour(base, g_blhv) : -1;
+    g_blhblade = 0;
+    if (g_blha && X86_MEM32(ctx.esp + 0x18u) == 1u && X86_MEM32(ctx.esp + 0x1Cu) == 1u) {
+        uint32_t t = X86_MEM32(g_blha + 0x1BCu);
+        g_blhblade = (t >= 1u && t <= 13u && ((0x1429u >> (t - 1u)) & 1u)) || t == 14u;
+    }
+    uint32_t mag = 0, was = 0;
+    if (g_blhv && X86_MEM32(g_blhv + 0x1BCu) == 5u && bl_added(base, g_blhv) < 0) { mag = g_blhv; was = X86_MEM32(mag + 0x1B8u); X86_MEM32(mag + 0x1B8u) = 16u; }
+    __imp__sub_00236DB0(ctx, base);
+    if (mag) X86_MEM32(mag + 0x1B8u) = was;
+    g_blhv = pv; g_blha = pa; g_blhk = pk; g_blhblade = pb; g_blhcol = pc;
+}
+// v175: the finisher blood cue (cutscene event 250 with value 1) -> cbVictimBlood on the victim (their f_108490)
+X86_FUNC(sub_0004BDD0) { g_gb = base;
+    if (g_bl && !g_bl_busy && X86_MEM32(ctx.esp + 0xCu) == 0xFAu && X86_MEM32(ctx.esp + 0x14u) == 1u) {
+        int col = 0; uint32_t v = X86_MEM32(0x4DB6B0u);
+        if (bl_nis(base, &col) && col != 5 && bl_fighter(base, v)) {
+            uint32_t b = bl_scratch(ctx, base);
+            if (b) {
+                const char* nm = "cbVictimBlood"; uint32_t k = 0;
+                if (col) { X86_MEM8(b) = 'c'; X86_MEM8(b + 1) = (uint8_t)('0' + col); X86_MEM8(b + 2) = '_'; k = 3; }
+                for (uint32_t i = 0; nm[i]; i++) X86_MEM8(b + k++) = (uint8_t)nm[i];
+                X86_MEM8(b + k) = 0;
+                uint32_t a[3] = { b, 0xFFu, 0xFFu };
+                bl_snap(base, 0); g_bl_busy = 1; gcall(ctx, base, __imp__sub_00214300, 0, v, a, 3); g_bl_busy = 0; bl_snap(base, 1);
+            }
+        }
+    }
+    __imp__sub_0004BDD0(ctx, base);
+}
+X86_EXTERN_FUNC(__imp__sub_0022CB90);
+static uint32_t g_bnc_ps = 0, g_bnc_ebp = 0;
+X86_FUNC(sub_0022CB90) { g_gb = base;
+    if (!g_bl) { __imp__sub_0022CB90(ctx, base); return; }
+    g_bld[4]++; if (gptr(ctx.ecx)) g_bld_seed = X86_MEM32(ctx.ecx + 0x188u);
+    uint32_t ps = g_bnc_ps, eb = g_bnc_ebp; g_bnc_ps = ctx.ecx; g_bnc_ebp = ctx.esp - 4u;      // its frame: push ebp; mov ebp, esp
+    __imp__sub_0022CB90(ctx, base);
+    g_bnc_ps = ps; g_bnc_ebp = eb;
+}
+// v175: a particle's ray (from the particle bounce sub_0022CB90, return 0x22CC53): an MK9 streak hitting an upward surface stops
+// and leaves a floor stain + splash (queued for the frame tick). After the ray the bounce's frame holds the surface normal at its
+// esp+0x60 (esp = ours + 0x2C), its particle at [ebp+0xC] (+0x10 position, +0x24 life), its particle system in edi (+0x188 the seed).
+X86_FUNC(sub_000440D0) { g_gb = base;
+    uint32_t ret = X86_MEM32(ctx.esp), esp0 = ctx.esp;
+    __imp__sub_000440D0(ctx, base);
+    if (!g_bl || ret != 0x22CC53u) return;
+    g_bld[0]++; if (!ctx.eax) return; g_bld[1]++;
+    uint32_t ps = g_bnc_ps, ebp = g_bnc_ebp; if (!gptr(ps) || !bl_sptr(ctx, ebp)) return;
+    uint32_t seed = X86_MEM32(ps + 0x188u) - 0x4D4B4101u; if (seed >= 8u || seed == 5u) return; g_bld[2]++;
+    uint32_t pt = X86_MEM32(ebp + 0xCu); if (!gptr(pt) || X86_MEM32(ebp + 0x14u) != pt || X86_MEM32(ebp + 0x10u) != pt + 0x10u) return;
+    if (!(X86_MEMF32(pt + 0x24u) > 0.f)) return;
+    uint32_t nrm = esp0 + 0x2Cu + 0x60u;
+    float nx = X86_MEMF32(nrm), ny = X86_MEMF32(nrm + 4u), nz = X86_MEMF32(nrm + 8u), q = nx * nx + ny * ny + nz * nz;
+    if (!(nz > 0.35f) || !(q > 0.5f) || !(q < 1.5f)) return; g_bld[3]++;
+    float p[3] = { X86_MEMF32(pt + 0x10u), X86_MEMF32(pt + 0x14u), X86_MEMF32(pt + 0x18u) };
+    for (int k = 0; k < 3; k++) if (!(p[k] < 100000.f && p[k] > -100000.f)) return;
+    if (bl_in_fighter(base, p)) return;      // on a fighter (a shoulder), not the floor: it bounces on as the game does
+    X86_MEMF32(pt + 0x24u) = 0.f; X86_MEM32(pt + 0x2Cu) = 0; X86_MEM32(pt + 8u) = 0; X86_MEM32(pt + 4u) = 0; X86_MEM32(pt) = 0;   // it stops (as theirs)
+    uint32_t now = X86_MEM32(CLOCK); if (now != g_blframe) { g_blframe = now; g_blframe_n = 0; }
+    if (g_blframe_n >= 4) return; g_blframe_n++;
+    for (int i = 0; i < 16; i++) if (!g_bs[i].used) {
+        BlStain& s = g_bs[i]; s.used = 1; s.col = (int)seed; s.p[0] = p[0]; s.p[1] = p[1]; s.p[2] = p[2] + 0.005f; s.n[0] = nx; s.n[1] = ny; s.n[2] = nz;
+        if (g_bl_flog < 6) { g_bl_flog++; logs("blood: a streak reached the floor (colour "); logn(seed); logs(")\r\n"); flush_log(); }
+        break;
+    }
+}
+// ---- v182: things held up by supports (Alex: "The glass screens should break if one of the side supports gets picked up or knocked
+// over ... not consistent with the behavior of the screens in the story mode stage") ----
+// A stage's .nsa can carry the line (a comment to the game):   ;turlin supports <breaks> <support> <metres>
+// Every object whose model name has <breaks> (the Avengers Lab's console screens, "consolepanel") is held up by the objects whose model
+// name has <support> ("consolestand") within <metres> of it when the stage starts. When one of them is picked up, knocked over (moved
+// 35 cm / tipped past 30 degrees from where it stood) or broken, the held object breaks the game's own way (sub_000A65E0 (12, 0,
+// 0, 0, 0), as the cage roof); a support's own break is seen in the break hook. Objects are found in the game's entity list (sub_00064700 walks it calling sub_00063EB0 on each),
+// so every copy of a model counts, not only the first (the stage-object hook sees each model once).
+struct SupRule { char brk[32], sup[32]; float r2; };
+static SupRule g_sr[8]; static int g_srn = 0;
+static uint32_t g_so_frame = 0, g_so_seen = 0, g_so_t0 = 0;
+static uint32_t g_so_skip[256], g_so_skipm[256];
+__attribute__((noinline)) static void sup_init(const uint8_t* txt, uint32_t len) {
+    g_srn = 0; static const char KEY[] = ";turlin supports ";
+    for (uint32_t i = 0; i < len; ) {
+        uint32_t e = i; while (e < len && txt[e] != '\n' && txt[e] != '\r') e++;
+        uint32_t k = 0; while (KEY[k] && i + k < e && up((char)txt[i + k]) == up(KEY[k])) k++;
+        if (!KEY[k] && g_srn < 8) {
+            char w[3][32]; int nw = 0; uint32_t q = i + k;
+            while (q < e && nw < 3) {
+                while (q < e && (txt[q] == ' ' || txt[q] == '\t')) q++;
+                uint32_t c = 0; while (q < e && txt[q] != ' ' && txt[q] != '\t' && c < 31) { char ch = (char)txt[q++]; if (ch >= 'A' && ch <= 'Z') ch = (char)(ch + 32); w[nw][c++] = ch; }
+                while (q < e && txt[q] != ' ' && txt[q] != '\t') q++;
+                w[nw][c] = 0; if (c) nw++;
+            }
+            float r = 0.f, sc = 1.f; int dot = 0; for (const char* c = nw > 2 ? w[2] : ""; *c; c++) { if (*c == '.') dot = 1; else if (*c >= '0' && *c <= '9') { if (dot) { sc *= 0.1f; r += (float)(*c - '0') * sc; } else r = r * 10.f + (float)(*c - '0'); } }
+            if (nw == 3 && r > 0.f && r < 50.f) {
+                SupRule& R = g_sr[g_srn++]; scpy(R.brk, w[0], 32); scpy(R.sup, w[1], 32); R.r2 = r * r;
+                logs("supports: objects named *"); logs(R.brk); logs("* break when a *"); logs(R.sup); logs("* within "); gl_logf(r); logs(" m of them is moved, tipped, broken or gone\r\n");
+            }
+        }
+        i = e; while (i < len && (txt[i] == '\n' || txt[i] == '\r')) i++;
+    }
+}
+// v182b (Alex's v182 test: the stand went, the screen still floated): the console screen's model has no broken pieces (the game's
+// break made 0), so when the game's break gives nothing the engine does it: the glass-wall shatter (glassWallFX: shards, dust and the
+// glass sound) where the screen was, and the screen goes (parked 500 m under the floor), with any small light marker ("turlight_")
+// within 1.5 m of it (the screen's own glow).
+// v182c: v182b crashed: the game broke and freed a screen on its own (a thrown fighter), then a stand went and the engine broke the
+// freed screen (flags 0xDDDDDDDD). Now every object is checked alive before it is touched (not freed, not dying (+0x3C 0x1000000), same
+// model, seen in the world list lately), and the engine's shatter takes the screen (and its light marker) out with the game's own
+// remove (sub_000ABAC0(this, 0, 0) ret 8: marks it dying, the world frees it later) instead of moving it 500 m down.
+static bool so_freed(uint8_t* base, const SupObj& B) {
+    uint32_t o = B.obj; if (!gptr(o)) return true;
+    uint32_t f = X86_MEM32(o + 0x3Cu);
+    if (f == 0xDDDDDDDDu || X86_MEM32(o + 672u) == 0xDDDDDDDDu || (f & 0x1000000u)) return true;
+    return sh_model(base, o) != B.model;
+}
+static bool so_dead_ptr(uint8_t* base, uint32_t t) {
+    if (!gptr(t)) return true; uint32_t f = X86_MEM32(t + 0x3Cu);
+    return f == 0xDDDDDDDDu || X86_MEM32(t + 672u) == 0xDDDDDDDDu || (f & 0x1000000u);
+}
+static void so_remove(X86Context& ctx, uint8_t* base, uint32_t o) {
+    if (so_dead_ptr(base, o)) return;
+    uint32_t a2[2] = { 0u, 0u }; gcall(ctx, base, 0, 0xABAC0u, o, a2, 2);
+}
+static void sup_break(X86Context& ctx, uint8_t* base, SupObj& B, const char* why, uint32_t by) {
+    B.broke = 1;
+    uint32_t o = B.obj; if (so_freed(base, B)) return;
+    { char hn[48]; sh_name(base, B.model, hn);      // v183: a light marker held up (the Church's candle lights on their candelabras): it just goes out
+      if (sh_has(hn, "turlight_")) {
+          for (uint32_t i = 0; i < 96u; i++) if (g_tl[i] == o) g_tl[i] = 0;
+          g_cd_dead_add(o);
+          so_remove(ctx, base, o);
+          if (g_so_log < 60) { g_so_log++; logs("supports: light "); logs(hn); logs(" went out: its support "); logx(by); logs(" was "); logs(why); logs("\r\n"); flush_log(); }
+          return;
+      } }
+    uint32_t n = 0;
+    if (X86_MEM32(o + 672u) & 64u) {
+        g_shOn = 1; g_shN = 0;
+        uint32_t b5[5] = { 12u, 0, 0, 0, 0 }; gcall(ctx, base, sub_000A65E0, 0, o, b5, 5);
+        g_shOn = 0; n = g_shN; g_shN = 0;
+    }
+    int lights = 0;
+    if (!n && !so_freed(base, B)) {      // no pieces: shatter it ourselves
+        float at[3] = { X86_MEMF32(o + 192u), X86_MEMF32(o + 196u), X86_MEMF32(o + 200u) };
+        if (sh_ok(at[0]) && sh_ok(at[1]) && sh_ok(at[2])) {
+            bl_spawn(ctx, base, "glassWallFX", 0, at);
+            for (uint32_t i = 0; i < 96u; i++) { uint32_t t = g_tl[i]; if (!t) continue; if (so_dead_ptr(base, t)) { g_tl[i] = 0; continue; }
+                float dx = X86_MEMF32(t + 192u) - at[0], dy = X86_MEMF32(t + 196u) - at[1], dz = X86_MEMF32(t + 200u) - at[2];
+                if (dx * dx + dy * dy < 1.5f * 1.5f && dz > -3.f && dz < 3.f) { g_tl[i] = 0; so_remove(ctx, base, t); lights++; } }
+        }
+        so_remove(ctx, base, o);
+    }
+    if (g_so_log < 60) { g_so_log++; logs("supports: object "); logx(o); logs(n ? " broke (" : " shattered by the engine (the game's break made "); logn(n); logs(n ? " pieces)" : " pieces; ");
+        if (!n) { logn((uint32_t)lights); logs(" light marker(s) removed)"); } logs(": its support "); logx(by); logs(" was "); logs(why); logs("\r\n"); flush_log(); }
+}
+static void sup_tick(X86Context& ctx, uint8_t* base, uint32_t e) {
+    if (!g_srn || !gptr(e)) return;
+    uint32_t now = X86_MEM32(CLOCK);
+    if (now < g_so_seen || (g_so_seen && now - g_so_seen > 3000u)) { g_son = 0; g_so_paired = 0; g_so_t0 = 0; for (int i = 0; i < 256; i++) g_so_skip[i] = 0; }      // a new stage / match
+    if (now != g_so_frame) {      // once a frame: pair, then check every support
+        g_so_frame = now;
+        if (!g_so_paired && g_son && g_so_t0 && now - g_so_t0 > 600u) {
+            g_so_paired = 1; int np = 0;
+            for (int i = 0; i < g_son; i++) { SupObj& B = g_so[i]; if (B.kind != 1) continue; B.nsup = 0;
+                for (int j = 0; j < g_son && B.nsup < 4; j++) { SupObj& S = g_so[j]; if (S.kind != 2 || S.rule != B.rule) continue;
+                    float dx = S.p0[0] - B.p0[0], dy = S.p0[1] - B.p0[1], dz = S.p0[2] - B.p0[2];
+                    if (dx * dx + dy * dy + dz * dz <= g_sr[B.rule].r2) B.sup[B.nsup++] = (int16_t)j; }
+                if (B.nsup) np++; }
+            logs("supports: "); logn((uint32_t)np); logs(" held object(s) paired with their supports ("); logn((uint32_t)g_son); logs(" objects listed)\r\n"); flush_log();
+        }
+        if (g_so_paired) for (int i = 0; i < g_son; i++) {
+            SupObj& B = g_so[i]; if (B.kind != 1 || B.broke || !B.nsup) continue;
+            if (so_freed(base, B)) { B.broke = 1; if (g_so_log < 60) { g_so_log++; logs("supports: object "); logx(B.obj); logs(" went on its own (the game broke or removed it)\r\n"); flush_log(); } continue; }
+            if (now - B.last > 400u) continue;      // not in the world list lately: leave it alone
+            for (int k = 0; k < B.nsup; k++) { SupObj& S = g_so[B.sup[k]];
+                if (!S.gone && so_freed(base, S)) S.gone = 4;
+                const char* why = S.gone == 1 ? "moved" : S.gone == 2 ? "tipped over" : S.gone == 3 ? "broken" : S.gone == 4 ? "destroyed" : 0;
+                if (why) { sup_break(ctx, base, B, why, S.obj); break; } }
+        }
+    }
+    g_so_seen = now;
+    uint32_t model = sh_model(base, e); if (!model) return;
+    for (int i = 0; i < g_son; i++) if (g_so[i].obj == e) {
+        SupObj& S = g_so[i];
+        if (S.model != model) { if (S.kind == 2 && !S.gone) S.gone = 3; return; }      // a new model: broken (its pieces)
+        S.last = now;
+        if (S.kind == 2 && !S.gone && g_so_paired) {
+            float x = X86_MEMF32(e + 192u), y = X86_MEMF32(e + 196u), z = X86_MEMF32(e + 200u), uz = X86_MEMF32(e + 184u);
+            if (sh_ok(x) && sh_ok(y) && sh_ok(z)) { float dx = x - S.p0[0], dy = y - S.p0[1], dz = z - S.p0[2]; if (dx * dx + dy * dy + dz * dz > 0.35f * 0.35f) S.gone = 1; }
+            if (uz == uz && uz < 0.866f) S.gone = 2;
+        }
+        return;
+    }
+    uint32_t h = (e >> 4) & 255u; if (g_so_skip[h] == e && g_so_skipm[h] == model) return;      // known: not one of ours
+    char nm[48]; sh_name(base, model, nm); int kind = 0, rule = 0;
+    for (int r = 0; r < g_srn && !kind; r++) { if (sh_has(nm, g_sr[r].brk)) { kind = 1; rule = r; } else if (sh_has(nm, g_sr[r].sup)) { kind = 2; rule = r; } }
+    if (!kind || g_son >= 128) { g_so_skip[h] = e; g_so_skipm[h] = model; return; }
+    float x = X86_MEMF32(e + 192u), y = X86_MEMF32(e + 196u), z = X86_MEMF32(e + 200u); if (!(sh_ok(x) && sh_ok(y) && sh_ok(z))) return;
+    SupObj& N = g_so[g_son++]; N.obj = e; N.model = model; N.first = N.last = now; N.kind = (uint8_t)kind; N.rule = (uint8_t)rule; N.gone = 0; N.broke = 0; N.nsup = 0;
+    N.p0[0] = x; N.p0[1] = y; N.p0[2] = z; if (!g_so_t0) g_so_t0 = now ? now : 1u;
+    if (g_so_log < 40) { g_so_log++; logs("supports: listed "); logs(kind == 1 ? "held " : "support "); logs(nm); logs(" "); logx(e); logs(" at "); gl_logf(x); logs(","); gl_logf(y); logs(","); gl_logf(z); logs("\r\n"); flush_log(); }
+}
+// v183e: done in the light's own per-frame update sub_00254D50 (vtable +0x28; v183d hooked +0x140 sub_00256210, which never ran for these lights).
+// v183d: candle flicker. The game's 'light' effect (class vtable 0x4465C0, 0x190 bytes) parses lightstyle into +0x128 but never uses
+// it: nothing flickers. Its per-frame update sub_00256210 sets +0x130 (the strength drawn) = intensity (+0xE4) x level (+0xE0).
+// A light whose intensity is exactly 3.98 (turLt_candle) gets that intensity scaled by a fire-like flicker for the update, each
+// light on its own phase (from its address), then put back.
+X86_EXTERN_FUNC(__imp__sub_00256210);
+static int g_fl_log = 0;
+static float fl_sin(float x) {      // no libm here: wrap to -pi..pi, then the parabola sine with its correction (error < 0.1 %)
+    const float PI = 3.14159265f, TP = 6.28318531f; float q = x / TP; int k = (int)q; if (q < 0.f) k--; x -= (float)k * TP; if (x > PI) x -= TP;
+    float y = 1.27323954f * x - 0.40528473f * x * (x < 0.f ? -x : x); return 0.225f * (y * (y < 0.f ? -y : y) - y) + y;
+}
+static int g_fl_seen = 0;
+X86_EXTERN_FUNC(__imp__sub_00254D50);
+static uint32_t g_flL[64]; static uint32_t g_flN = 0; static float g_flS[64]; static float g_flC[64][4]; static int g_fl_dbg = 0; static uint32_t g_fl_dbt = 0; static float g_fl_p130 = 0.f, g_fl_p13c = 0.f;
+X86_FUNC(sub_00254D50) {
+    uint32_t L = ctx.ecx;
+    if (gptr(L) && X86_MEM32(L) == 0x4465C0u) {      // a 'light' effect
+        float in = X86_MEMF32(L + 0xE4u);
+        if (g_fl_seen < 12) { g_fl_seen++; logs("candle flicker: light update "); logx(L); logs(" intensity "); gl_logf(in); logs(" level "); gl_logf(X86_MEMF32(L + 0xE0u)); logs(" size "); gl_logf(X86_MEMF32(L + 0x13Cu)); logs("\r\n"); flush_log(); } bool mine = in > 3.9799f && in < 3.9801f;
+        int slot = -1; for (uint32_t i = 0; i < g_flN; i++) if (g_flL[i] == L) { slot = (int)i; break; }
+        if (mine && slot < 0) { if (g_flN < 64u) { slot = (int)g_flN; g_flL[g_flN++] = L; } else { g_flL[(L >> 4) & 63u] = L; slot = (int)((L >> 4) & 63u); } g_flS[slot] = 0.f; g_flC[slot][3] = 0.f; }
+        if (slot >= 0 && (mine || (in > 1.5f && in < 5.0f))) {      // ours (the intensity stays within the flicker's range while it is ours)
+            float t = (float)X86_MEM32(CLOCK) * 0.001f, ph = (float)((L >> 4) & 1023u) * 0.6137f;
+            float f = 0.82f + 0.11f * fl_sin(t * 6.3f + ph) + 0.07f * fl_sin(t * 13.7f + 2.1f * ph) + 0.05f * fl_sin(t * 27.1f + 3.7f * ph) + 0.06f * sh_rnd();
+            if (f < 0.45f) f = 0.45f;
+            X86_MEMF32(L + 0xE4u) = 3.98f * f;      // left flickered: whatever reads it later this frame sees the flicker too
+            // v183g: the strength actually drawn is +0x130 (= intensity x level, only set by sub_00256210, which does not run for these
+            // lights) and the reach +0x13C (worked out from it once at the start): both are driven here.
+            if (slot == 0) { g_fl_p130 = X86_MEMF32(L + 0x130u); g_fl_p13c = X86_MEMF32(L + 0x13Cu); }
+            if (!g_flS[slot]) g_flS[slot] = X86_MEMF32(L + 0x13Cu);
+            X86_MEMF32(L + 0x130u) = 3.98f * f * X86_MEMF32(L + 0xE0u);
+            if (g_flS[slot] > 0.1f && g_flS[slot] < 100.f) X86_MEMF32(L + 0x13Cu) = g_flS[slot] * (0.55f + 0.45f * f);
+            // v183h: +0x130 / +0x13C made no visible difference either. The effect holds a light record at +0x120 (style +8, strength
+            // +0x10, reach +0x1C, colour as floats +0x20 = effect +0x140, falloff +0x50): the float colour is scaled too, and the
+            // first flickered light's values are logged twice a second so the log shows whether the game writes them back.
+            if (g_flC[slot][3] == 0.f) { for (int k = 0; k < 3; k++) g_flC[slot][k] = X86_MEMF32(L + 0x140u + 4u * k); g_flC[slot][3] = 1.f; }
+            for (int k = 0; k < 3; k++) { float c = g_flC[slot][k]; if (c == c && c > -1.f && c < 300.f) X86_MEMF32(L + 0x140u + 4u * k) = c * f; }
+            if (slot == 0 && g_fl_dbg < 10 && X86_MEM32(CLOCK) - g_fl_dbt > 500u) { g_fl_dbt = X86_MEM32(CLOCK); g_fl_dbg++;
+                logs("candle flicker: f "); gl_logf(f); logs(" colour was "); gl_logf(g_flC[0][0]); logs(","); gl_logf(g_flC[0][1]); logs(","); gl_logf(g_flC[0][2]);
+                logs(" +0x130 before "); gl_logf(g_fl_p130); logs(" +0x13C before "); gl_logf(g_fl_p13c); logs(" flags98 "); logx(X86_MEM32(L + 0x98u)); logs(" typeflags "); logx(X86_MEM32(L + 0x184u)); logs(" slot59 "); logn(X86_MEM8(L + 0x59u)); logs("\r\n"); flush_log(); }
+            if (g_fl_log < 3) { g_fl_log++; logs("candle flicker: light "); logx(L); logs(" flickering\r\n"); flush_log(); }
+        } else if (slot >= 0) { g_flL[slot] = 0; g_flS[slot] = 0.f; g_flC[slot][3] = 0.f; }      // that memory is another light now
+    }
+    __imp__sub_00254D50(ctx, base);
+}
+// v183c: an object's first update (sub_00063AC0, ret) walks the group list at [obj+0x24] without testing it; a stage object made
+// without one (the Church's light-beam objects first had a model the game builds no group for) crashed the match load (reading
+// guest 0x12). Such an object is left alone instead (logged).
+static int g_ac_log = 0;
+X86_FUNC(sub_00063AC0) {
+    uint32_t o = ctx.ecx;
+    if (gptr(o) && X86_MEM8(o + 0x10u) != 3u && !gptr(X86_MEM32(o + 0x24u))) {
+        if (g_ac_log < 12) { g_ac_log++; char nm[48]; sh_name(base, sh_model(base, o), nm); logs("objects: "); logx(o); logs(" \""); logs(nm); logs("\" has no group (+0x24): its first update skipped (it would crash)\r\n"); flush_log(); }
+        ctx.esp += 4u; return;
+    }
+    __imp__sub_00063AC0(ctx, base);
+}
+// v186: THE CANDLE FLICKER, where the lights are really handed to the renderer. Every frame each active light is ADDED to its
+// sector's list by sub_00022970(this = sector; matrix*, effect, light record* (96 bytes) or 0, x) ret 0x10: it copies the record
+// into a node of the frame's pool (0x4AF560 + 192 x count at 0x4A44A0, at most 100; record at node +0x50, strength at +0x5C / +0x60).
+// v185 looked for those nodes at the wrong moment and found none. Here the node just written is changed: a candle light
+// (a 'light' effect, vtable 0x4465C0, intensity 2.02) gets its strength x a fire flicker of its own, and 0 when the marker it sits
+// on (effect +0x90) was removed because its candelabra broke (g_cd_dead, filled by sup_break) or is going / freed.
+X86_EXTERN_FUNC(__imp__sub_00022970);
+static uint32_t g_cd_dead[32]; static uint32_t g_cd_deadn = 0; static int g_cf_log = 0, g_cf_offlog = 0;
+static void g_cd_dead_add(uint32_t o) { if (g_cd_deadn < 32u) g_cd_dead[g_cd_deadn++] = o; }
+static void g_cd_dead_clear() { g_cd_deadn = 0; }
+X86_FUNC(sub_00022970) {
+    uint32_t eff = X86_MEM32(ctx.esp + 8u), rec = X86_MEM32(ctx.esp + 12u), cnt = X86_MEM32(0x4A44A0u);
+    __imp__sub_00022970(ctx, base);
+    if (cnt >= 100u || !rec || !gptr(eff) || X86_MEM32(eff) != 0x4465C0u) return;
+    float in = X86_MEMF32(eff + 0xE4u); if (!(in > 2.0199f && in < 2.0201f)) return;
+    uint32_t nd = 0x4AF560u + 192u * cnt, mk = X86_MEM32(eff + 0x90u);
+    bool off = false;
+    for (uint32_t i = 0; i < g_cd_deadn && i < 32u; i++) if (g_cd_dead[i] == mk) off = true;
+    if (!off && gptr(mk)) { uint32_t fl = X86_MEM32(mk + 0x3Cu); if (fl == 0xDDDDDDDDu || (fl & 0x1000000u)) off = true; }
+    if (g_cf_log < 6) { g_cf_log++; logs("candle flicker: light node "); logx(nd); logs(" strength "); gl_logf(X86_MEMF32(nd + 0x5Cu)); logs(" / "); gl_logf(X86_MEMF32(nd + 0x60u)); logs(" radius "); gl_logf(X86_MEMF32(nd + 0x6Cu)); logs(" on marker "); logx(mk); logs("\r\n"); flush_log(); }
+    if (off) { X86_MEMF32(nd + 0x5Cu) = 0.f; X86_MEMF32(nd + 0x60u) = 0.f; if (g_cf_offlog < 4) { g_cf_offlog++; logs("candle flicker: a broken candelabra's light kept dark\r\n"); flush_log(); } return; }
+    float t = (float)X86_MEM32(0x49E924u) * 0.001f, ph = (float)((eff >> 4) & 1023u) * 0.6137f;
+    float f = 0.66f + 0.20f * cdl_sin(t * 5.1f + ph) + 0.13f * cdl_sin(t * 11.3f + 2.1f * ph) + 0.09f * cdl_sin(t * 23.9f + 3.7f * ph) + 0.05f * sh_rnd();
+    if (f < 0.2f) f = 0.2f;
+    X86_MEMF32(nd + 0x5Cu) *= f; X86_MEMF32(nd + 0x60u) *= f;
+}
+// ---- v187: FIRE LIGHT STYLES = the game's own LIGHT GROUPS (how the game makes light flicker) ----
+// The game keeps 32 light groups at 0x528758 (20 bytes each: on, active, float strength, byte strength, callback). sub_00209750
+// runs once a frame and asks each group's callback for its strength; groups 1-3 are the stock flickers (0.95-1, 0.8-1, 0.7-1: weak),
+// 4-6 pulses, 7-9 random blinks. A material's "lightstyle N" (shaders add and glow) multiplies what is drawn by group N; level
+// light records (+8) and a fighter light set's lights (set +0x94..) name a group the same way. Groups 10-15 were unused: the engine
+// drives them as six fire flickers with their own rhythm (0.3-1.0), so a stage material can say "lightstyle 10" .. "lightstyle 15".
+X86_EXTERN_FUNC(__imp__sub_00209750);
+static int g_ls_log = 0;
+X86_FUNC(sub_00209750) {
+    __imp__sub_00209750(ctx, base);
+    float t = (float)X86_MEM32(0x49E924u) * 0.001f;
+    for (uint32_t k = 0; k < 6u; k++) {
+        uint32_t g = 0x528758u + 20u * (10u + k); float ph = 1.7f * (float)k, sp = 1.0f + 0.09f * (float)k;
+        float f = 0.62f + 0.20f * cdl_sin(t * 9.0f * sp + ph) + 0.15f * cdl_sin(t * 17.3f * sp + 2.1f * ph) + 0.10f * cdl_sin(t * 31.0f + 3.7f * ph) + 0.08f * sh_rnd();      // v187b: deeper and faster
+        if (f < 0.22f) f = 0.22f; if (f > 1.0f) f = 1.0f;
+        X86_MEM32(g) = 1u; X86_MEM32(g + 4u) = 1u; X86_MEMF32(g + 8u) = f; X86_MEM8(g + 12u) = (uint8_t)(f * 255.0f); X86_MEM32(g + 16u) = 0u;
+    }
+    if (g_ls_log < 2 && X86_MEM32(0x49E924u) > 0u) { g_ls_log++; logs("fire light styles: groups 10-15 driven, group 10 strength "); gl_logf(X86_MEMF32(0x528758u + 208u)); logs(", stock group 3 strength "); gl_logf(X86_MEMF32(0x528758u + 68u)); logs("\r\n"); flush_log(); }
+}
+X86_FUNC(sub_00063EB0) { g_gb = base; uint32_t e = ctx.ecx; own(ctx, base, e, __imp__sub_00063EB0); gr_tick(ctx, base, e); laser_tick(ctx, base, e); pym_tick(ctx, base, e); sf_hits(ctx, base, e); cpu_tick(ctx, base, e); cg_tick(ctx, base, e); ck_tick(ctx, base, e); bl_tick(ctx, base, e); sup_tick(ctx, base, e); }
 X86_FUNC(sub_000640B0) { g_gb = base; own(ctx, base, ctx.ecx, __imp__sub_000640B0); }
 
 // The clock's update (GameCube z_time on fn_801AF790): its time scale (+0x58, easing toward +0x60) times `now` for the frame; `now`
@@ -1500,6 +4312,7 @@ X86_FUNC(sub_00278050) { g_gb = base;
     uint32_t c = ctx.ecx;
     float target = 1.f;
     if (g_zn) for (int i = 0; i < 2; i++) { ZSlot* s = z_live(ctx, base, g_slot[i].actor, 64); if (s && g_z[s->entry].slow < target) target = g_z[s->entry].slow; }
+    flip_tick(base, c);
     if (target == 1.f && g_now == 1.f) { __imp__sub_00278050(ctx, base); return; }
     float step = 4.f * X86_MEMF32(c + 0x30u), d = target - g_now;
     g_now = d > step ? g_now + step : d < -step ? g_now - step : target;
@@ -1528,9 +4341,11 @@ static void hasten(X86Context& ctx, uint8_t* base, float k, float g) {
     }
 }
 // The Havok step (GameCube z_step on fn_80061A10): Bullet Time bodies move 1 / now as fast.
+static void rp_step(uint8_t* base);
 // v48: Havok steps at most 1/20 s, so a stall isn't resolved as one big push
 static const float STEP_MAX = 0.05f;
 X86_FUNC(sub_002CEC40) { g_gb = base;
+    rp_step(base);      // v124: the ring ropes
     if (X86_MEMF32(ctx.esp + 4u) > STEP_MAX) X86_MEMF32(ctx.esp + 4u) = STEP_MAX;
     if (g_now == 1.f || !g_zn) { __imp__sub_002CEC40(ctx, base); return; }
     float secs = X86_MEMF32(ctx.esp + 4u), fast = 1.f / g_now;
@@ -1564,10 +4379,12 @@ X86_FUNC(sub_00030BC0) { g_gb = base;
 // [[model]+9]; bone positions at [model+0xB0] (GameCube +0xA8), 16 bytes per node. The pose is sub_0020F7D0 (fn_8019D5E0),
 // called from the model draw sub_0020A210 (fn_801A479C) with the actor's world matrix (actor + 0x90).
 static uint8_t g_gun[MAX_NEW][0x120]; static int g_gunn = 0;
-struct GunState { uint32_t actor, last; int entry; float progress; uint32_t attack, shot, ctrl; };
+struct GunState { uint32_t actor, last; int entry; float progress; uint32_t attack, shot, ctrl, ready, reload_due, reload_end, gren_thrown; };
 static GunState g_gs[4]; static int g_gs_next = 0;
 static uint32_t g_draw_actor = 0;
 static int g_gun_logged = 0;
+static void burst_read(int e);
+static void prop_read(int e); static void props_read(int e);
 static void gun_init() {
     char p[700]; path(p, "mods\\characters\\gun.bin");
     void* h = CreateFileA(p, 0x80000000u, 1, 0, 3, 0x80, 0);
@@ -1581,10 +4398,230 @@ static void gun_init() {
         g_gunn++;
         logs("gun: "); logs((const char*)&g_gun[i][0xA0]); logs(" bone "); logn(g_gun[i][0]); logs(" hand "); logn(g_gun[i][1]);
         logs(" anchor "); logn(g_gun[i][2]); logs(g_gun[i][7] != 0xff ? " with a swap\r\n" : "\r\n");
+        burst_read((int)i); prop_read((int)i); props_read((int)i);
     }
 }
 static float gf(int e, int o) { float v; uint8_t* p = &g_gun[e][o]; __builtin_memcpy(&v, p, 4); return v; }
+// v143: a burst gun (mods\characters\<internal>.burst, one line: "pellets 7 spread 12 cooldown 5"): each shot fires that many
+// bullets at once, fanned out up to spread degrees either side, and the gun can't shoot again for cooldown seconds.
+struct GunBurst { int pellets; float spread, cooldown, reload; int superthrow, grenade, cutscene; };
+static GunBurst g_burst[MAX_NEW];
+static float s_num(const char* t) {
+    float v = 0.f, f = 0.f, d = 1.f; int neg = 0;
+    if (*t == '-') { neg = 1; t++; }
+    for (; *t >= '0' && *t <= '9'; t++) v = v * 10.f + (float)(*t - '0');
+    if (*t == '.') for (t++; *t >= '0' && *t <= '9'; t++) { d *= 10.f; f = f * 10.f + (float)(*t - '0'); }
+    v += f / d; return neg ? -v : v;
+}
+static void burst_read(int e) {
+    GunBurst& b = g_burst[e]; b.pellets = 0; b.spread = 0.f; b.cooldown = 0.f; b.reload = 0.f; b.superthrow = 0; b.grenade = 0; b.cutscene = 0;
+    const char* nm = (const char*)&g_gun[e][0xA0]; if (nm[0] == 'p' && nm[1] == 'l' && nm[2] == 'r' && nm[3] == '_') nm += 4;
+    char rel[160] = "mods\\characters\\", p[700]; uint32_t q = slen(rel);
+    for (uint32_t i = 0; nm[i] && q < 150; i++) rel[q++] = nm[i];
+    const char* ext = ".burst"; for (uint32_t i = 0; ext[i]; i++) rel[q++] = ext[i]; rel[q] = 0;
+    path(p, rel);
+    static uint8_t buf[512]; uint32_t n = read_file(p, buf, sizeof(buf) - 1); if (n == ~0u) return;
+    buf[n] = 0;
+    char w[32]; const char* t = (const char*)buf; const char* key = 0;
+    while (*t) {
+        while (*t == ' ' || *t == '\t' || *t == '\r' || *t == '\n' || *t == ',') t++;
+        if (!*t) break;
+        uint32_t k = 0; while (*t && *t != ' ' && *t != '\t' && *t != '\r' && *t != '\n' && *t != ',' && k < 31) w[k++] = *t++; w[k] = 0;
+        if (key) {
+            float v = s_num(w);
+            if (s_ieq(key, "pellets")) b.pellets = (int)v; else if (s_ieq(key, "spread")) b.spread = v; else if (s_ieq(key, "cooldown")) b.cooldown = v; else if (s_ieq(key, "reload")) b.reload = v; else if (s_ieq(key, "superthrow")) b.superthrow = (int)v; else if (s_ieq(key, "grenade")) b.grenade = (int)v; else if (s_ieq(key, "cutscene")) b.cutscene = (int)v;
+            key = 0;
+        } else {
+            static char kb[32]; scpy(kb, w, 32); key = kb;
+        }
+    }
+    if (b.pellets < 1) b.pellets = 1; if (b.pellets > 16) b.pellets = 16;
+    if (b.spread < 0.f) b.spread = 0.f; if (b.spread > 45.f) b.spread = 45.f;
+    if (b.cooldown < 0.f) b.cooldown = 0.f; if (b.cooldown > 60.f) b.cooldown = 60.f;
+    if (b.reload < 0.f) b.reload = 0.f; if (b.reload > 30.f) b.reload = 30.f;
+    logs("gun: "); logs(nm); logs(" fires bursts of "); logn((uint32_t)b.pellets); logs(", cooldown ms "); logn((uint32_t)(b.cooldown * 1000.f)); logs(", reload ms "); logn((uint32_t)(b.reload * 1000.f)); if (b.superthrow) logs(", the super throw shoots it"); if (b.grenade > 0) { logs(", grenade on bone "); logn((uint32_t)b.grenade); } if (b.cutscene) logs(", in the hand in cutscenes"); logs("\r\n");
+}
+static int reloading(uint8_t* base, GunState* s) {
+    return s && (s->reload_due || (s->reload_end && (int32_t)(X86_MEM32(CLOCK) - s->reload_end) < 0));
+}
+// v148: the super throw's own gun (mods\\characters\\<internal>.gunprop, from ImperfectLab): "aim" its barrel and top at bind and
+// the hand's bind place; "holster" the thigh bone, the bind-space turn (3 rows) and offset that put it in the thigh holster
+struct GunProp { int ok; float b[3], u[3], hand[3]; int thigh; float H[12]; int handbone; int bone; float bind[3]; int also[4]; int nalso; int ah_mo[4], ah_hand[4]; float ah_H[4][12]; int nah; };   // v173 alsohand
+static GunProp g_prop[MAX_NEW]; static int g_prop_held[MAX_NEW];   // v163: the super throw's own gun is in the hand this frame
+static void prop_read(int e) {
+    GunProp& q = g_prop[e]; q.ok = 0; q.handbone = -1; q.bone = 39; q.bind[0] = 0.644f; q.bind[1] = -0.022f; q.bind[2] = 1.643f; q.nalso = 0; q.nah = 0;
+    const char* nm = (const char*)&g_gun[e][0xA0]; if (nm[0] == 'p' && nm[1] == 'l' && nm[2] == 'r' && nm[3] == '_') nm += 4;
+    char rel[160] = "mods\\characters\\", p[700]; uint32_t k = slen(rel);
+    for (uint32_t i = 0; nm[i] && k < 148; i++) rel[k++] = nm[i];
+    const char* ext = ".gunprop"; for (uint32_t i = 0; ext[i]; i++) rel[k++] = ext[i]; rel[k] = 0;
+    path(p, rel);
+    static uint8_t buf[1024]; uint32_t n = read_file(p, buf, sizeof(buf) - 1); if (n == ~0u) return;
+    buf[n] = 0;
+    static float v[128]; int nv = 0, aim = -1, hol = -1, hnd = -1, bn = -1, alsoAt[4] = { -1, -1, -1, -1 }, nalso = 0, ahAt[4] = { -1, -1, -1, -1 }, nah = 0; char w[40]; const char* t = (const char*)buf;   // v173: 128 (alsohand lines)
+    while (*t && nv < 128) {
+        while (*t == ' ' || *t == '\t' || *t == '\r' || *t == '\n') t++;
+        if (!*t) break;
+        uint32_t j = 0; while (*t && *t != ' ' && *t != '\t' && *t != '\r' && *t != '\n' && j < 39) w[j++] = *t++; w[j] = 0;
+        if (s_ieq(w, "aim")) aim = nv; else if (s_ieq(w, "holster")) hol = nv; else if (s_ieq(w, "hand")) hnd = nv; else if (s_ieq(w, "bone")) bn = nv; else if (s_ieq(w, "alsohand")) { if (nah < 4) ahAt[nah++] = nv; } else if (s_ieq(w, "also")) { if (nv < 128) alsoAt[nalso < 4 ? nalso++ : 3] = nv; } else if (s_ieq(w, "window")) break; else v[nv++] = s_num(w);
+    }
+    if (aim < 0 || hol < 0 || aim + 9 > nv || hol + 13 > nv) { logs("gun: "); logs(rel); logs(" is not complete\r\n"); return; }
+    for (int i = 0; i < 3; i++) { q.b[i] = v[aim + i]; q.u[i] = v[aim + 3 + i]; q.hand[i] = v[aim + 6 + i]; }
+    q.thigh = (int)v[hol];
+    if (hnd >= 0 && hnd < nv) q.handbone = (int)v[hnd];
+    if (bn >= 0 && bn + 4 <= nv && v[bn] > 0.f && v[bn] < 255.f) { q.bone = (int)v[bn]; for (int i = 0; i < 3; i++) q.bind[i] = v[bn + 1 + i]; }   // v154
+    for (int i = 0; i < nalso; i++) if (alsoAt[i] >= 0 && alsoAt[i] < nv) q.also[q.nalso++] = (int)v[alsoAt[i]];   // v155
+    for (int i = 0; i < 12; i++) q.H[i] = v[hol + 1 + i];
+    for (int i = 0; i < nah; i++) if (ahAt[i] >= 0 && ahAt[i] + 14 <= nv) {   // v173: "alsohand <motion> <hand bone> <12>": that move holds the gun in that hand, H (bind space) first
+        int k2 = q.nah++; q.ah_mo[k2] = (int)v[ahAt[i]]; q.ah_hand[k2] = (int)v[ahAt[i] + 1]; for (int c = 0; c < 12; c++) q.ah_H[k2][c] = v[ahAt[i] + 2 + c];
+        logs("gun: "); logs(nm); logs(" holds its super throw gun in bone "); logn((uint32_t)q.ah_hand[k2]); logs(" for motion "); logn((uint32_t)q.ah_mo[k2]); logs("\r\n");
+    }
+    q.ok = 1; logs("gun: "); logs(nm); logs(" has its super throw gun, holstered on bone "); logn((uint32_t)q.thigh); if (q.handbone >= 0) { logs(", held in bone "); logn((uint32_t)q.handbone); } logs(", the gun on bone "); logn((uint32_t)q.bone); logs("\r\n");
+}
+// v152: extra props (mods\\characters\\<internal>.props): lines "prop <bone> <hand bone> <motion id> <anchor bone> <bind x y z>
+// <holster: 3 rows and offset, bind space>": during the motion the prop bone takes the hand's skin matrix, otherwise the holster then
+// the anchor's skin matrix (the bat on the back, in the hand for the super stomp)
+struct ExtraProp { int bone, hand, motion, anchor; float bind[3], H[12]; };
+static ExtraProp g_xprop[MAX_NEW][32]; static int g_xpropn[MAX_NEW];   // v170: 32 lines (v162 16, was 8)
+struct PropStrap { int bone, low; float top[3], bot[3]; };   // v155
+struct PropGrip { int bone, motion; float H[12]; };   // v171: .props "grip <bone> <motion> <12>": that move holds the prop differently in the hand
+static PropGrip g_grip[MAX_NEW][32]; static int g_gripn[MAX_NEW];
+static PropStrap g_strap[MAX_NEW][4]; static int g_strapn[MAX_NEW]; static int g_xprop_logged = 0;
+static int g_nowallup[MAX_NEW];   // v156: .props "nowallup"
+static float g_walldive[MAX_NEW];   // v164: .props "walldive <m>"
+static float g_throwangle[MAX_NEW];   // v167: .props "throwshotangle <degrees>"
+static int g_fuse[MAX_NEW]; static char g_pierce[MAX_NEW][32]; static float g_throwshot[MAX_NEW];   // v161: .props "throwshot <health>"   // v159: .props "fuse <ms>", "pierce <projectile template>"
+static void props_read(int e) {
+    g_xpropn[e] = 0; g_strapn[e] = 0; g_gripn[e] = 0; g_nowallup[e] = 0; g_walldive[e] = 0.f; g_throwangle[e] = 0.f; g_fuse[e] = 0; g_pierce[e][0] = 0; g_throwshot[e] = 0.f;
+    int want = 0;   // v159: 1 = the next word is the fuse in ms, 2 = the next word is the pierce projectile
+    const char* nm = (const char*)&g_gun[e][0xA0]; if (nm[0] == 'p' && nm[1] == 'l' && nm[2] == 'r' && nm[3] == '_') nm += 4;
+    char rel[160] = "mods\\characters\\", p[700]; uint32_t k = slen(rel);
+    for (uint32_t i = 0; nm[i] && k < 148; i++) rel[k++] = nm[i];
+    const char* ext = ".props"; for (uint32_t i = 0; ext[i]; i++) rel[k++] = ext[i]; rel[k] = 0;
+    path(p, rel);
+    static uint8_t buf[8192]; uint32_t n = read_file(p, buf, sizeof(buf) - 1); if (n == ~0u) return;   // v170: 8 KB (v162 4 KB, was 2)
+    buf[n] = 0;
+    static float v[800]; int nv = 0, start[32], np = 0, sst[4] = { -1, -1, -1, -1 }, ns = 0, gst[32], ng = 0; char w[40]; const char* t = (const char*)buf;
+    while (*t && nv < 800) {
+        while (*t == ' ' || *t == '\t' || *t == '\r' || *t == '\n') t++;
+        if (!*t) break;
+        uint32_t j = 0; while (*t && *t != ' ' && *t != '\t' && *t != '\r' && *t != '\n' && j < 39) w[j++] = *t++; w[j] = 0;
+        if (want == 1) { g_fuse[e] = (int)s_num(w); want = 0; logs("props: "); logs(nm); logs(" grenades go off after "); logn((uint32_t)g_fuse[e]); logs(" ms\r\n"); continue; }
+        if (want == 2) { uint32_t j2 = 0; for (; w[j2] && j2 < 31; j2++) g_pierce[e][j2] = w[j2]; g_pierce[e][j2] = 0; want = 0; logs("props: "); logs(nm); logs(" "); logs(g_pierce[e]); logs(" hits go to health\r\n"); continue; }
+        if (want == 3) { g_throwshot[e] = s_num(w); want = 0; logs("props: "); logs(nm); logs(" super throw shot takes "); gl_logf(g_throwshot[e]); logs(" health\r\n"); continue; }
+        if (want == 4) { g_walldive[e] = s_num(w); want = 0; logs("props: "); logs(nm); logs(" power wall attack homes only within "); gl_logf(g_walldive[e]); logs(" m, else drops down\r\n"); continue; }   // v164
+        if (s_ieq(w, "walldive")) { want = 4; continue; }
+        if (want == 5) { g_throwangle[e] = s_num(w); want = 0; logs("props: "); logs(nm); logs(" super throw shot goes up at "); gl_logf(g_throwangle[e]); logs(" degrees\r\n"); continue; }   // v167
+        if (s_ieq(w, "throwshotangle")) { want = 5; continue; }
+        if (s_ieq(w, "throwshot")) { want = 3; continue; }
+        if (s_ieq(w, "fuse")) { want = 1; continue; }
+        if (s_ieq(w, "pierce")) { want = 2; continue; }
+        if (s_ieq(w, "prop")) { if (np < 32) start[np++] = nv; } else if (s_ieq(w, "strap")) { if (ns < 4) sst[ns++] = nv; }
+        else if (s_ieq(w, "grip")) { if (ng < 32) gst[ng++] = nv; }   // v171
+        else if (s_ieq(w, "nowallup")) { g_nowallup[e] = 1; logs("props: "); logs(nm); logs(" runs along walls but not up them\r\n"); }   // v156
+        else v[nv++] = s_num(w);
+    }
+    for (int i = 0; i < np; i++) {
+        if (start[i] + 19 > nv) { logs("props: "); logs(rel); logs(" has a short line\r\n"); break; }
+        ExtraProp& x = g_xprop[e][g_xpropn[e]];
+        const float* q = &v[start[i]];
+        x.bone = (int)q[0]; x.hand = (int)q[1]; x.motion = (int)q[2]; x.anchor = (int)q[3];
+        for (int c = 0; c < 3; c++) x.bind[c] = q[4 + c];
+        for (int c = 0; c < 12; c++) x.H[c] = q[7 + c];
+        g_xpropn[e]++;
+        logs("props: "); logs(nm); logs(" bone "); logn((uint32_t)x.bone); logs(" in bone "); logn((uint32_t)x.hand); logs(" for motion "); logn((uint32_t)x.motion);
+        logs(", else on bone "); logn((uint32_t)x.anchor); logs("\r\n");
+    }
+    for (int i = 0; i < ng; i++) {   // v171 grips
+        if (gst[i] + 14 > nv) { logs("props: "); logs(rel); logs(" has a short grip line\r\n"); break; }
+        PropGrip& q = g_grip[e][g_gripn[e]++]; const float* a = &v[gst[i]];
+        q.bone = (int)a[0]; q.motion = (int)a[1]; for (int c = 0; c < 12; c++) q.H[c] = a[2 + c];
+        logs("props: "); logs(nm); logs(" bone "); logn((uint32_t)q.bone); logs(" has its own grip for motion "); logn((uint32_t)q.motion); logs("\r\n");
+    }
+    for (int i = 0; i < ns; i++) {   // v155 straps
+        if (sst[i] + 8 > nv) { logs("props: "); logs(rel); logs(" has a short strap line\r\n"); break; }
+        PropStrap& q = g_strap[e][g_strapn[e]++]; const float* a = &v[sst[i]];
+        q.bone = (int)a[0]; q.low = (int)a[1]; for (int c = 0; c < 3; c++) { q.top[c] = a[2 + c]; q.bot[c] = a[5 + c]; }
+        logs("props: "); logs(nm); logs(" bone "); logn((uint32_t)q.bone); logs(" strapped: its bottom follows bone "); logn((uint32_t)q.low); logs("\r\n");
+    }
+}
+static void props_pose(uint8_t* base, int e, uint32_t actor, uint32_t data, uint32_t mats, uint32_t pos) {
+    if (!g_xpropn[e]) return;
+    uint32_t an = anim_of(base, actor), mo = gptr(an) && X86_MEM32(an + 0x48u) ? X86_MEM32(an + 0x44u) : 0xFFFFFFFFu;
+    uint32_t nb = (uint32_t)X86_MEM8(data + 9u);
+    for (int i = 0; i < g_xpropn[e]; i++) {
+        // v153: a bone's first line places it; a later line for the same bone only names another move it is held in
+        int first = 1;
+        for (int k = 0; k < i; k++) if (g_xprop[e][k].bone == g_xprop[e][i].bone) first = 0;
+        if (!first) continue;
+        ExtraProp x = g_xprop[e][i];
+        for (int k = i; k < g_xpropn[e]; k++) if (g_xprop[e][k].bone == x.bone && mo == (uint32_t)g_xprop[e][k].motion) { x.motion = g_xprop[e][k].motion; x.hand = g_xprop[e][k].hand; break; }
+        if ((uint32_t)x.bone >= nb || (uint32_t)x.hand >= nb || (uint32_t)x.anchor >= nb) continue;
+        uint32_t m = mats + 64u * (uint32_t)x.bone, at = pos + 16u * (uint32_t)x.bone;
+        float M[3][3], T[3];
+        if (mo == (uint32_t)x.motion) {
+            uint32_t hm = mats + 64u * (uint32_t)x.hand;
+            for (int a = 0; a < 3; a++) { for (int b = 0; b < 3; b++) M[a][b] = X86_MEMF32(hm + 16u * a + 4u * b); T[a] = X86_MEMF32(hm + 0x30u + 4u * a); }
+            for (int gi = 0; gi < g_gripn[e]; gi++) {   // v171: this move's own grip: H (rows) before the hand, as a holster's H before its anchor
+                const PropGrip& q = g_grip[e][gi]; if (q.bone != x.bone || (uint32_t)q.motion != mo) continue;
+                float Hm[3][3], Ht[3]; for (int a = 0; a < 3; a++) { for (int b = 0; b < 3; b++) Hm[a][b] = M[a][b]; Ht[a] = T[a]; }
+                for (int a = 0; a < 3; a++) for (int b = 0; b < 3; b++) M[a][b] = q.H[3 * a] * Hm[0][b] + q.H[3 * a + 1] * Hm[1][b] + q.H[3 * a + 2] * Hm[2][b];
+                for (int b = 0; b < 3; b++) T[b] = q.H[9] * Hm[0][b] + q.H[10] * Hm[1][b] + q.H[11] * Hm[2][b] + Ht[b];
+                break;
+            }
+            if (!g_xprop_logged) { g_xprop_logged = 1; logs("props: in the hand for its move\r\n"); flush_log(); }
+        } else {
+            uint32_t tm = mats + 64u * (uint32_t)x.anchor;
+            float Tm[3][3], Tt[3];
+            for (int a = 0; a < 3; a++) { for (int b = 0; b < 3; b++) Tm[a][b] = X86_MEMF32(tm + 16u * a + 4u * b); Tt[a] = X86_MEMF32(tm + 0x30u + 4u * a); }
+            for (int a = 0; a < 3; a++) for (int b = 0; b < 3; b++) M[a][b] = x.H[3 * a] * Tm[0][b] + x.H[3 * a + 1] * Tm[1][b] + x.H[3 * a + 2] * Tm[2][b];
+            for (int b = 0; b < 3; b++) T[b] = x.H[9] * Tm[0][b] + x.H[10] * Tm[1][b] + x.H[11] * Tm[2][b] + Tt[b];
+            // v155: strapped: the top stays where the anchor puts it, the bottom swings to where the low bone would put it
+            for (int si = 0; si < g_strapn[e]; si++) {
+                const PropStrap& q = g_strap[e][si];
+                if (q.bone != x.bone || (uint32_t)q.low >= nb) continue;
+                uint32_t lm = mats + 64u * (uint32_t)q.low;
+                float Lm[3][3], Lt[3], ML[3][3], TL[3];
+                for (int a = 0; a < 3; a++) { for (int b = 0; b < 3; b++) Lm[a][b] = X86_MEMF32(lm + 16u * a + 4u * b); Lt[a] = X86_MEMF32(lm + 0x30u + 4u * a); }
+                for (int a = 0; a < 3; a++) for (int b = 0; b < 3; b++) ML[a][b] = x.H[3 * a] * Lm[0][b] + x.H[3 * a + 1] * Lm[1][b] + x.H[3 * a + 2] * Lm[2][b];
+                for (int b = 0; b < 3; b++) TL[b] = x.H[9] * Lm[0][b] + x.H[10] * Lm[1][b] + x.H[11] * Lm[2][b] + Lt[b];
+                float A[3], Bn[3], Bw[3], u[3], w[3];
+                for (int b = 0; b < 3; b++) {
+                    A[b] = q.top[0] * M[0][b] + q.top[1] * M[1][b] + q.top[2] * M[2][b] + T[b];
+                    Bn[b] = q.bot[0] * M[0][b] + q.bot[1] * M[1][b] + q.bot[2] * M[2][b] + T[b];
+                    Bw[b] = q.bot[0] * ML[0][b] + q.bot[1] * ML[1][b] + q.bot[2] * ML[2][b] + TL[b];
+                    u[b] = Bn[b] - A[b]; w[b] = Bw[b] - A[b];
+                }
+                float lu = __builtin_sqrtf(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]), lw = __builtin_sqrtf(w[0] * w[0] + w[1] * w[1] + w[2] * w[2]);
+                if (lu < 1e-5f || lw < 1e-5f) continue;
+                for (int b = 0; b < 3; b++) { u[b] /= lu; w[b] /= lw; }
+                float k[3] = { u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0] }, c = u[0] * w[0] + u[1] * w[1] + u[2] * w[2];
+                if (c < -0.999f) continue;
+                // R (column form) turns u onto w: R = I + [k] + [k]^2 / (1 + c); row vectors take its transpose
+                float K[3][3] = { { 0.f, -k[2], k[1] }, { k[2], 0.f, -k[0] }, { -k[1], k[0], 0.f } }, R[3][3];
+                for (int a = 0; a < 3; a++) for (int b = 0; b < 3; b++) {
+                    float kk = K[a][0] * K[0][b] + K[a][1] * K[1][b] + K[a][2] * K[2][b];
+                    R[a][b] = (a == b ? 1.f : 0.f) + K[a][b] + kk / (1.f + c);
+                }
+                float N[3][3];
+                for (int a = 0; a < 3; a++) for (int b = 0; b < 3; b++) N[a][b] = M[a][0] * R[b][0] + M[a][1] * R[b][1] + M[a][2] * R[b][2];   // M R^T
+                for (int b = 0; b < 3; b++) { float pt = q.top[0] * N[0][b] + q.top[1] * N[1][b] + q.top[2] * N[2][b]; T[b] = A[b] - pt; }
+                for (int a = 0; a < 3; a++) for (int b = 0; b < 3; b++) M[a][b] = N[a][b];
+                break;
+            }
+        }
+        for (uint32_t a = 0; a < 3; a++) for (uint32_t b = 0; b < 3; b++) X86_MEMF32(m + 16u * a + 4u * b) = M[a][b];
+        for (uint32_t b = 0; b < 3; b++) X86_MEMF32(m + 0x30u + 4u * b) = T[b];
+        for (uint32_t b = 0; b < 3; b++) X86_MEMF32(at + 4u * b) = x.bind[0] * M[0][b] + x.bind[1] * M[1][b] + x.bind[2] * M[2][b] + T[b];
+    }
+}
+static int burst_cooling(uint8_t* base, GunState* s) {
+    if (reloading(base, s)) return 1;
+    if (!s || g_burst[s->entry].cooldown <= 0.f || !s->ready) return 0;
+    return (int32_t)(X86_MEM32(CLOCK) - s->ready) < 0;
+}
+
 // The gun entry of an actor: its entity name ("plr_<internal>" / "plr_alt<Internal>") matches an entry's, or -1.
+static int g_gunmiss_logged = 0;
 static int gun_entry(uint8_t* base, uint32_t actor) {
     for (uint32_t o = 0; o < 0x800u; o += 4) {
         if (X86_MEM8(actor + o) != 'p' || X86_MEM8(actor + o + 1) != 'l' || X86_MEM8(actor + o + 2) != 'r' || X86_MEM8(actor + o + 3) != '_') continue;
@@ -1592,16 +4629,70 @@ static int gun_entry(uint8_t* base, uint32_t actor) {
         for (; n < 32; n++) { t[n] = (char)X86_MEM8(actor + o + (uint32_t)n); if (!t[n]) break; }
         t[31] = 0;
         for (int e = 0; e < g_gunn; e++) if (ieq(t, (const char*)&g_gun[e][0xA0]) || ieq(t, (const char*)&g_gun[e][0xC0])) return e;
+        if (g_gunmiss_logged < 6) { g_gunmiss_logged++; logs("gun: actor "); logn(actor); logs(" is \""); logs(t); logs("\" (at +"); logn(o); logs("), no gun\r\n"); flush_log(); }
         return -1;
     }
     return -1;
 }
+// v164 (Alex: the power wall attack should home only within about 15 feet, else he just drops down): the wall attack's start
+// (sub_000D05B0) aims the dive at [ctl+0x450] - the opponent's place when one is more than 2 m below and 2 m out (no farthest
+// limit), else 40 m down and 40 m ahead - and the dive (sub_000D7890) steers to it until it gets there. For a character whose
+// .props says "walldive <m>", a power wall attack (motion 0x45) whose target is farther than that across (or that has no
+// opponent) is aimed nearly straight down instead (40 m down, 5 m ahead).
+static int g_walldive_logged = 0;
+X86_FUNC(sub_000D05B0) { g_gb = base;
+    uint32_t ctrl = ctx.ecx;
+    __imp__sub_000D05B0(ctx, base);
+    if (!g_gunn || !gptr(ctrl)) return;
+    uint32_t actor = X86_MEM32(ctrl + 0xF4u); int e = gptr(actor) ? gun_entry(base, actor) : -1;
+    if (e < 0 || !(g_walldive[e] > 0.f) || ck_motion(base, actor) != 0x45u) return;
+    float ax = X86_MEMF32(actor + 0xC0u), ay = X86_MEMF32(actor + 0xC4u), az = X86_MEMF32(actor + 0xC8u);
+    float dx = X86_MEMF32(ctrl + 0x450u) - ax, dy = X86_MEMF32(ctrl + 0x454u) - ay, dz = X86_MEMF32(ctrl + 0x458u) - az;
+    float across = __builtin_sqrtf(dx * dx + dy * dy); int none = dz < -39.f;
+    if (none) {      // v165: the game only takes an opponent more than 2 m below; a lower dive takes the nearest fighter below within range too
+        uint32_t best = 0; float bd = g_walldive[e];
+        for (int i = 0; i < 8; i++) { uint32_t f = g_ckF[i]; if (!gptr(f) || f == actor || !(X86_MEMF32(f + 0x330u) > 1.f) || !(X86_MEMF32(f + 0x32Cu) > 1.f)) continue;
+            float fx2 = X86_MEMF32(f + 0xC0u) - ax, fy2 = X86_MEMF32(f + 0xC4u) - ay, fz2 = X86_MEMF32(f + 0xC8u) - az; if (fz2 > -0.5f) continue;
+            float a2 = __builtin_sqrtf(fx2 * fx2 + fy2 * fy2); if (a2 <= bd && a2 > 0.5f) { bd = a2; best = f; } }
+        if (best) {
+            X86_MEMF32(ctrl + 0x450u) = X86_MEMF32(best + 0xC0u); X86_MEMF32(ctrl + 0x454u) = X86_MEMF32(best + 0xC4u); X86_MEMF32(ctrl + 0x458u) = X86_MEMF32(best + 0xC8u);
+            if (g_walldive_logged < 30) { g_walldive_logged++; logs("wall dive: opponent "); gl_logf(bd); logs(" m across, less than 2 m below - homes (v165)\r\n"); flush_log(); }
+            return;
+        }
+        if (g_walldive_logged < 30) { g_walldive_logged++; logs("wall dive: no opponent below in range - the normal dive (v166)\r\n"); flush_log(); }
+        return;      // v166: the game's own no-target dive (40 m down, 40 m ahead)
+    }
+    if (!none && across <= g_walldive[e]) { if (g_walldive_logged < 30) { g_walldive_logged++; logs("wall dive: opponent "); gl_logf(across); logs(" m across, homes\r\n"); flush_log(); } return; }
+    float fx = X86_MEMF32(actor + 0xA0u), fy = X86_MEMF32(actor + 0xA4u), fl = __builtin_sqrtf(fx * fx + fy * fy); if (fl > 0.001f) { fx /= fl; fy /= fl; } else { fx = fy = 0.f; }
+    X86_MEMF32(ctrl + 0x450u) = ax + fx * 40.f; X86_MEMF32(ctrl + 0x454u) = ay + fy * 40.f; X86_MEMF32(ctrl + 0x458u) = az - 40.f;   // v166: the game's no-target dive (was 5 m ahead, nearly straight down)
+    if (g_walldive_logged < 30) { g_walldive_logged++; logs("wall dive: "); if (none) logs("no opponent below"); else { logs("opponent "); gl_logf(across); logs(" m across"); } logs(" - out of range, the normal dive (no homing)\r\n"); flush_log(); }
+}
+// v156: a character whose .props says "nowallup" runs along walls (WallRunHoriz) but never straight up them: sub_000C5470 picks the
+// wall run when a wall-running fighter (ability 0x4000000) meets a wall - 1 along it, 2 up it - and its three callers (0xBC9D3,
+// 0xBDAA7, 0xBDFE8) start state 0x1a only for 2; a 2 is turned into 0 (no wall run, as for a wall he cannot run on).
+static int g_nowall_logged = 0;
+X86_FUNC(sub_000C5470) { g_gb = base;
+    uint32_t ctrl = ctx.ecx;
+    __imp__sub_000C5470(ctx, base);
+    if (ctx.eax == 2u && g_gunn) {
+        uint32_t actor = X86_MEM32(ctrl + 0xF4u); int e = gptr(actor) ? gun_entry(base, actor) : -1;
+        if (e >= 0 && g_nowallup[e]) { ctx.eax = 0; if (g_nowall_logged < 4) { g_nowall_logged++; logs("wall run: no run up the wall for this character (.props nowallup)\r\n"); flush_log(); } }
+    }
+}
+// v141: only actors that have a gun keep a state slot, so the stage's drawn objects (breakables, props) can no longer push a
+// fighter's gun state out of the 4 slots every frame (its draw progress was lost each time and the gun never came out); an
+// actor without a gun is looked up again on each call (a short scan), so one looked at too early is not left without its gun.
 static GunState* gun_state(uint8_t* base, uint32_t actor) {
-    for (int i = 0; i < 4; i++) if (g_gs[i].actor == actor) return g_gs[i].entry >= 0 ? &g_gs[i] : 0;
-    GunState& s = g_gs[g_gs_next++ & 3];
-    s.actor = actor; s.entry = gun_entry(base, actor); s.progress = 0.f; s.last = 0; s.attack = 0; s.shot = 0; s.ctrl = 0;
-    if (s.entry >= 0 && g_gun_logged < 4) { g_gun_logged++; logs("gun: actor "); logn(actor); logs(" has the gun of "); logs((const char*)&g_gun[s.entry][0xA0]); logs("\r\n"); flush_log(); }
-    return s.entry >= 0 ? &s : 0;
+    for (int i = 0; i < 4; i++) if (g_gs[i].actor == actor && g_gs[i].entry >= 0) return &g_gs[i];
+    int e = gun_entry(base, actor);
+    if (e < 0) return 0;
+    int k = -1;
+    for (int i = 0; i < 4 && k < 0; i++) if (!g_gs[i].actor || g_gs[i].entry < 0) k = i;
+    if (k < 0) k = g_gs_next++ & 3;
+    GunState& s = g_gs[k];
+    s.actor = actor; s.entry = e; s.progress = 0.f; s.last = 0; s.attack = 0; s.shot = 0; s.ctrl = 0; s.ready = 0; s.reload_due = 0; s.reload_end = 0; s.gren_thrown = 0;
+    if (g_gun_logged < 8) { g_gun_logged++; logs("gun: actor "); logn(actor); logs(" has the gun of "); logs((const char*)&g_gun[e][0xA0]); logs("\r\n"); flush_log(); }
+    return &s;
 }
 // skin matrix out = K (4 rows of 3) times skin matrix a, with a's translation (GameCube holstered)
 static void holstered(uint8_t* base, uint32_t out, int e, int ko, uint32_t a) {
@@ -1680,6 +4771,7 @@ static void apply_turn(uint8_t* base, uint32_t mats, uint32_t pos, int e, int mo
     V3 zero = v3(0.f, 0.f, 0.f);
     for (int b = 0; b < n && b < 128; b++) {
         if (!((g_gun[e][mo + (b >> 3)] >> (b & 7)) & 1)) continue;
+        if (g_burst[e].superthrow == 2 && g_prop[e].ok && b == g_prop[e].bone && !g_prop_held[e]) continue;   // v163: the holstered super throw gun stays in its holster, the arm turning without it
         uint32_t m = mats + 64u * (uint32_t)b;
         for (uint32_t r = 0; r < 4; r++) {
             uint32_t at = m + 0x10u * r;
@@ -1742,17 +4834,103 @@ static void reach(uint8_t* base, uint32_t model, int e, uint32_t gunm, float w) 
     V3 hp = xf(base, gv(e, 0x60), hand);
     apply_turn(base, mats, pos, e, 0x90, R, hp, n);
 }
-static int g_drawn_logged = 0;
+static int g_drawn_logged = 0; static int g_cutgun_logged = 0; static int g_gunnodes_logged = 0; static int g_throwgun_logged = 0; static float g_prop_bind[3] = { 0.644f, -0.022f, 1.643f };   // Daredevil's bone 39 at bind
 static void gun_pose(X86Context& ctx, uint8_t* base, uint32_t model, uint32_t actor) {
     GunState* s = gun_state(base, actor);
     if (!s) return;
     int e = s->entry;
     uint32_t data = X86_MEM32(model), mats = X86_MEM32(model + 0x64u), pos = X86_MEM32(model + 0xB0u);
-    if (!gptr(data) || !gptr(mats) || !gptr(pos) || X86_MEM8(data + 9u) < g_gun[e][3]) return;
+    if (!gptr(data) || !gptr(mats) || !gptr(pos) || X86_MEM8(data + 9u) < g_gun[e][3]) {
+        if (g_gunnodes_logged < 3) { g_gunnodes_logged++; logs("gun: model of "); logs((const char*)&g_gun[e][0xA0]); logs(" has "); logn(gptr(data) ? X86_MEM8(data + 9u) : 0); logs(" nodes, the gun needs "); logn(g_gun[e][3]); logs("\r\n"); flush_log(); }
+        return;
+    }
+    // v146: the grenade (a prop bone) shows in the hand only during the far super attack, until it is thrown; otherwise it is
+    // drawn shrunk to nothing inside the forearm
+    { int gb = g_burst[e].grenade;
+      if (gb > 0 && gb < (int)X86_MEM8(data + 9u)) {
+          uint32_t an = anim_of(base, actor), mo = gptr(an) ? X86_MEM32(an + 0x44u) : 0;
+          static uint32_t s_sja = 0; if (!s_sja) s_sja = ck_state(base, "SuperJumpAttack");   // v169: the air super throws it too (Punisher); 0 = not found yet
+          int throwing = gptr(an) && X86_MEM32(an + 0x48u) && (mo == 0x33u || (s_sja && mo == s_sja));
+          if (!throwing) s->gren_thrown = 0;
+          if (!throwing || s->gren_thrown) {
+              uint32_t m = mats + 64u * (uint32_t)gb, at = pos + 16u * (uint32_t)gb;
+              for (uint32_t r = 0; r < 3; r++) for (uint32_t c = 0; c < 3; c++) X86_MEMF32(m + 16u * r + 4u * c) = 0.f;
+              for (uint32_t c = 0; c < 3; c++) X86_MEMF32(m + 0x30u + 4u * c) = X86_MEMF32(at + 4u * c);
+          }
+      } }
+    props_pose(base, e, actor, data, mats, pos);   // v152
     uint32_t now = X86_MEM32(CLOCK), dt = s->last ? now - s->last : 0;
     if (dt > 100u) dt = 100u;
     s->last = now;
-    int on = g_zn ? z_live(ctx, base, actor, 128) != 0 : 0;
+    int on = (g_zn ? z_live(ctx, base, actor, 128) != 0 : 0) || reloading(base, s);
+    // v151: in the hand, at once, while a cutscene plays (the intro or victory clip holds it); put away by the usual reach after
+    if (g_burst[e].cutscene && X86_MEM32(CUT_STARTED) > X86_MEM32(CUT_FINISHED)) {
+        on = 1; s->progress = 1.f;
+        if (!g_cutgun_logged) { g_cutgun_logged = 1; logs("gun: in the hand for a cutscene\r\n"); flush_log(); }
+    }
+    // v145: a gun the super throw shoots is in the hand for the whole throw, at once (no reach to the holster mid-throw)
+    if (g_burst[e].superthrow) {
+        uint32_t an = anim_of(base, actor), mo = gptr(an) ? X86_MEM32(an + 0x44u) : 0;
+        int thr = gptr(an) && X86_MEM32(an + 0x48u) && mo >= 0xA2u && mo <= 0xA4u;
+        if (!thr && gptr(an) && X86_MEM32(an + 0x48u)) for (int i = 0; i < g_prop[e].nalso; i++) if (g_prop[e].ok && mo == (uint32_t)g_prop[e].also[i]) thr = 1;   // v155
+        int ah = -1; if (thr && gptr(an)) for (int i = 0; i < g_prop[e].nah; i++) if (g_prop[e].ok && mo == (uint32_t)g_prop[e].ah_mo[i]) ah = i;   // v173
+        if (g_burst[e].superthrow == 2) {
+            // v147: the super throw's own gun (bone 39) rides the hand during the throw and is shrunk to nothing otherwise; the gun stays holstered
+            const GunProp& q = g_prop[e];
+            g_prop_held[e] = thr;   // v163
+            const uint32_t pb = q.ok ? (uint32_t)q.bone : 39u;   // v154: the .gunprop "bone" (39 before)
+            if (pb < (uint32_t)X86_MEM8(data + 9u)) {
+                uint32_t m = mats + 64u * pb, at = pos + 16u * pb;
+                float M[3][3], T[3];
+                int placed_ok = 0;
+                if (thr && q.ok && 0) {   // v149: the throw itself aims the hand (ImperfectLab), so the gun just rides it
+                    // v148: aimed level straight ahead (the model's +y) from the hand, its top up: rows of B^T [f; z; f x z]
+                    const float f[3] = { 0.f, 1.f, 0.f }, z[3] = { 0.f, 0.f, 1.f }, sz[3] = { 1.f, 0.f, 0.f };   // f x z = (1,0,0)
+                    float s0[3] = { q.b[1] * q.u[2] - q.b[2] * q.u[1], q.b[2] * q.u[0] - q.b[0] * q.u[2], q.b[0] * q.u[1] - q.b[1] * q.u[0] };
+                    for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) M[i][j] = q.b[i] * f[j] + q.u[i] * z[j] + s0[i] * sz[j];
+                    uint32_t hm = mats + 64u * g_gun[e][1];
+                    float hw[3];
+                    for (uint32_t c = 0; c < 3; c++) hw[c] = q.hand[0] * X86_MEMF32(hm + 4u * c) + q.hand[1] * X86_MEMF32(hm + 0x10u + 4u * c) + q.hand[2] * X86_MEMF32(hm + 0x20u + 4u * c) + X86_MEMF32(hm + 0x30u + 4u * c);
+                    for (int c = 0; c < 3; c++) T[c] = hw[c] - (q.hand[0] * M[0][c] + q.hand[1] * M[1][c] + q.hand[2] * M[2][c]);
+                    placed_ok = 1;
+                    if (!g_throwgun_logged) { g_throwgun_logged = 1; logs("gun: the super throw's own gun aimed in the hand\r\n"); flush_log(); }
+                } else if (thr) {
+                    uint32_t hb = q.ok && q.handbone > 0 && q.handbone < (int)X86_MEM8(data + 9u) ? (uint32_t)q.handbone : (uint32_t)g_gun[e][1];
+                    if (ah >= 0 && q.ah_hand[ah] > 0 && q.ah_hand[ah] < (int)X86_MEM8(data + 9u)) hb = (uint32_t)q.ah_hand[ah];   // v173
+                    uint32_t hm = mats + 64u * hb;
+                    for (int i = 0; i < 3; i++) { for (int j = 0; j < 3; j++) M[i][j] = X86_MEMF32(hm + 16u * i + 4u * j); T[i] = X86_MEMF32(hm + 0x30u + 4u * i); }
+                    if (ah >= 0) {   // v173: H then the hand's skin matrix (as the .props grips)
+                        const float* H = q.ah_H[ah]; float Mm[3][3], Tt[3];
+                        for (int a = 0; a < 3; a++) for (int b2 = 0; b2 < 3; b2++) Mm[a][b2] = H[3 * a] * M[0][b2] + H[3 * a + 1] * M[1][b2] + H[3 * a + 2] * M[2][b2];
+                        for (int b2 = 0; b2 < 3; b2++) Tt[b2] = H[9] * M[0][b2] + H[10] * M[1][b2] + H[11] * M[2][b2] + T[b2];
+                        for (int a = 0; a < 3; a++) { for (int b2 = 0; b2 < 3; b2++) M[a][b2] = Mm[a][b2]; T[a] = Tt[a]; }
+                        static int s_ah_logged = 0; if (s_ah_logged < 2) { s_ah_logged++; logs("gun: super throw gun in its own hand for this move (alsohand)\r\n"); flush_log(); }
+                    }
+                    placed_ok = 1;
+                } else if (q.ok && q.thigh > 0 && q.thigh < (int)X86_MEM8(data + 9u)) {
+                    // v148: in the thigh holster: H then the thigh's skin matrix
+                    uint32_t tm = mats + 64u * (uint32_t)q.thigh;
+                    float Tm[3][3], Tt[3];
+                    for (int i = 0; i < 3; i++) { for (int j = 0; j < 3; j++) Tm[i][j] = X86_MEMF32(tm + 16u * i + 4u * j); Tt[i] = X86_MEMF32(tm + 0x30u + 4u * i); }
+                    for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) M[i][j] = q.H[3 * i] * Tm[0][j] + q.H[3 * i + 1] * Tm[1][j] + q.H[3 * i + 2] * Tm[2][j];
+                    for (int j = 0; j < 3; j++) T[j] = q.H[9] * Tm[0][j] + q.H[10] * Tm[1][j] + q.H[11] * Tm[2][j] + Tt[j];
+                    placed_ok = 1;
+                }
+                if (placed_ok) {
+                    for (uint32_t r = 0; r < 3; r++) for (uint32_t c = 0; c < 3; c++) X86_MEMF32(m + 16u * r + 4u * c) = M[r][c];
+                    for (uint32_t c = 0; c < 3; c++) X86_MEMF32(m + 0x30u + 4u * c) = T[c];
+                    float x = q.ok ? q.bind[0] : g_prop_bind[0], y = q.ok ? q.bind[1] : g_prop_bind[1], zz = q.ok ? q.bind[2] : g_prop_bind[2];
+                    for (uint32_t c = 0; c < 3; c++) X86_MEMF32(at + 4u * c) = x * M[0][c] + y * M[1][c] + zz * M[2][c] + T[c];
+                } else {
+                    for (uint32_t r = 0; r < 3; r++) for (uint32_t c = 0; c < 3; c++) X86_MEMF32(m + 16u * r + 4u * c) = 0.f;
+                    for (uint32_t c = 0; c < 3; c++) X86_MEMF32(m + 0x30u + 4u * c) = X86_MEMF32(at + 4u * c);
+                }
+            }
+        } else if (thr) {
+            on = 1; s->progress = 1.f;
+            if (!g_throwgun_logged) { g_throwgun_logged = 1; logs("gun: drawn for the super throw\r\n"); flush_log(); }
+        }
+    }
     float step = (float)dt * gf(e, 0x6C), p = s->progress + (on ? step : -step);
     if (p > 1.f) p = 1.f;
     if (p < 0.f) p = 0.f;
@@ -1807,7 +4985,7 @@ X86_FUNC(sub_0009F910) { g_gb = base;
     if (!s || !(g_zn && z_live(ctx, base, actor, 128))) { __imp__sub_0009F910(ctx, base); return; }
     int e = s->entry;
     float cost = gf(e, 8);
-    if (s->progress < 1.f || energy(ctx, base, actor) < cost) { ctx.eax = 0xFFFFFFFFu; ctx.esp += 4u + 0x18u; return; }   // nothing plays
+    if (s->progress < 1.f || burst_cooling(base, s) || energy(ctx, base, actor) < cost) { ctx.eax = 0xFFFFFFFFu; ctx.esp += 4u + 0x18u; return; }   // nothing plays
     use_energy(ctx, base, actor, cost);
     uint32_t shot = (motion <= 0x36u || motion == 0x60u || motion == 0x61u) ? SHOT_GROUND : SHOT_AIR;
     X86_MEM32(ctx.esp + 4u) = shot;
@@ -1819,6 +4997,7 @@ X86_FUNC(sub_0009F910) { g_gb = base;
         if (g_shot_logged < 6) { g_shot_logged++; logs("gun: shot for attack "); logn(motion); logs(shot == SHOT_GROUND ? " (ground)\r\n" : " (air)\r\n"); flush_log(); }
     } else if (g_shot_logged < 6) { g_shot_logged++; logs("gun: the shot motion did not play (missing from the motion set?)\r\n"); flush_log(); }
 }
+static const uint32_t SHOT_RELOAD = 0x152u;   // action5: the gun's reload (v144), mixed over the stand, walk or run
 static const uint32_t SHOT_RUN = 0x150u, SHOT_WALK = 0x151u, ST_STAND = 2u, ST_WALK = 3u, ST_RUN = 4u;
 static const uint32_t PICK = 0x429u, PICK2 = 0x42Au, MUZZLE_AT = 0x42Bu, MUZZLE_KIND_AT = 0x42Cu, MAGIC_COST = 0x434u;
 static GunState* gun_known(uint32_t actor) { for (int i = 0; i < 4; i++) if (g_gs[i].actor == actor && g_gs[i].entry >= 0) return &g_gs[i]; return 0; }
@@ -1827,14 +5006,14 @@ static int ground_shot(uint8_t* base, uint32_t actor) {
     uint32_t a = anim_of(base, actor);
     if (!gptr(a) || !X86_MEM32(a + 0x48u)) return 0;
     uint32_t m = X86_MEM32(a + 0x44u);
-    return m == SHOT_GROUND || m == SHOT_RUN || m == SHOT_WALK;
+    return m == SHOT_GROUND || m == SHOT_RUN || m == SHOT_WALK || m == SHOT_RELOAD;
 }
 static int any_shot(uint8_t* base, GunState* s) { return ground_shot(base, s->actor) || shooting(base, s) || (anim_of(base, s->actor) && X86_MEM32(anim_of(base, s->actor) + 0x44u) == SHOT_AIR && X86_MEM32(anim_of(base, s->actor) + 0x48u)); }
 static int in_move_state(uint8_t* base, uint32_t ctrl) { uint8_t st = X86_MEM8(ctrl + 0x18u); return st >= ST_STAND && st <= ST_RUN; }
 // drawn and the shot's energy taken (GameCube charge)
 static int charge(X86Context& ctx, uint8_t* base, GunState* s) {
     float cost = gf(s->entry, 8);
-    if (s->progress < 1.f || energy(ctx, base, s->actor) < cost) return 0;
+    if (s->progress < 1.f || burst_cooling(base, s) || energy(ctx, base, s->actor) < cost) return 0;
     use_energy(ctx, base, s->actor, cost);
     return 1;
 }
@@ -1848,11 +5027,38 @@ static uint32_t call_play(X86Context& ctx, uint8_t* base, uint32_t actor, uint32
     ctx = saved;
     return r;
 }
-static int g_move_logged = 0, g_event_logged = 0;
+static int g_move_logged = 0, g_event_logged = 0, g_reload_logged = 0;
 // GameCube gun_pressed: while the gun is drawn the ranged attack (1) is never pressed and attack (2) isn't during a shot. In Stand,
 // Walk and Run an attack plays the shot here (the arm aimed over the stand, walk or run) and answers no, so the actor moves on.
+// v133 (Alex: "The throw crashed the game", Black Widow's new rana throw): marvelnemesis.log "exception C0000005 ... read guest
+// 00000018" in sub_00040760 called from sub_0008D490 (a controller's line-of-sight ray, 0x440D0 flags 0x1F, called every frame from
+// sub_000830xx): the ray hit something whose shape pointer [hit+0x30] is 0 and the game reads its type byte. Now: no shape = no
+// owner (returns 0, which the caller takes as "not my target"). Logged with the caller and the first ones' details.
+static uint32_t g_nullhit = 0;
+X86_FUNC(sub_00040760) {
+    if (X86_MEM32(ctx.ecx + 0x30u) == 0u) {
+        if (g_nullhit < 12u) { g_nullhit++; logs("ray guard: a hit with no shape (caller "); logx(X86_MEM32(ctx.esp)); logs(", hit "); logx(ctx.ecx); logs(") - taken as no owner\r\n"); flush_log(); }
+        ctx.eax = 0; ctx.esp += 4u; return;
+    }
+    __imp__sub_00040760(ctx, base);
+}
 X86_FUNC(sub_000B2F70) { g_gb = base;
     uint32_t ctrl = ctx.ecx, action = X86_MEM32(ctx.esp + 4u), actor = X86_MEM32(ctrl + 0xF4u);
+    if (g_ck.phase && gptr(actor) && (actor == g_ck.att || actor == g_ck.vic)) { ctx.eax = 0; ctx.esp += 8u; return; }      // v131: no buttons during the chair move
+    // v144: the reload a burst left due plays once the shot is over and the fighter stands, walks or runs (after landing from an air shot)
+    if (g_gunn && gptr(actor)) {
+        GunState* r = gun_known(actor);
+        if (r && r->reload_due && in_move_state(base, ctrl)) {
+            uint32_t a = anim_of(base, actor), m = gptr(a) ? X86_MEM32(a + 0x44u) : 0;
+            int busy = gptr(a) && X86_MEM32(a + 0x48u) && (m == SHOT_GROUND || m == SHOT_RUN || m == SHOT_WALK || m == SHOT_AIR);
+            if (!busy) {
+                uint32_t got = call_play(ctx, base, actor, SHOT_RELOAD);
+                r->reload_due = 0; r->shot = SHOT_RELOAD; r->ctrl = ctrl;
+                r->reload_end = X86_MEM32(CLOCK) + (uint32_t)(g_burst[r->entry].reload * 1000.f); if (!r->reload_end) r->reload_end = 1;
+                if (g_reload_logged < 4) { g_reload_logged++; logs(got == 0xFFFFFFFFu ? "gun: the reload did not play (action5 missing from the motion set?)\r\n" : "gun: reload\r\n"); flush_log(); }
+            }
+        }
+    }
     if (g_shn && action == 1u && gptr(actor) && shield_away(base, actor)) { __imp__sub_000B2F70(ctx, base); ctx.eax = 0; return; }
     GunState* s = (g_gunn && (action == 1u || action == 2u) && gptr(actor)) ? gun_known(actor) : 0;
     if (!s || !(g_zn && z_live(ctx, base, actor, 128))) { __imp__sub_000B2F70(ctx, base); return; }
@@ -1894,6 +5100,94 @@ X86_FUNC(sub_000BFB40) { g_gb = base;
     }
     __imp__sub_000BFB40(ctx, base);
 }
+// v142: a gun's bullets go straight out along the aim, as the shot pose holds the gun, instead of turning to the opponent. The
+// launch (sub_000CCD90) aims a projectile from its marker at a target: the locked-on one when its first argument asks, else one
+// picked in a cone in front (sub_000CADF0); with no target it flies along the fighter's facing, where the shot pose points the
+// barrel. A launch from the gun's muzzle (marker 3 of kind 0x15) of a fighter with a gun asks for no lock-on and gets no pick.
+static int g_gun_noaim = 0, g_noaim_logged = 0, g_gren_logged = 0;
+X86_FUNC(sub_000CADF0) { g_gb = base;
+    if (g_gun_noaim) { ctx.eax = 0; ctx.esp += 4u + 0x14u; return; }
+    __imp__sub_000CADF0(ctx, base);
+}
+X86_FUNC(sub_000CCD90) { g_gb = base;
+    uint32_t ctrl = ctx.ecx, actor = 0;
+    if (g_gunn && gptr(ctrl) && X86_MEM8(ctrl + MUZZLE_AT) == 4 && X86_MEM8(ctrl + MUZZLE_KIND_AT) == 0x15 && gptr(X86_MEM32(ctrl + 0xF4u))) {
+        GunState* gs = gun_known(X86_MEM32(ctrl + 0xF4u));
+        if (gs && g_burst[gs->entry].grenade > 0) {
+            gs->gren_thrown = 1;
+            X86_MEM8(ctrl + PICK2) = 1;   // v168: the throw's launch effect is field 95 (none), so the gun's muzzle flash (field 94) stays off the grenade
+            if (!g_gren_logged) { g_gren_logged = 1; logs("gun: grenade thrown\r\n"); flush_log(); }
+        }
+    }
+    int gunshot = g_gunn && gptr(ctrl) && (X86_MEM8(ctrl + MUZZLE_AT) == 3 || X86_MEM8(ctrl + MUZZLE_AT) == 5) && X86_MEM8(ctrl + MUZZLE_KIND_AT) == 0x15 && gptr(actor = X86_MEM32(ctrl + 0xF4u)) && gun_known(actor);
+    if (!gunshot) { __imp__sub_000CCD90(ctx, base); return; }
+    X86_MEM32(ctx.esp + 4u) = 0u;
+    GunState* s = gun_known(actor);
+    const GunBurst& b = g_burst[s->entry];
+    uint32_t tan_ = anim_of(base, actor), tmo = gptr(tan_) ? X86_MEM32(tan_ + 0x44u) : 0;
+    int throwing = b.superthrow && tmo >= 0xA2u && tmo <= 0xA4u;   // the super throw's shot fires whatever the cooldown
+    int prop_shot = X86_MEM8(ctrl + MUZZLE_AT) == 5;   // v155: the super throw's own gun (also in its other move) fires whatever the cooldown
+    if (!throwing && !prop_shot && b.cooldown > 0.f && burst_cooling(base, s)) { ctx.eax = 0; ctx.esp += 4u + 0x10u; return; }   // a second bullet event of the same shot   // v147: the super throw's own gun fires one bullet and leaves the gun's cooldown and reload alone
+    int n = (b.pellets > 1 && !prop_shot) ? b.pellets : 1;
+    static int g_propshot_logged = 0;
+    if (throwing && !prop_shot && g_propshot_logged < 6) { g_propshot_logged++; logs("gun: super throw shot from the gun's own muzzle (marker "); logn(X86_MEM8(ctrl + MUZZLE_AT)); logs("), pick "); logn(X86_MEM8(ctrl + PICK)); logs("\r\n"); flush_log(); }
+    if (prop_shot) {   // v158: the super throw state never reads its clip's pick event (the gun's 86 was left from the last shot), so the prop shot names its own: index 3 = PLAYER field 93
+        if (g_propshot_logged < 6) { g_propshot_logged++; logs("gun: own-gun shot (motion "); logn(tmo); logs("), pick was "); logn(X86_MEM8(ctrl + PICK)); logs(", launching field 93\r\n"); flush_log(); }
+        X86_MEM8(ctrl + PICK) = 3; X86_MEMF32(ctrl + MAGIC_COST) = 0.f;
+        X86_MEM8(ctrl + PICK2) = 0;   // v168: its launch effect is field 94 (Punisher's muzzle flash), at its own muzzle (marker 5)
+        // v161: in the super throw the bullet flies off and never reaches the fighter being thrown (roster.log: no damage line after a
+        // motion 162 shot), so the shot's health comes off the nearest other fighter here: health - throwshot (not below 1, as the
+        // chair kick), the shield no higher than the health left (the HUD draws the shield over the health).
+        if (throwing && g_throwshot[s->entry] > 0.f) {
+            float ax = X86_MEMF32(actor + 0xC0u), ay = X86_MEMF32(actor + 0xC4u), az = X86_MEMF32(actor + 0xC8u), best = 64.f; uint32_t vic = 0;
+            for (int i = 0; i < 8; i++) { uint32_t e2 = g_ckF[i]; if (!gptr(e2) || e2 == actor || !(X86_MEMF32(e2 + 0x330u) > 1.f) || !(X86_MEMF32(e2 + 0x32Cu) > 1.f)) continue;
+                float dx = X86_MEMF32(e2 + 0xC0u) - ax, dy = X86_MEMF32(e2 + 0xC4u) - ay, dz = X86_MEMF32(e2 + 0xC8u) - az, d2 = dx * dx + dy * dy + dz * dz;
+                if (d2 < best) { best = d2; vic = e2; } }
+            if (vic) {
+                float hp = X86_MEMF32(vic + 0x32Cu), sh = X86_MEMF32(vic + 0x33Cu), nh = hp - g_throwshot[s->entry]; if (nh < 1.f) nh = 1.f;
+                X86_MEMF32(vic + 0x32Cu) = nh; if (sh > nh) X86_MEMF32(vic + 0x33Cu) = nh;
+                logs("gun: super throw shot hits the thrown fighter: health "); gl_logf(hp); logs(" -> "); gl_logf(nh); logs(", shield "); gl_logf(sh); logs(" -> "); gl_logf(X86_MEMF32(vic + 0x33Cu)); logs("\r\n"); flush_log();
+            } else { logs("gun: super throw shot - no fighter within 8 m\r\n"); flush_log(); }
+        }
+    }   // v157: its own projectile (pick 4, field 93) costs nothing beyond the move, as pick 86 does
+    uint32_t fw = actor + 160u;   // the facing: row 1 of the actor's matrix (+0x90), which a launch with no target flies along
+    float f0[3] = { X86_MEMF32(fw), X86_MEMF32(fw + 4u), X86_MEMF32(fw + 8u) };
+    uint8_t keep[16]; for (uint32_t k = 0; k < 16; k++) keep[k] = X86_MEM8(ctrl + PICK + k);
+    uint32_t args[4]; for (uint32_t k = 0; k < 4; k++) args[k] = X86_MEM32(ctx.esp + 4u + 4u * k);
+    X86Context saved = ctx;
+    float half = (float)(n - 1) * 0.5f, rad = b.spread * 0.0174533f;
+    // v167 (Alex: the super throw's bullet should go diagonally up, not straight forward): .props "throwshotangle <degrees>" tilts
+    // the facing the launch flies along up by that angle for the super throw's own-gun shot (motions 0xA2-0xA4 only)
+    if (prop_shot && throwing && g_throwangle[s->entry] != 0.f) {
+        float L = __builtin_sqrtf(f0[0] * f0[0] + f0[1] * f0[1] + f0[2] * f0[2]), h = __builtin_sqrtf(f0[0] * f0[0] + f0[1] * f0[1]);
+        float an = g_throwangle[s->entry] * 0.0174533f, an2 = an * an, sa = an * (1.f - an2 / 6.f * (1.f - an2 / 20.f * (1.f - an2 / 42.f * (1.f - an2 / 72.f)))), ca = 1.f - an2 / 2.f * (1.f - an2 / 12.f * (1.f - an2 / 30.f * (1.f - an2 / 56.f)));   // Taylor (no libm in the DLL), good to 1e-5 up to 90 degrees
+        if (h > 1e-6f) { X86_MEMF32(fw) = f0[0] / h * ca * L; X86_MEMF32(fw + 4u) = f0[1] / h * ca * L; X86_MEMF32(fw + 8u) = sa * L; }
+        static int g_tilt_logged = 0; if (g_tilt_logged < 6) { g_tilt_logged++; logs("gun: super throw shot tilted up "); gl_logf(g_throwangle[s->entry]); logs(" degrees\r\n"); flush_log(); }
+    }
+    g_gun_noaim = 1;
+    for (int i = 0; i < n; i++) {
+        if (i) {
+            ctx = saved;
+            for (uint32_t k = 0; k < 16; k++) X86_MEM8(ctrl + PICK + k) = keep[k];
+            X86_MEMF32(ctrl + MAGIC_COST) = 0.f;
+            for (uint32_t k = 0; k < 4; k++) X86_MEM32(ctx.esp + 4u + 4u * k) = args[k];
+            // pellet i (the first goes straight): its place in the fan, nearest the middle first, with a little rise or dip
+            int j = (i + 1) / 2, side = (i & 1) ? 1 : -1;
+            float k = half > 0.f ? (float)j / (half + 0.5f) : 0.f, a = side * k * rad, tq = a + a * a * a * (1.f / 3.f);
+            float pv = ((i % 3) - 1) * 0.25f * rad;
+            // turn the facing about the vertical by a (its tan), then tilt it by pv
+            float x = f0[0] - tq * f0[1], y = f0[1] + tq * f0[0], z = f0[2] + pv;
+            float l = __builtin_sqrtf(x * x + y * y + z * z), L = __builtin_sqrtf(f0[0] * f0[0] + f0[1] * f0[1] + f0[2] * f0[2]);
+            if (l > 1e-6f) { X86_MEMF32(fw) = x * L / l; X86_MEMF32(fw + 4u) = y * L / l; X86_MEMF32(fw + 8u) = z * L / l; }
+        }
+        __imp__sub_000CCD90(ctx, base);
+    }
+    g_gun_noaim = 0;
+    X86_MEMF32(fw) = f0[0]; X86_MEMF32(fw + 4u) = f0[1]; X86_MEMF32(fw + 8u) = f0[2];
+    if (!prop_shot && b.cooldown > 0.f) { s->ready = X86_MEM32(CLOCK) + (uint32_t)(b.cooldown * 1000.f); if (!s->ready) s->ready = 1; }
+    if (!prop_shot && b.reload > 0.f) { s->reload_due = 1; s->reload_end = 0; }
+    if (g_noaim_logged < 4) { g_noaim_logged++; logs("gun: "); logn((uint32_t)n); logs(n > 1 ? " bullets launched straight out in a fan\r\n" : " bullet launched straight out (no aim at the opponent)\r\n"); flush_log(); }
+}
 // GameCube gun_stop: in Stand, Walk and Run a ground shot plays on, so starting, stopping or slowing a run doesn't cut it off.
 X86_FUNC(sub_00030B00) { g_gb = base;
     uint32_t actor = ctx.ecx; GunState* s;
@@ -1906,10 +5200,14 @@ X86_FUNC(sub_00045A60) { g_gb = base;
     if (g_gunn && X86_MEMF32(ctx.esp + 4u) > 0.f && (s = gun_known(actor)) && s->progress > 0.f) { ctx.esp += 8u; return; }
     __imp__sub_00045A60(ctx, base);
 }
+static int g_gunpose_logged = 0;
 X86_FUNC(sub_0020F7D0) { g_gb = base;
     uint32_t model = ctx.ecx, actor = g_draw_actor;
     __imp__sub_0020F7D0(ctx, base);
     if (g_gunn && actor && gptr(actor) && X86_MEM32(actor + 0x1CCu) == model) gun_pose(ctx, base, model, actor);
+    else if (g_gunn && actor && gptr(actor) && g_gunpose_logged < 4 && X86_MEM8(actor + 212u) == 'p' && X86_MEM8(actor + 213u) == 'l' && X86_MEM8(actor + 214u) == 'r') {
+        g_gunpose_logged++; logs("gun: a fighter's model drawn that is not its +0x1CC model, actor "); logn(actor); logs("\r\n"); flush_log();
+    }
     if (g_shn && actor && gptr(actor) && X86_MEM32(actor + 0x1CCu) == model) shield_pose(base, model, actor);
 }
 
@@ -1918,7 +5216,7 @@ static int g_held_logged = 0;
 X86_FUNC(sub_0020A210) { g_gb = base;
     uint32_t m = X86_MEM32(ctx.esp + 4u);
     g_draw_actor = m >= 0x90u ? m - 0x90u : 0;
-    if (g_zn && g_zmem && m) {
+    if (g_zmem && m) {
         ZSize* r = 0;
         for (int i = 0; i < 2; i++) if (g_size[i].actor && g_size[i].actor + 0x90u == m) r = &g_size[i];
         float k = 1.f;
@@ -2035,6 +5333,8 @@ X86_EXTERN_FUNC(__imp__sub_0023BE30);
 X86_EXTERN_FUNC(__imp__sub_000DADE0);
 X86_EXTERN_FUNC(sub_00213360);
 X86_EXTERN_FUNC(sub_00214300);
+X86_EXTERN_FUNC(sub_00037C00);
+X86_EXTERN_FUNC(sub_000379F0);      // v78: 0x379F0(a, actor, c, d) ret 16: places the camera behind `actor` (0 = its own +0x1F4) at once      // v76: tSimCamera::Snap (this = the camera; no arguments) = 0x379F0(0, 0, 0, 0): focus (+176) = the followed actor's position, yaw from its facing, position (+912) and look-at (+192) worked out at once
 X86_EXTERN_FUNC(sub_0004CFE0);
 X86_EXTERN_FUNC(sub_0020A7D0);
 X86_EXTERN_FUNC(sub_000440D0);
@@ -2069,7 +5369,7 @@ static void laser_init() {
     }
 }
 // guest calls: args pushed last first, a return slot, ecx = this; returns eax (and st0 in *f when asked)
-static uint32_t gcall(X86Context& ctx, uint8_t* base, X86Func* fn, uint32_t target, uint32_t self, const uint32_t* a, int n, float* f = 0) {
+static uint32_t gcall(X86Context& ctx, uint8_t* base, X86Func* fn, uint32_t target, uint32_t self, const uint32_t* a, int n, float* f) {
     X86Context saved = ctx;
     for (int i = n - 1; i >= 0; i--) X86_PUSH32(a[i]);
     X86_PUSH32(0u);
@@ -2079,6 +5379,66 @@ static uint32_t gcall(X86Context& ctx, uint8_t* base, X86Func* fn, uint32_t targ
     if (f) *f = (float)X87_ST(0);
     ctx = saved;
     return r;
+}
+// ---- v159: grenade fuse and piercing bullets ----
+// A projectile (vtable 0x410840, kind byte +0x10 = 4) keeps its flags at +0x2A0 (PROJECT_FLAGS) and its explosion's name inline at
+// +0x2C0. On a hit (sub_000A4930 -> 0xA4818) it explodes (sub_000A3B90(this, 0) ret 4: once, flag 0x400000, spawns the explosion at
+// its matrix +0x90) when flag 4 is set, or flag 2 and the thing hit is a fighter, then sub_000ABAC0(this, 0, 0) ret 8 removes it.
+// Its timer (entity +0x38) going off in the logic pass (sub_00063EB0 -> sub_00063DC0) explodes it only with flag 1 and a timer set;
+// Punisher's grenade (flags 0x10003) never got there. So: each grenade of a character with .props "fuse <ms>" (its explosion named
+// exp_<internal>Grenade) is timed from when the logic pass first sees it, and explodes and goes when the fuse runs out.
+struct GrFuse { uint32_t obj, t0; };
+static GrFuse g_gr[16]; static int g_gr_logged = 0;
+static int gr_entry(uint8_t* base, uint32_t e) {      // the gun entry whose grenade this projectile is, or -1
+    char nm[32]; for (uint32_t i = 0; i < 31; i++) { nm[i] = (char)X86_MEM8(e + 0x2C0u + i); if (!nm[i]) break; } nm[31] = 0;
+    if (nm[0] != 'e' || nm[1] != 'x' || nm[2] != 'p' || nm[3] != '_') return -1;
+    for (int g = 0; g < g_gunn; g++) {
+        if (!g_fuse[g]) continue;
+        const char* in = (const char*)&g_gun[g][0xA0]; if (in[0] == 'p' && in[1] == 'l' && in[2] == 'r' && in[3] == '_') in += 4;
+        char want[48] = "exp_"; uint32_t k = 4; for (uint32_t i = 0; in[i] && k < 36; i++) want[k++] = in[i];
+        const char* tail = "Grenade"; for (uint32_t i = 0; tail[i]; i++) want[k++] = tail[i]; want[k] = 0;
+        if (ieq(nm, want)) return g;
+    }
+    return -1;
+}
+static void gr_tick(X86Context& ctx, uint8_t* base, uint32_t e) {
+    if (!g_gunn || !gptr(e) || X86_MEM8(e + 0x10u) != 4u) return;
+    if ((X86_MEM32(e + 0x3Cu) & 0x1000000u) || (X86_MEM32(e + 0x2A0u) & 0x400000u)) return;
+    int g = gr_entry(base, e); if (g < 0) return;
+    uint32_t now = X86_MEM32(CLOCK); int k = -1, freeK = -1;
+    for (int i = 0; i < 16; i++) { if (g_gr[i].obj == e) k = i; else if (freeK < 0 && (!g_gr[i].obj || now - g_gr[i].t0 > 60000u)) freeK = i; }
+    if (k < 0) { if (freeK < 0) return; k = freeK; g_gr[k].obj = e; g_gr[k].t0 = now; if (g_gr_logged < 8) { g_gr_logged++; logs("fuse: grenade "); logx(e); logs(" lit\r\n"); flush_log(); } return; }
+    if (now - g_gr[k].t0 < (uint32_t)g_fuse[g]) return;
+    g_gr[k].obj = 0;
+    uint32_t a1[1] = { 0u }, a2[2] = { 0u, 0u };
+    gcall(ctx, base, 0, 0xA3B90u, e, a1, 1);
+    gcall(ctx, base, 0, 0xABAC0u, e, a2, 2);
+    if (g_gr_logged < 16) { g_gr_logged++; logs("fuse: grenade "); logx(e); logs(" went off on its fuse\r\n"); flush_log(); }
+}
+// Damage (sub_00030510, victim in ecx; attacker, 1, type, damage, point, dir, flags, 1, 0.f, 0, 0, 0xff, 0xff, ret 0x34 -> st0): for a
+// fighter the health (+0x32C) loses damage x 0.3 (GLOBALS 3) and the shield (+0x33C) the damage, anything past the shield going to
+// health too (xbe 0x3075A). A projectile named in a .props "pierce" (its name inline at +212, as an actor's) hits with the shield
+// held at 0 and the damage / 1.3, so the health loses the damage and the shield is left as it was.
+X86_EXTERN_FUNC(__imp__sub_00030510);
+static int g_dmg_logged = 0;
+X86_FUNC(sub_00030510) { g_gb = base;
+    uint32_t v = ctx.ecx, att = X86_MEM32(ctx.esp + 4u);
+    int pierce = 0, shot = 0; char an[32]; an[0] = 0;
+    if (g_gunn && gptr(v) && X86_MEM8(v + 0x10u) == 7u && gptr(att) && X86_MEM8(att + 0x10u) == 4u) {
+        shot = 1;
+        for (uint32_t i = 0; i < 31; i++) { an[i] = (char)X86_MEM8(att + 212u + i); if (!an[i]) break; } an[31] = 0;
+        for (int g = 0; g < g_gunn; g++) if (g_pierce[g][0] && ieq(an, g_pierce[g])) pierce = 1;
+    }
+    if (!shot) { __imp__sub_00030510(ctx, base); return; }
+    for (uint32_t i = 0; an[i]; i++) if (an[i] < 32 || an[i] > 126) { an[i] = 0; break; }
+    float hp0 = X86_MEMF32(v + 0x32Cu), sh0 = X86_MEMF32(v + 0x33Cu), dmg = X86_MEMF32(ctx.esp + 0x10u);
+    if (pierce) { X86_MEMF32(v + 0x33Cu) = 0.f; X86_MEMF32(ctx.esp + 0x10u) = dmg / 1.3f; }
+    __imp__sub_00030510(ctx, base);
+    if (pierce) {   // v160: the shield never sits above the health (the HUD draws the shield over the health, so a piercing hit left the bar full)
+        float hp1 = X86_MEMF32(v + 0x32Cu), cap = hp1 > 0.f ? hp1 : 0.f;
+        X86_MEMF32(v + 0x33Cu) = sh0 < cap ? sh0 : cap;
+    }
+    if (g_dmg_logged < 24) { g_dmg_logged++; logs("damage: "); logs(an); logs(pierce ? " (pierce)" : ""); logs(" dmg "); gl_logf(dmg); logs(" health "); gl_logf(hp0); logs(" -> "); gl_logf(X86_MEMF32(v + 0x32Cu)); logs(", shield "); gl_logf(sh0); logs(" -> "); gl_logf(X86_MEMF32(v + 0x33Cu)); logs("\r\n"); flush_log(); }
 }
 static int laser_entry(uint8_t* base, uint32_t actor, uint32_t* alt) {
     for (int i = 0; i < 8; i++) if (g_lname[i].actor == actor) { *alt = g_lname[i].alt; return g_lname[i].entry; }
@@ -2456,6 +5816,1014 @@ static void health_tick(X86Context& ctx, uint8_t* base, uint32_t actor) {
 }
 
 
+// ---- size objects (v53; Pym Lab's Pym Particle lockers) ----
+// A stage object whose model name contains "pymgrow" or "pymshrink" (noted in sub_000A5DC0 as its collision is built) changes the
+// size of a character that is KNOCKED INTO it: one that lost health in the last 1.2 s and is within 1.9 m of the object (level
+// with it, 3 m up or down). Grow = 1.6 x, shrink = 0.5 x, for 20 s, then back; a new knock restarts it or swaps it. The size is the
+// Z button's (ZSize: drawn size, radius, height). Switch off: mods\turlin_no_size_objects.txt.
+static const float PYM_GROW = 1.6f, PYM_SHRINK = 0.5f, PYM_REACH = 1.9f; static const uint32_t PYM_MS = 20000u, PYM_HURT_MS = 1200u, PYM_AGAIN_MS = 2500u;
+struct PymA { uint32_t actor; float hp; uint32_t hurt, until, again, seen, fix; float tgt[3]; uint32_t resp; };
+static PymA g_pa[4]; static int g_pym_off = -1, g_pym_log = 0;
+static bool pym_pos(uint8_t* base, uint32_t obj, float* o) {
+    if (!gptr(obj)) return false;
+    char nm[48]; sh_name(base, sh_model(base, obj), nm);
+    if (!sh_has(nm, "pym")) return false;      // not ours any more (another match)
+    uint32_t b = X86_MEM32(obj + 408u), m = gptr(b) ? X86_MEM32(b + 80u) : 0;
+    if (!gptr(m)) return false;
+    for (int k = 0; k < 3; k++) o[k] = X86_MEMF32(m + 96u + 4u * k);
+    return sh_ok(o[0]) && sh_ok(o[1]) && sh_ok(o[2]);
+}
+// ---- the tunnel (v55; Pym Lab's quantum tunnel) ----
+// Objects named "pymtunnel" (the device), "pymhome" (the middle of the fighting floor) and "pymdest" (the middle of another place's
+// floor, any number). A character knocked into the tunnel (hurt in the last 1.2 s, within 4.6 m) sends EVERY character to a random
+// destination, each keeping its place relative to the middle (at most 6 m out); after 30 s they all come back the same way.
+// A move = the same shift on the character's matrix (actor+0x90) and on its rigid body's motion ([[actor+0x198]+0x50]: origin
+// +0x60, swept centres of mass +0x70 / +0x80), its speed zeroed. A burst (pymTunnelFX) plays on each character, leaving and arriving.
+static const float PYM_TUNNEL_REACH = 4.6f, PYM_KEEP = 6.f; static const uint32_t PYM_AWAY_MS = 30000u, PYM_TRAVEL_AGAIN_MS = 6000u;
+struct PymTravel { int away; uint32_t until, again, camfix; float home[3], dest[3]; uint32_t destid, back; };
+static PymTravel g_tv; static int g_tv_log = 0; static uint32_t g_tv_last = 0;      // v91: when the last tunnel trip happened
+// v84: the warp comes PYM_WARP_DELAY_MS after the trigger (Alex: "delay the warp by a few seconds after the trigger"): the trigger
+// shows TIME TRAVEL INITIATED at once and the warp itself (both ways) waits; the arrival card follows the warp.
+static const uint32_t PYM_WARP_DELAY_MS = 3000u; static uint32_t g_tv_pend = 0; static int g_tv_pgo = 0;
+static void pym_burst(X86Context& ctx, uint8_t* base, uint32_t actor, uint32_t name) {
+    uint32_t fa[3] = { g_zmem + name, 0xFFu, 0xFFu };
+    uint32_t fx = gcall(ctx, base, sub_00214300, 0, actor, fa, 3);
+    if (gptr(fx)) gcall(ctx, base, 0, X86_MEM32(X86_MEM32(fx) + 0xE0u), fx, 0, 0);
+}
+// v56: an INSTANT move. v55 shifted the matrix and the rigid body's motion only, and the game then dragged the character (and the
+// camera) across at its own speed: something else holds the position too. So every copy is shifted: each run of three floats that
+// lies within 2.5 m of the character's position, in the actor (0x600 bytes), its controller, its rigid body, the body's motion and
+// whatever the actor points at (0x100 bytes each; other characters left alone). For 1.5 s after a move, a character still more
+// than 8 m from where it should be is shifted again from where it is now (pym_tick), and the camera's values are shifted too.
+// v57: tolz = the tolerance up and down. v56's camera search used 60 m all round the lab's middle, which is within 60 m of ZERO on
+// every axis: empty fields and the camera's direction vectors were "positions" too, one became the pointer 0xC3160000 (-150.0)
+// and the game crashed. The lab floor is 18.8 m up, so 14 m up or down keeps zeros and unit vectors out; exact zeros never count.
+static uint32_t pym_shift(uint8_t* base, uint32_t at, uint32_t len, const float* c, float tol, const float* d, float tolz = -1.f) {
+    if (tolz < 0.f) tolz = tol;
+    if (!gptr(at) || !gptr(at + len)) return 0;
+    uint32_t n = 0;
+    for (uint32_t o = 0; o + 12u <= len; o += 4u) {
+        float x = X86_MEMF32(at + o), y = X86_MEMF32(at + o + 4u), z = X86_MEMF32(at + o + 8u);
+        if (!(x == x && y == y && z == z) || x == 0.f || y == 0.f || z == 0.f) continue;
+        float ax = x - c[0], ay = y - c[1], az = z - c[2];
+        if (ax < 0) ax = -ax; if (ay < 0) ay = -ay; if (az < 0) az = -az;
+        if (ax < tol && ay < tol && az < tolz) {
+            X86_MEMF32(at + o) = x + d[0]; X86_MEMF32(at + o + 4u) = y + d[1]; X86_MEMF32(at + o + 8u) = z + d[2];
+            n++; o += 8u;
+        }
+    }
+    return n;
+}
+static uint32_t pym_shift_actor(uint8_t* base, uint32_t actor, const float* p, const float* d) {
+    uint32_t ctl = X86_MEM32(actor + 0x3ECu), rb = X86_MEM32(actor + 0x198u), m = gptr(rb) ? X86_MEM32(rb + 0x50u) : 0;
+    uint32_t n = pym_shift(base, actor, 0x600u, p, 2.5f, d);
+    n += pym_shift(base, ctl, 0x200u, p, 2.5f, d) + pym_shift(base, rb, 0x100u, p, 2.5f, d) + pym_shift(base, m, 0x140u, p, 2.5f, d);
+    for (uint32_t o = 0; o < 0x600u; o += 4u) {
+        uint32_t q = X86_MEM32(actor + o);
+        if (!gptr(q) || q == ctl || q == rb || q == m || (q >= actor && q < actor + 0x600u)) continue;
+        bool other = false; for (int i = 0; i < 4; i++) other = other || q == g_pa[i].actor;
+        if (!other) n += pym_shift(base, q, 0x100u, p, 2.5f, d);
+    }
+    if (gptr(m)) for (uint32_t k = 0; k < 3u; k++) X86_MEMF32(m + 0xD0u + 4u * k) = 0.f;
+    // v73: v72's log: back from 2099 (150 m down) one fighter's health went 77 -> -157 at once on the lab floor, then the same at every
+    // respawn = the game thinks it FELL 150 m: a height kept on its own (not as x,y,z, so the search above missed it) still holds the
+    // old place's height. So every single float within 3 m of the old height in the actor, its controller, rigid body and motion is
+    // moved by the height step too (after the triples above, those already moved are no longer near the old height). Logged.
+    if (d[2] < -30.f) {      // only on a trip DOWN (a fall can only be counted that way)
+        static int s_sl = 0; uint32_t ns = 0;
+        uint32_t blk[4] = { actor, ctl, rb, m }, len[4] = { 0x600u, 0x200u, 0x100u, 0x140u };
+        for (int b = 0; b < 4; b++) {
+            if (!gptr(blk[b])) continue;
+            for (uint32_t o = 0; o < len[b]; o += 4u) {
+                float v = X86_MEMF32(blk[b] + o), e = v - p[2];
+                if (!(e < 3.f && e > -3.f) || v == 0.f || (b == 0 && o >= 0x320u && o < 0x360u)) continue;      // never the health, energy or meters (v179)
+                X86_MEMF32(blk[b] + o) = v + d[2]; ns++;
+                if (s_sl < 60) { s_sl++; logs("tunnel: single height at "); logs(b == 0 ? "actor" : b == 1 ? "controller" : b == 2 ? "body" : "motion"); logs("+"); logx(o); logs(" moved too\r\n"); }
+            }
+        }
+        // v87: Alex: "Warping to the old west killed me". Since v84 the warp comes 3 s after the knock, so a fighter is often in the
+        // air (knocked away) when it happens, and the height its fall is counted from is then more than 3 m off its height: missed
+        // above -> a 300 m fall on landing. The fields where that height was found on earlier trips are moved whenever they hold a
+        // height of this place (within 40 m of the old height), however far off.
+        static const uint16_t KNOWN[4][8] = { { 0xC4, 0x1F4, 0x204, 0x208, 0x288, 0x450, 0x47C, 0 }, { 0xE8, 0x174, 0x178, 0 }, { 0xC8, 0xE8, 0 }, { 0x44, 0x54, 0x64, 0 } };
+        for (int b = 0; b < 4; b++) {
+            if (!gptr(blk[b])) continue;
+            for (int k = 0; k < 8 && KNOWN[b][k]; k++) {
+                uint32_t o = KNOWN[b][k]; float v = X86_MEMF32(blk[b] + o), e = v - p[2];
+                if (!(e < 40.f && e > -40.f) || v == 0.f) continue;
+                X86_MEMF32(blk[b] + o) = v + d[2]; n++;
+                static int s_kn = 0; if (s_kn < 40) { s_kn++; logs("tunnel: known height field "); logs(b == 0 ? "actor" : b == 1 ? "controller" : b == 2 ? "body" : "motion"); logs("+"); logx(o); logs(" moved ("); logn((uint32_t)(int)(e * 10.f + 1000.f)); logs(" dm off +1000)\r\n"); }
+            }
+        }
+        n += ns;
+    }
+    return n;
+}
+static void pym_camera(uint8_t* base, const float* from, const float* to, int first);
+static void pym_view_watch(uint8_t* base, uint32_t now);
+static uint32_t g_vwuntil = 0; static int g_fall_log = 0; static int g_cam_log = 0, g_gl_log = 0;
+static void pym_warp(X86Context& ctx, uint8_t* base, PymA* a, uint32_t now, const float* from, const float* to) {
+    uint32_t actor = a->actor, mtx = actor + 0x90u;
+    float p[3] = { X86_MEMF32(mtx + 48u), X86_MEMF32(mtx + 52u), X86_MEMF32(mtx + 56u) };
+    if (!(sh_ok(p[0]) && sh_ok(p[1]) && sh_ok(p[2]))) return;
+    float rx = p[0] - from[0], ry = p[1] - from[1], rz = p[2] - from[2], l = __builtin_sqrtf(rx * rx + ry * ry);
+    if (l > PYM_KEEP) { rx *= PYM_KEEP / l; ry *= PYM_KEEP / l; }
+    if (rz < 0.f) rz = 0.f; if (rz > 3.f) rz = 3.f;
+    float d[3] = { to[0] + rx - p[0], to[1] + ry - p[1], to[2] + rz + 0.9f - p[2] };      // v65: 0.9 m over the marker (0.3 m could be INSIDE a raised bit of floor: through it, out of the world, dead)
+    pym_burst(ctx, base, actor, 0xE0u);
+    uint32_t n = pym_shift_actor(base, actor, p, d);
+    for (int k = 0; k < 3; k++) a->tgt[k] = p[k] + d[k];
+    a->fix = now + 1500u;
+    pym_burst(ctx, base, actor, 0xE0u);
+    if (g_tv_log < 40) { g_tv_log++; logs("tunnel: actor "); logn(actor); logs(" moved, "); logn(n); logs(" position values shifted\r\n"); flush_log(); }
+}
+// v69: THE TUNNEL'S WORDS. Alex: "Time Travel Initiated" when the trip starts, then "Year: ..." with "Location: ..." under it on
+// arriving. The trip is instant, so one controller plays on the first character moved: pymTxtGo at once for 2.2 s (4.6 m up),
+// then the place's own two lines for 4 s (spawn_delay 2.2, 2.8 m up; were the delay not honoured, the two do not overlap).
+// Going: pymTextD<N>, N = the digit in the destination object's model name (pymdest1 = Quantum Realm, pymdest2 = 2099);
+// coming back: pymTextHome. The pictures are textures of the STAGE (mua_pymtxtgo / mua_pymtxtd<N> / mua_pymtxthome): a stage
+// without them, or a destination without a digit, shows nothing. They are particles in the world over that character, facing
+// the camera, not a true screen overlay. Off switch: mods\turlin_no_tunnel_words.txt.
+static uint32_t g_wmem = 0; static int g_words_off = -1;
+static void pym_words(X86Context& ctx, uint8_t* base, uint32_t actor, int go) {
+    if (g_words_off < 0) { char p[700]; path(p, "mods\\turlin_tunnel_words.txt"); g_words_off = GetFileAttributesA(p) == 0xFFFFFFFFu; }      // v70: OFF unless that file is there (Alex: "translucent and attached to" a fighter; a screen overlay is to come)
+    if (g_words_off || (go && !g_tv.destid)) return;
+    if (!g_wmem) { g_wmem = guest_malloc(ctx, base, 48u); if (!g_wmem) return; }
+    const char* c = go ? "pymTextD0" : "pymTextHome"; uint32_t i = 0;
+    for (; c[i]; i++) X86_MEM8(g_wmem + i) = (uint8_t)c[i];
+    X86_MEM8(g_wmem + i) = 0;
+    if (go) X86_MEM8(g_wmem + 8u) = (uint8_t)('0' + g_tv.destid);
+    uint32_t fa[3] = { g_wmem, 0xFFu, 0xFFu };
+    uint32_t fx = gcall(ctx, base, sub_00214300, 0, actor, fa, 3);
+    if (gptr(fx)) gcall(ctx, base, 0, X86_MEM32(X86_MEM32(fx) + 0xE0u), fx, 0, 0);
+    if (g_tv_log < 40) { g_tv_log++; logs("tunnel: words "); logs(go ? "for place " : "for home "); logn(go ? g_tv.destid : 0u); logs(gptr(fx) ? " started\r\n" : " NOT started (no such effect)\r\n"); flush_log(); }
+}
+// v74: Alex: "the real issue here is still the slow camera. Why can't you just do it as a camera cut?" No camera-cut call of the
+// game's is known yet, and moving the camera's positions (v56-v73) never stopped its glide. So it is HIDDEN: after a trip the
+// whole-screen white flash (pymTunnelFlash, 0.9 s) is started again every 0.35 s until the camera stands within 12 m (height) of
+// the place everyone is at, for 7 s at most; the screen then clears on the new place = a cut.
+static uint32_t pym_viewnow();
+static uint32_t g_hmem = 0, g_hold_until = 0, g_hold_last = 0, g_snapped = 0; static int g_hold_log = 0;
+static void pym_hold(X86Context& ctx, uint8_t* base, uint32_t actor, uint32_t now) {
+    if (!g_hold_until) return;
+    if (now >= g_hold_until || now + 8000u < g_hold_until) { g_hold_until = 0; if (g_hold_log < 30) { g_hold_log++; logs("tunnel: screen hold ended (4 s)\r\n"); flush_log(); } return; }
+    // v77: v76's log: the portal view's position is moved at once (so v74's "arrived" test ended the hold at once) but the picture still
+    // slides. Now: the hold ends 0.25 s after a real camera snap, else after 4 s.
+    if (g_snapped && now - g_snapped >= 250u) { g_hold_until = 0; g_snapped = 0; if (g_hold_log < 30) { g_hold_log++; logs("tunnel: the camera was snapped: the screen clears\r\n"); flush_log(); } return; }
+    if (now - g_hold_last < 350u) return;
+    g_hold_last = now;
+    if (!g_hmem) { g_hmem = guest_malloc(ctx, base, 32u); if (!g_hmem) return; const char* c = "pymTunnelHold"; uint32_t i = 0; for (; c[i]; i++) X86_MEM8(g_hmem + i) = (uint8_t)c[i]; X86_MEM8(g_hmem + i) = 0; }
+    uint32_t fa[3] = { g_hmem, 0xFFu, 0xFFu };
+    uint32_t fx = gcall(ctx, base, sub_00214300, 0, actor, fa, 3);
+    if (gptr(fx)) gcall(ctx, base, 0, X86_MEM32(X86_MEM32(fx) + 0xE0u), fx, 0, 0);
+}
+// v76: THE CAMERA CUT. The fight camera is a 1360-byte tSimCamera (constructor 0x37890, memory tag "GameInfo:tSimCamera"; the
+// "views" the portal walk is handed ARE these: +0x30 position, +0x10 forward, +0x1F4 the actor it follows). Its method 0x37C00
+// calls 0x379F0(0, 0, 0, 0), which puts the camera straight behind its actor with no glide (what a new match does). So after a trip
+// every known camera whose +0x1F4 is one of the fighters is snapped, on the move and on the next frames (positions settle).
+static uint32_t g_views[4], g_camview = 0;
+static uint32_t g_snap_until = 0, g_snap_last = 0; static int g_snap_log = 0;
+// v77: v76 snapped nothing: the portal walk's "view" is NOT the tSimCamera (no fighter at its +0x1F4). So the cameras are found by
+// search: committed guest memory is scanned for each fighter's address at some p; c = p - 0x1F4 is a tSimCamera if its +1324 and
+// +1340 hold 1.0 (the constructor's constants) and +928 is a guest pointer. Found once (on the first trip of a match), checked
+// again on every trip. Logged with the view pointer (+928) and position.
+struct MemInfo;
+static uint32_t g_tsc[8], g_tsn = 0, g_tsc_match = 0; static int g_tsc_log = 0;
+// v78: v77 found one object (0x7A92BC, position 0,0,0, its +928 pointing inside itself) = not a camera; the picture still slid. The
+// portal walk's view is the camera's RENDER view: tSimCamera +928 = 0x2092E0(...) = the view (the old note "[[0x4B4080] + 0x3A0]"
+// = +928 too). So a camera c is the one with [c + 928] == a portal view, and the constructor's 1.0 at +1324 or +1340.
+static bool pym_is_tsc(uint8_t* base, uint32_t c) {
+    if (!gptr(c) || !gptr(c + 1360u)) return false;
+    uint32_t v = X86_MEM32(c + 928u); bool view = false;
+    for (int i = 0; i < 4; i++) view = view || (v && v == g_views[i]);
+    return view && !(c & 15u);      // v79: v78 found nothing with 1.0 at +1324 / +1340 (changed in play); tSimCameras are allocated 16-aligned (0x276E30(1360, tag, line, 2, 16, 0))
+}
+static void pym_camsearch(uint8_t* base);
+
+static uint32_t g_cw_until = 0, g_cw_last = 0; static int g_cw_log = 0;
+static void pym_flog(uint8_t* base, const char* n, uint32_t a) { logs(n); logn((uint32_t)(int)(X86_MEMF32(a) * 10.f + 100000.f)); logs(","); logn((uint32_t)(int)(X86_MEMF32(a + 4u) * 10.f + 100000.f)); logs(","); logn((uint32_t)(int)(X86_MEMF32(a + 8u) * 10.f + 100000.f)); }
+// v80: the camera watch: for 2.5 s after a trip, every frame (0.1 s apart), the camera's fields that could glide (dm, +100000):
+// focus +176, look-at +192, prev copies +560 / +576, +640 / +656, position +912, +864, and the followed actor's position.
+static void pym_camwatch(uint8_t* base, uint32_t now) {
+    if (!g_cw_until || now >= g_cw_until || now + 3000u < g_cw_until) { g_cw_until = 0; return; }
+    if (now - g_cw_last < 100u || g_cw_log >= 160) return;
+    g_cw_last = now;
+    for (uint32_t i = 0; i < g_tsn && i < 2u; i++) {
+        uint32_t c = g_tsc[i]; if (!gptr(c)) continue;
+        uint32_t t = X86_MEM32(c + 0x1F4u);
+        g_cw_log++;
+        logs("camwatch "); logx(c); logs(" t "); logn(now % 100000u);
+        pym_flog(base, " focus ", c + 176u); pym_flog(base, " look ", c + 192u); pym_flog(base, " pos ", c + 912u); pym_flog(base, " p560 ", c + 560u);
+        pym_flog(base, " p576 ", c + 576u); pym_flog(base, " p640 ", c + 640u); pym_flog(base, " p656 ", c + 656u); pym_flog(base, " p864 ", c + 864u);
+        if (gptr(t)) pym_flog(base, " actor ", t + 0xC0u);
+        logs(" m276 "); logn(X86_MEM32(c + 276u)); logs("\r\n"); flush_log();
+    }
+}
+static void pym_snap(X86Context& ctx, uint8_t* base, uint32_t now) {
+    pym_camwatch(base, now);
+    if (!g_snap_until) return;
+    if (now >= g_snap_until || now + 2000u < g_snap_until) { g_snap_until = 0; return; }
+    if (now == g_snap_last) return;
+    g_snap_last = now;
+    if (now - (g_snap_until - 600u) < 40u) pym_camsearch(base);      // v79: search on the trip's first frames only
+    for (uint32_t i = 0; i < g_tsn; i++) {
+        uint32_t v = g_tsc[i]; if (!pym_is_tsc(base, v)) continue;
+        uint32_t t = X86_MEM32(v + 0x1F4u); bool fighter = false;
+        for (int k = 0; k < 4; k++) fighter = fighter || (t && t == g_pa[k].actor);
+        if (!fighter) { t = 0; uint32_t best = 0; for (int k = 0; k < 4; k++) if (gptr(g_pa[k].actor) && (!best || g_pa[k].actor < best)) best = g_pa[k].actor; t = best; }      // no fighter of its own: the first fighter
+        if (!gptr(t)) continue;
+        uint32_t aa[4] = { 0u, t, 0u, 0u };
+        gcall(ctx, base, sub_000379F0, 0, v, aa, 4); if (!g_snapped) g_snapped = now ? now : 1u;
+        if (g_snap_log < 40) { g_snap_log++; logs("tunnel: camera "); logx(v); logs(" snapped behind actor "); logn(t); logs(", now at "); logn((uint32_t)(int)(X86_MEMF32(v + 0x30u) + 1000.f)); logs(","); logn((uint32_t)(int)(X86_MEMF32(v + 0x34u) + 1000.f)); logs(","); logn((uint32_t)(int)(X86_MEMF32(v + 0x38u) + 1000.f)); logs(" (+1000)\r\n"); flush_log(); }
+    }
+}
+// v82: THE CAMERA CUT AT THE DRAWING. v81 cut nothing (no "cut:" line): it waited for the camera's focus (+176) to jump before the
+// update, but the update itself sets the focus, so every trip looked like "no jump". Worse, the camera update (0x38140) and the
+// game's own snap (0x379F0) both do NOTHING while the followed actor's +36 (its portal sector, also copied to the camera's +932) is
+// 0, which may be why snapping never held. So now the cut is made where the picture is taken: tSimCamera's draw (0x3A590, called
+// right after the update; it builds the view from the matrix +864..+911, +912 = position). Per camera, on settled frames the
+// offset from the followed actor (+500 -> +0xC0) and the turn are noted; when the actor's position jumps (a trip, > 20 m) the
+// camera's old copies (x,y,z triples within 15 m of the old position / old actor / old focus, longer than 3) are moved by the jump,
+// and until the camera's own position agrees (0.75 m) or 8 s pass, position and turn are set to the noted ones around the actor
+// just before each draw. Diagnostics for the first 16 draws of each cut: the camera's own z, the actor's z, the focus z, the
+// actor's +36, the camera's +932, how many updates ran and whether they moved +912.
+struct PymCut { uint32_t c, seen, cut, logs, upd, updmoved; float off[3], rot[12], pos[3], act[3], foc[3]; int have; };
+static PymCut g_cut[4]; static int g_cut_log = 0;
+static PymCut* pym_cutcam(uint8_t* base, uint32_t c, uint32_t now) {
+    if (!gptr(c) || !gptr(c + 1360u)) return 0;
+    PymCut* k = 0; int old = 0;
+    for (int i = 0; i < 4; i++) { if (g_cut[i].c == c) k = &g_cut[i]; if (g_cut[i].seen < g_cut[old].seen) old = i; }
+    if (!k) { k = &g_cut[old]; *k = PymCut{}; k->c = c; }
+    k->seen = now ? now : 1u;
+    return k;
+}
+static float pym_d2(const float* a, const float* b) { float x = a[0] - b[0], y = a[1] - b[1], z = a[2] - b[2]; return x * x + y * y + z * z; }
+X86_FUNC(sub_00038140) { g_gb = base;      // the update: only counted (and whether it moved the position) during a cut
+    uint32_t c = ctx.ecx, now = X86_MEM32(CLOCK);
+    PymCut* k = 0; for (int i = 0; i < 4; i++) if (g_cut[i].c == c && c) k = &g_cut[i];
+    float z0 = k && gptr(c) ? X86_MEMF32(c + 920u) : 0.f;
+    __imp__sub_00038140(ctx, base);
+    if (k && k->cut) { k->upd++; if (X86_MEMF32(c + 920u) != z0) k->updmoved++; }
+    (void)now;
+}
+// v88: Alex: "The camera will sometimes shift to way above the time travel arena, then slowly pan back down to us" = v87's log: after
+// 4 of 6 trips the camera's own position (+912) was still at the OLD place 8 s later, the forced cut gave up and the picture jumped
+// to it and glided. Its update is not tSimCamera::Update (never called for this camera), and every copy of the old position INSIDE
+// the camera was already moved, so the gliding state lives elsewhere. At a trip now ALL guest memory is searched once for copies of
+// the camera's old position (x, y, z each within 0.6 m) outside the camera, and they are moved with the trip too (logged); and the
+// forced cut no longer gives up at 8 s (30 s).
+static uint32_t pym_cut_memscan(uint8_t* base, uint32_t c, const float* old, const float* d) {
+    uint32_t n = 0; uint64_t a = 0x10000ull; static int s_ml = 0;
+    while (a < 0x04000000ull) {
+        MemInfo mi;
+        if (!VirtualQuery(g_gb + a, &mi, sizeof mi) || !mi.size) break;
+        uint64_t lo = (uint64_t)((uint8_t*)mi.base - g_gb), hi = lo + mi.size;
+        if (hi > 0x04000000ull) hi = 0x04000000ull;
+        if (mi.state == 0x1000u && !(mi.prot & 0x101u) && mi.prot && (mi.prot & 0x44u)) {      // committed, readable + writable
+            for (uint32_t p = (uint32_t)((a + 3ull) & ~3ull), e = (uint32_t)hi; p + 12u <= e; p += 4u) {
+                float x = X86_MEMF32(p); float ex = x - old[0];
+                if (!(ex < 0.6f && ex > -0.6f)) continue;
+                float y = X86_MEMF32(p + 4u), z = X86_MEMF32(p + 8u), ey = y - old[1], ez = z - old[2];
+                if (!(ey < 0.6f && ey > -0.6f && ez < 0.6f && ez > -0.6f)) continue;
+                if (p >= c && p < c + 1360u) continue;
+                X86_MEMF32(p) = x + d[0]; X86_MEMF32(p + 4u) = y + d[1]; X86_MEMF32(p + 8u) = z + d[2]; n++;
+                if (s_ml < 60) { s_ml++; logs("cut: a copy of the camera's old position at "); logx(p); logs(" (camera "); logx(c); logs(p > c ? " + " : " - "); logx(p > c ? p - c : c - p); logs(") moved with the trip\r\n"); }
+                p += 8u;
+                if (n >= 64u) return n;
+            }
+        }
+        if (hi <= a) break;
+        a = hi;
+    }
+    return n;
+}
+// v89: Alex: "these camera rules are affecting the rest of the game now. Can we isolate these camera settings to this stage only?"
+// The draw-time cut saw every big jump of a fighter (a respawn, a throw that carries, an intro) on ANY stage as a trip. Now it only
+// works while the world being drawn is the PymTech Lab (it has place-tagged batches) and its own home marker (pymhome) is loaded and still ours (pym_pos checks the model name), checked once a frame.
+static bool pym_here(uint8_t* base, uint32_t now);
+X86_FUNC(sub_0003A590) { g_gb = base;
+    uint32_t c = ctx.ecx, now = X86_MEM32(CLOCK);
+    if (!pym_here(base, now)) {      // v89: not the PymTech Lab: the game's own camera, untouched
+        for (int i = 0; i < 4; i++) if (g_cut[i].c == c) { g_cut[i].cut = 0; g_cut[i].have = 0; }
+        __imp__sub_0003A590(ctx, base); return;
+    }
+    PymCut* k = pym_cutcam(base, c, now);
+    uint32_t t = k ? X86_MEM32(c + 500u) : 0u;
+    if (!k || !gptr(t) || !gptr(t + 0xD0u)) { __imp__sub_0003A590(ctx, base); return; }
+    float act[3], pos[3], foc[3];
+    for (int j = 0; j < 3; j++) { act[j] = X86_MEMF32(t + 0xC0u + 4u * j); pos[j] = X86_MEMF32(c + 912u + 4u * j); foc[j] = X86_MEMF32(c + 176u + 4u * j); }
+    if (act[0] != act[0] || act[2] != act[2]) { __imp__sub_0003A590(ctx, base); return; }
+    if (!k->cut && k->have && pym_d2(act, k->act) > 400.f) {      // the actor jumped: a trip. Move the camera's old copies with it.
+        float d[3]; for (int j = 0; j < 3; j++) d[j] = act[j] - k->act[j];
+        int n = 0;
+        for (uint32_t o = 0; o + 12u <= 1360u; o += 4u) {
+            float q[3] = { X86_MEMF32(c + o), X86_MEMF32(c + o + 4u), X86_MEMF32(c + o + 8u) };
+            if (q[0] != q[0] || q[1] != q[1] || q[2] != q[2] || q[0] * q[0] + q[1] * q[1] + q[2] * q[2] < 9.f) continue;
+            if (pym_d2(q, k->pos) >= 225.f && pym_d2(q, k->act) >= 225.f && pym_d2(q, k->foc) >= 225.f) continue;
+            for (int j = 0; j < 3; j++) X86_MEMF32(c + o + 4u * j) = q[j] + d[j];
+            if (g_cut_log < 200) { g_cut_log++; logs("cut: camera "); logx(c); logs(" +"); logn(o); logs(" moved with the trip (was z "); logn((uint32_t)(int)(q[2] * 10.f + 100000.f)); logs(")\r\n"); }
+            n++; o += 8u;
+        }
+        static uint32_t s_lastscan = 0; uint32_t nm = 0;
+        if (g_tv_last && now - g_tv_last < 1500u && (!s_lastscan || now - s_lastscan > 1500u)) { s_lastscan = now ? now : 1u; nm = pym_cut_memscan(base, c, pos, d); }      // v88; v91: only just after a tunnel trip, at most every 1.5 s (a respawn is not a trip)
+        if (g_cut_log < 200) { g_cut_log++; logs("cut: "); logn(nm); logs(" copies of the camera's old position found outside it\r\n"); }
+        k->cut = now ? now : 1u; k->logs = 0; k->upd = 0; k->updmoved = 0;
+        if (g_cut_log < 200) { g_cut_log++; logs("cut: camera "); logx(c); logs(" follows actor "); logn(t); logs(", trip step z "); logn((uint32_t)(int)(d[2] * 10.f + 100000.f)); logs(" dm (+100000), "); logn((uint32_t)n); logs(" old copies moved\r\n"); }
+        flush_log();
+        for (int j = 0; j < 3; j++) pos[j] = X86_MEMF32(c + 912u + 4u * j);
+    }
+    if (k->cut) {
+        float want[3]; for (int j = 0; j < 3; j++) want[j] = act[j] + k->off[j];
+        float e = pym_d2(pos, want);
+        if (k->logs < 16 && g_cut_log < 200) {
+            k->logs++; g_cut_log++;
+            logs("cut: draw "); logn(k->logs); logs(" t "); logn(now - k->cut); logs(" camera z "); logn((uint32_t)(int)(pos[2] * 10.f + 100000.f));
+            logs(" wanted z "); logn((uint32_t)(int)(want[2] * 10.f + 100000.f)); logs(" focus z "); logn((uint32_t)(int)(foc[2] * 10.f + 100000.f));
+            logs(" actor z "); logn((uint32_t)(int)(act[2] * 10.f + 100000.f)); logs(" actor+36 "); logx(X86_MEM32(t + 36u)); logs(" cam+932 "); logx(X86_MEM32(c + 932u));
+            logs(" updates "); logn(k->upd); logs(" that moved it "); logn(k->updmoved); logs(" off by "); logn((uint32_t)(int)(__builtin_sqrtf(e) * 100.f)); logs(" cm\r\n"); flush_log();
+        }
+        if ((e < 0.5625f && now - k->cut > 100u) || now - k->cut > 30000u) {      // v88: 30 s (was 8)
+            if (g_cut_log < 200) { g_cut_log++; logs("cut: camera "); logx(c); logs(e < 0.5625f ? " agrees again after " : " given up after "); logn(now - k->cut); logs(" ms\r\n"); flush_log(); }
+            k->cut = 0;
+        } else {
+            for (int j = 0; j < 3; j++) X86_MEMF32(c + 912u + 4u * j) = want[j];
+            for (int j = 0; j < 12; j++) X86_MEMF32(c + 864u + 4u * j) = k->rot[j];
+            __imp__sub_0003A590(ctx, base);
+            for (int j = 0; j < 3; j++) k->act[j] = act[j];
+            return;
+        }
+    }
+    float off[3]; for (int j = 0; j < 3; j++) off[j] = pos[j] - act[j];
+    if (off[0] * off[0] + off[1] * off[1] + off[2] * off[2] <= 900.f) {      // a settled camera: note it
+        for (int j = 0; j < 3; j++) { k->off[j] = off[j]; k->pos[j] = pos[j]; k->foc[j] = foc[j]; }
+        for (int j = 0; j < 12; j++) k->rot[j] = X86_MEMF32(c + 864u + 4u * j);
+        k->have = 1;
+    }
+    for (int j = 0; j < 3; j++) k->act[j] = act[j];
+    __imp__sub_0003A590(ctx, base);
+}
+// v83: THE TUNNEL CARDS AS HUD OVERLAYS (the CLASH / RING OUT system). mods\HUD\hudENG.2.xsh carries one picture,
+// ovr_pymcardsENG (512 x 368: 2 x 4 cards of 256 x 92, 8-bit in the shared overlay palette, the card colours in its free slots
+// 212..247), and overlay1 (the page it is packed into) grown to 512 x 512. The 13 overlay messages are fixed records at 0x472B88
+// (0x78 bytes: +0 modes, +8 name, +88 screen x, +92 y, +96 / +100 / +104 / +108 = u0 v0 u1 v1 on the page, +112 / +116 size);
+// HUD::LoadOverlays (0x11E90, once for "overlay1", once for "overlay2") packs the pictures of the records of the page whose mode
+// bits match. Record 11 ("complete") is mission-only; in other modes (HUD +16777 set) it is lent to the cards while overlay1
+// is packed (all mode bits, name "pymcards"), then given back its own modes and name. To show card k, record 11's place on the page
+// is narrowed to that card and drawn 1.5 x, centred, and an overlay slot is started the way the game starts VANQUISHED (tracks
+// 0x4A2BF8: in over 14 frames, held, out by 100; flare = VANQUISHED's): slot +0 = record 11, +4 = 0, 0x18720(slot + 8, ...),
+// slot +20 = 1. Slots = HUD + 14788 and + 14812 (the free one). Card order: 0 TIME TRAVEL INITIATED, 1 PRESENT DAY, 2 + place.
+static uint32_t g_hudov = 0, g_card_hud = 0; static int g_card_log = 0;
+static float g_card_uv[4], g_card_x0 = 0.f; static bool g_card_ok = false;
+X86_FUNC(sub_00018F20) { g_gb = base; g_hudov = ctx.ecx; __imp__sub_00018F20(ctx, base); }
+X86_FUNC(sub_00011E90) { g_gb = base;
+    uint32_t hud = ctx.ecx, nm = X86_MEM32(ctx.esp + 4u), R = 0x472B88u + 11u * 0x78u;
+    bool one = gptr(nm) && X86_MEM8(nm) == 'o' && X86_MEM8(nm + 7u) == '1' && X86_MEM8(nm + 8u) == 0;      // "overlay1"
+    bool lend = one && gptr(hud) && X86_MEM8(hud + 16777u) != 0;
+    uint8_t keep[48]; uint8_t mode = 0;
+    if (lend) {
+        mode = X86_MEM8(R); for (uint32_t i = 0; i < 48u; i++) keep[i] = X86_MEM8(R + 8u + i);
+        X86_MEM8(R) = 0xFF; const char* n = "pymcards"; uint32_t i = 0; for (; n[i]; i++) X86_MEM8(R + 8u + i) = (uint8_t)n[i]; X86_MEM8(R + 8u + i) = 0;
+        X86_MEMF32(R + 112u) = 0.f;
+    }
+    __imp__sub_00011E90(ctx, base);
+    if (!lend) return;
+    X86_MEM8(R) = mode; for (uint32_t i = 0; i < 48u; i++) X86_MEM8(R + 8u + i) = keep[i];
+    g_card_ok = X86_MEMF32(R + 112u) > 500.f;       // packed (512 wide)
+    if (g_card_ok) { for (int j = 0; j < 4; j++) g_card_uv[j] = X86_MEMF32(R + 96u + 4u * j); g_card_x0 = X86_MEMF32(R + 88u); g_card_hud = hud; }
+    if (g_card_log < 20) { g_card_log++; logs(g_card_ok ? "cards: the tunnel cards are on the overlay page (uv " : "cards: the tunnel cards were NOT packed (no ovr_pymcardsENG in hudENG.2.xsh: is mods\\Stages\\PymLab_overlayENG.xsh there, did the stage overlays line above say it was joined, and is the game in English?) (uv ");
+        for (int j = 0; j < 4; j++) { logn((uint32_t)(int)(X86_MEMF32(R + 96u + 4u * j) * 10000.f)); logs(j < 3 ? "," : ""); }
+        logs(" /10000, size "); logn((uint32_t)(int)X86_MEMF32(R + 112u)); logs("x"); logn((uint32_t)(int)X86_MEMF32(R + 116u)); logs(")\r\n"); flush_log(); }
+}
+// generated by scratchpad/hudcards/mkcards2.py: the tunnel card strips in ovr_pymcardsENG (512 x 362)
+static const float PYMC_PW = 512.f, PYMC_PH = 362.f;
+struct PymStrip { int card, line, x, y, w, h, n; short b[44]; };
+static const PymStrip PYMC_S[] = {
+    { 0, 0, 0, 0, 481, 38, 21, { 18, 42, 64, 88, 110, 134, 156, 180, 202, 226, 248, 272, 294, 318, 340, 364, 386, 410, 432, 456, 481, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },      // TIME TRAVEL INITIATED
+    { 1, 0, 0, 40, 398, 38, 17, { 19, 43, 66, 90, 114, 138, 162, 185, 209, 233, 256, 280, 304, 328, 352, 375, 398, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },      // YEAR: PRESENT DAY
+    { 1, 1, 0, 302, 344, 32, 17, { 22, 42, 62, 82, 102, 122, 142, 162, 182, 202, 222, 242, 262, 282, 302, 322, 344, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },      // LOCATION: PYM LAB
+    { 2, 0, 0, 80, 311, 38, 13, { 19, 43, 68, 92, 116, 140, 164, 188, 212, 237, 261, 285, 311, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },      // YEAR: UNKNOWN
+    { 2, 1, 0, 234, 446, 32, 23, { 21, 41, 60, 79, 98, 117, 137, 156, 175, 194, 213, 233, 252, 271, 290, 309, 329, 348, 367, 386, 405, 425, 446, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },      // LOCATION: QUANTUM REALM
+    { 3, 0, 0, 120, 239, 38, 10, { 19, 44, 68, 92, 116, 140, 164, 188, 213, 239, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },      // YEAR: 2099
+    { 3, 1, 0, 268, 390, 32, 20, { 22, 41, 60, 80, 99, 119, 138, 158, 177, 197, 216, 235, 255, 274, 294, 313, 333, 352, 372, 390, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },      // LOCATION: NUEVA YORK
+    { 4, 0, 241, 120, 229, 38, 10, { 19, 42, 65, 88, 111, 134, 157, 180, 203, 229, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },      // YEAR: 1922
+    { 4, 1, 0, 200, 451, 32, 26, { 21, 38, 55, 72, 90, 107, 124, 141, 158, 175, 193, 210, 227, 244, 261, 278, 296, 313, 330, 347, 364, 382, 399, 416, 433, 451, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },      // LOCATION: CITY OF NEW YORK
+    { 5, 0, 0, 160, 220, 38, 10, { 19, 42, 65, 88, 111, 134, 157, 180, 203, 220, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },      // YEAR: 1871
+    { 5, 1, 0, 336, 508, 26, 41, { 16, 28, 41, 53, 65, 77, 90, 102, 114, 126, 139, 151, 163, 175, 188, 200, 212, 224, 236, 249, 261, 273, 285, 298, 310, 322, 334, 347, 359, 371, 383, 395, 408, 420, 432, 444, 457, 469, 481, 493, 508, 0, 0, 0 } },      // LOCATION: WESTCHESTER SETTLEMENT NEW YORK
+};
+static const int PYMC_NS = 11;
+// v85: TYPED CARDS (Alex: "a typing animation with the text, one letter at a time"). Each line of a card is its own strip in
+// ovr_pymcardsENG (table above: place on the picture, size, letter count, and the right edge of each letter); a line plays in its
+// own overlay slot (A = HUD + 14788, B = + 14812). It starts showing its first letter; every PYMC_MS one more letter is uncovered by
+// rebuilding the slot's quads (each track's instance +16: 0x20270(page, x, y, w, h, 1, 1) and uv 0x1FEC0(u0, v0, u1, v1)) with the
+// width cut at that letter's edge, the left edge staying put (the line ends up centred). The fade (VANQUISHED's tracks) is held at
+// full once it has faded in: its channel players' time / key / value are noted 0.6 s after the start and put back every frame
+// until the line is let go. TIME TRAVEL INITIATED (slot A) is let go 1.5 s after it is typed; an arrival card types the YEAR line
+// (A), then the LOCATION line (B), and both are let go 2 s after the last letter. A warp stops whatever is still showing.
+static const uint32_t PYMC_MS = 55u;
+// v93: v92 crashed at a new round reading freed memory (0xDDDDDDDD) in the HUD code. Record 11's flare entry was left as a COPY of
+// VANQUISHED's (same sprite pointers), so whatever the game frees per flare entry could be freed twice. Now entry 11 is copied only
+// while one of our lines is up and put back (its own 28 bytes) as soon as none is - and at a warp or a new round.
+static uint32_t g_fl11[7]; static bool g_fl11_lent = false;
+static void pymc_flare_back(uint8_t* base) {
+    uint32_t F = X86_MEM32(0x4A2BE8u);
+    if (g_fl11_lent && gptr(F)) for (uint32_t q = 0; q < 7u; q++) X86_MEM32(F + 11u * 28u + 4u * q) = g_fl11[q];
+    g_fl11_lent = false;
+}
+struct PymLine { int s; uint32_t start, due, release, snapped; int shown, after; float x, y, z; uint32_t snap[2][4][3]; };
+static PymLine g_ln[2] = { { -1 }, { -1 } };
+static int pymc_strip(int card, int line) { for (int i = 0; i < PYMC_NS; i++) if (PYMC_S[i].card == card && PYMC_S[i].line == line) return i; return -1; }
+static float pymc_zoom(int card) { float w = 1.f; for (int i = 0; i < PYMC_NS; i++) if (PYMC_S[i].card == card && PYMC_S[i].w > w) w = (float)PYMC_S[i].w; float z = 600.f / w; return z > 1.4f ? 1.4f : z; }
+static void pymc_stop(X86Context& ctx, uint8_t* base, int i) {
+    if (!gptr(g_hudov)) return;
+    uint32_t sl = g_hudov + 4u + 24u * (uint32_t)i;
+    if (X86_MEM8(sl + 20u) && X86_MEM32(sl) == 11u) {      // only our own line, never a game message
+        uint32_t n = X86_MEM32(sl + 16u); if (n > 2u) n = 2u;
+        for (uint32_t t = 0; t < n; t++) { uint32_t trk = X86_MEM32(sl + 8u + 4u * t); if (gptr(trk)) gcall(ctx, base, sub_0001A0F0, 0, trk, 0, 0); }
+        X86_MEM32(sl + 16u) = 0; X86_MEM8(sl + 20u) = 0; X86_MEM32(sl) = 13u; X86_MEM32(sl + 4u) = 2u;
+    }
+}
+static void pymc_rect(int s, int shown, float* uv, float* w) {      // the strip, cut after letter "shown"
+    const PymStrip& S = PYMC_S[s]; float du = g_card_uv[2] - g_card_uv[0], dv = g_card_uv[3] - g_card_uv[1];
+    int cut = shown >= S.n ? S.w : S.b[shown - 1];
+    uv[0] = g_card_uv[0] + du * (float)S.x / PYMC_PW; uv[2] = g_card_uv[0] + du * (float)(S.x + cut) / PYMC_PW;
+    uv[1] = g_card_uv[1] + dv * (float)S.y / PYMC_PH; uv[3] = g_card_uv[1] + dv * (float)(S.y + S.h) / PYMC_PH; *w = (float)cut;
+}
+static void pymc_start(X86Context& ctx, uint8_t* base, int i) {
+    PymLine& L = g_ln[i]; uint32_t R = 0x472B88u + 11u * 0x78u, F = X86_MEM32(0x4A2BE8u);
+    if (!g_card_ok || !gptr(g_hudov) || !gptr(F) || L.s < 0) { if (g_card_log < 40) { g_card_log++; logs("cards: a line was not shown (no page / no overlay player yet)\r\n"); flush_log(); } L.s = -1; return; }
+    pymc_stop(ctx, base, i);
+    float uv[4], w; L.shown = 1; pymc_rect(L.s, 1, uv, &w);
+    for (int j = 0; j < 4; j++) X86_MEMF32(R + 96u + 4u * j) = uv[j];
+    X86_MEMF32(R + 112u) = w * L.z; X86_MEMF32(R + 116u) = (float)PYMC_S[L.s].h * L.z;
+    X86_MEMF32(R + 88u) = L.x; X86_MEMF32(R + 92u) = L.y;
+    if (!g_fl11_lent) { for (uint32_t q = 0; q < 7u; q++) g_fl11[q] = X86_MEM32(F + 11u * 28u + 4u * q); g_fl11_lent = true; }      // v93: kept to put back
+    for (uint32_t q = 0; q < 28u; q += 4u) X86_MEM32(F + 11u * 28u + q) = X86_MEM32(F + 28u + q);      // record 11's flare = VANQUISHED's (while ours is up)
+    uint32_t sl = g_hudov + 4u + 24u * (uint32_t)i;
+    X86_MEM32(sl) = 11u; X86_MEM32(sl + 4u) = 0u;
+    uint32_t aa[4] = { 0x4A2BF8u, 2u, X86_MEM32(F + 28u + 24u), R };
+    gcall(ctx, base, sub_00018720, 0, sl + 8u, aa, 4);
+    X86_MEM8(sl + 20u) = 1;
+    uint32_t now = X86_MEM32(CLOCK); L.start = now ? now : 1u; L.due = 0; L.snapped = 0; L.release = 0;
+    if (g_card_log < 60) { g_card_log++; logs("cards: typing line "); logn((uint32_t)L.s); logs(" in slot "); logx(sl); logs("\r\n"); flush_log(); }
+}
+static void pymc_type(X86Context& ctx, uint8_t* base, int i, int shown) {      // uncover up to letter "shown"
+    PymLine& L = g_ln[i]; uint32_t sl = g_hudov + 4u + 24u * (uint32_t)i, tex = X86_MEM32(X86_MEM32(0x4A2BE8u) + 28u + 24u);
+    if (!X86_MEM8(sl + 20u) || X86_MEM32(sl) != 11u) return;
+    float uv[4], w; pymc_rect(L.s, shown, uv, &w); L.shown = shown;
+    uint32_t n = X86_MEM32(sl + 16u); if (n > 2u) n = 2u;
+    for (uint32_t t = 0; t < n; t++) {
+        uint32_t trk = X86_MEM32(sl + 8u + 4u * t), inst = gptr(trk) ? X86_MEM32(trk + 8u) : 0u;
+        if (!gptr(inst)) continue;
+        float fx = L.x, fy = L.y, fw = w * L.z, fh = (float)PYMC_S[L.s].h * L.z, one = 1.f;
+        uint32_t a7[7] = { tex, *(uint32_t*)&fx, *(uint32_t*)&fy, *(uint32_t*)&fw, *(uint32_t*)&fh, *(uint32_t*)&one, *(uint32_t*)&one };
+        gcall(ctx, base, sub_00020270, 0, inst + 16u, a7, 7);
+        uint32_t a4[4] = { *(uint32_t*)&uv[0], *(uint32_t*)&uv[1], *(uint32_t*)&uv[2], *(uint32_t*)&uv[3] };
+        gcall(ctx, base, sub_0001FEC0, 0, inst + 16u, a4, 4);
+    }
+}
+static void pymc_hold(uint8_t* base, int i, bool take) {      // note / put back the fade's place
+    PymLine& L = g_ln[i]; uint32_t sl = g_hudov + 4u + 24u * (uint32_t)i;
+    if (!X86_MEM8(sl + 20u) || X86_MEM32(sl) != 11u) return;
+    for (uint32_t t = 0; t < 2u && t < X86_MEM32(sl + 16u); t++) {
+        uint32_t trk = X86_MEM32(sl + 8u + 4u * t); if (!gptr(trk)) continue;
+        uint32_t def = X86_MEM32(trk), arr = X86_MEM32(trk + 4u); if (!gptr(def) || !gptr(arr)) continue;
+        uint32_t nc = X86_MEM32(def + 4u); if (nc > 4u) nc = 4u;
+        for (uint32_t c = 0; c < nc; c++) { uint32_t ch = X86_MEM32(arr + 4u * c); if (!gptr(ch)) continue;
+            for (uint32_t f = 0; f < 3u; f++) { if (take) L.snap[t][c][f] = X86_MEM32(ch + 4u + 4u * f); else X86_MEM32(ch + 4u + 4u * f) = L.snap[t][c][f]; } }
+    }
+}
+static void pymc_show_card(uint32_t now, int card, uint32_t at) {      // queue a card's lines
+    float z = pymc_zoom(card);
+    for (int i = 0; i < 2; i++) {
+        PymLine& L = g_ln[i]; L.s = pymc_strip(card, i); L.z = z; L.start = 0; L.release = 0; L.snapped = 0; L.after = i;
+        L.due = L.s < 0 ? 0 : (i == 0 ? (at ? at : 1u) : 0u);      // the second line waits for the first to be typed
+        if (L.s >= 0) { L.x = g_card_x0 + 320.f - (float)PYMC_S[L.s].w * z * 0.5f; L.y = card == 0 ? 70.f : (i == 0 ? 220.f : 220.f + 38.f * z + 4.f); }
+    }
+    (void)now;
+}
+static void pym_cards(X86Context& ctx, uint8_t* base, uint32_t now) {
+    for (int i = 0; i < 2; i++) {
+        PymLine& L = g_ln[i];
+        if (L.s < 0) continue;
+        if (!L.start) {
+            bool go = L.due && (int32_t)(now - L.due) >= 0;
+            if (i == 1 && !L.due && g_ln[0].start && g_ln[0].shown >= PYMC_S[g_ln[0].s].n && now - g_ln[0].start >= (uint32_t)PYMC_S[g_ln[0].s].n * PYMC_MS + 150u) go = true;
+            if (go) pymc_start(ctx, base, i);
+            continue;
+        }
+        const PymStrip& S = PYMC_S[L.s];
+        int want = 1 + (int)((now - L.start) / PYMC_MS); if (want > S.n) want = S.n;
+        if (want > L.shown) pymc_type(ctx, base, i, want);
+        if (!L.snapped && now - L.start >= 600u) { pymc_hold(base, i, true); L.snapped = 1; }
+        bool last = S.card == 0 || i == 1 || pymc_strip(S.card, 1) < 0;
+        if (L.shown >= S.n && !L.release && last) {
+            uint32_t rel = now + (S.card == 0 ? 1500u : 2000u);
+            for (int j = 0; j < 2; j++) if (g_ln[j].s >= 0) g_ln[j].release = rel;
+        }
+        if (L.release && (int32_t)(now - L.release) >= 0) { L.s = -1; continue; }      // let go: the fade runs out by itself
+        if (L.snapped) pymc_hold(base, i, false);
+    }
+    if (g_fl11_lent && g_ln[0].s < 0 && g_ln[1].s < 0 && gptr(g_hudov)) {      // v93: none of ours up any more: once both slots are done, flare 11 back
+        bool busy = false; for (int i = 0; i < 2; i++) { uint32_t sl = g_hudov + 4u + 24u * (uint32_t)i; busy = busy || (X86_MEM8(sl + 20u) && X86_MEM32(sl) == 11u); }
+        if (!busy) pymc_flare_back(base);
+    }
+}
+static void pym_travel(X86Context& ctx, uint8_t* base, uint32_t now, int go);
+// v86: Alex: "on impact, an electricity effect on the time machine for a few seconds, then stop after the warp". From the knock into
+// the tunnel until the warp, pymZap (crackling electric particles in a 4.4 x 4.4 x 5.2 m box 2.5 m up, and falling sparks) is
+// started on the tunnel object itself every 0.25 s (pymZapGo, with an electric sound, the first time); the warp stops it.
+static uint32_t g_zap_obj = 0, g_zap_last = 0, g_zap_mem = 0; static int g_zap_n = 0, g_zap_log = 0;
+static void pym_zap_stop(X86Context& ctx, uint8_t* base) {      // each burst runs 0.3 s anyway; this stops the last ones at once
+    if (!gptr(g_zap_obj) || !g_zap_mem) { g_zap_obj = 0; return; }
+    for (int k = 0; k < 2; k++) {
+        const char* c = k ? "pymZap" : "pymZapGo"; uint32_t i = 0; for (; c[i]; i++) X86_MEM8(g_zap_mem + i) = (uint8_t)c[i]; X86_MEM8(g_zap_mem + i) = 0;
+        for (int t = 0; t < 3; t++) { uint32_t a[2] = { g_zap_mem, 0u }; uint32_t fx = gcall(ctx, base, sub_00213360, 0, g_zap_obj, a, 2); if (!gptr(fx)) break; gcall(ctx, base, 0, X86_MEM32(X86_MEM32(fx) + 0xD8u), fx, 0, 0); }
+    }
+    g_zap_obj = 0;
+}
+static void pym_zap(X86Context& ctx, uint8_t* base, uint32_t now) {
+    if (!g_zap_obj) return;
+    if (!g_tv_pend || !gptr(g_zap_obj)) { pym_zap_stop(ctx, base); return; }
+    if (g_zap_n && now - g_zap_last < 250u) return;
+    if (!g_zap_mem) { g_zap_mem = guest_malloc(ctx, base, 32u); if (!g_zap_mem) { g_zap_obj = 0; return; } }
+    const char* c = g_zap_n ? "pymZap" : "pymZapGo"; uint32_t i = 0; for (; c[i]; i++) X86_MEM8(g_zap_mem + i) = (uint8_t)c[i]; X86_MEM8(g_zap_mem + i) = 0;
+    uint32_t fa[3] = { g_zap_mem, 0xFFu, 0xFFu };
+    uint32_t fx = gcall(ctx, base, sub_00214300, 0, g_zap_obj, fa, 3);
+    if (gptr(fx)) gcall(ctx, base, 0, X86_MEM32(X86_MEM32(fx) + 0xE0u), fx, 0, 0);
+    if (g_zap_log < 6 && (!g_zap_n || !gptr(fx))) { g_zap_log++; logs("tunnel: electricity on the time machine "); logx(g_zap_obj); logs(gptr(fx) ? " started\r\n" : " did NOT start (the object takes no effects?)\r\n"); flush_log(); }
+    if (!gptr(fx) && g_zap_n > 2) g_zap_obj = 0;
+    g_zap_n++; g_zap_last = now;
+}
+static void pym_travel_soon(uint32_t now, int go) {      // v84
+    if (g_tv_pend) return;
+    g_tv_pend = (now + PYM_WARP_DELAY_MS) | 1u; g_tv_pgo = go;
+    g_tv.again = g_tv_pend + PYM_TRAVEL_AGAIN_MS;      // the tunnel stays shut meanwhile
+    if (!go) g_tv.until = g_tv_pend + 60000u;          // the 30 s return is not asked for again meanwhile
+    for (int i = 0; i < 2; i++) g_ln[i].s = -1;
+    pymc_show_card(now, 0, now);                         // TIME TRAVEL INITIATED now (v85: typed)
+    if (g_tv_log < 40) { g_tv_log++; logs(go ? "tunnel: triggered, the warp out comes in " : "tunnel: time is up, the warp home comes in "); logn(PYM_WARP_DELAY_MS); logs(" ms\r\n"); flush_log(); }
+}
+static void pym_travel(X86Context& ctx, uint8_t* base, uint32_t now, int go) {
+    g_tv_pend = 0; pym_zap_stop(ctx, base);      // v86: the electricity stops at the warp
+    g_tv_last = now ? now : 1u;      // v91
+    const float* from = go ? g_tv.home : g_tv.dest; const float* to = go ? g_tv.dest : g_tv.home;
+    pym_camera(base, from, to, 1);      // v59: first, while the view still equals the camera's own position (no shake yet)
+    int said = 0;
+    for (int i = 0; i < 4; i++) if (gptr(g_pa[i].actor) && now - g_pa[i].seen < 600u) { pym_warp(ctx, base, &g_pa[i], now, from, to); if (!said) { said = 1; pym_words(ctx, base, g_pa[i].actor, go); } }
+    g_hold_until = 0; g_snapped = 0;      // v79: no screen hold (Alex: "I can see the white flashing now, please remove that")
+    g_snap_until = 0;      // v82 (cut in sub_0003A590); v81: the cut is done inside the camera's update (sub_00038140); no 0x379F0 snap
+    g_cw_until = now + 2500u; g_cw_last = 0;
+    pymc_stop(ctx, base, 0); pymc_stop(ctx, base, 1); for (int i = 0; i < 2; i++) g_ln[i].s = -1;      // v85: the warp stops what is showing
+    { int card = go ? (g_tv.destid >= 1u && g_tv.destid <= 4u ? 1 + (int)g_tv.destid : -1) : 1; if (card >= 0) pymc_show_card(now, card, now + 250u); }      // the arrival card, typed
+    g_tv.away = go; g_tv.until = now + PYM_AWAY_MS; g_tv.again = now + PYM_TRAVEL_AGAIN_MS; g_tv.camfix = now + 3000u; g_tv.back = go ? 0u : now;
+    if (g_tv_log < 16) { g_tv_log++; logs(go ? "tunnel: everyone sent to another place\r\n" : "tunnel: everyone brought back\r\n"); flush_log(); }
+}
+// v66: HOVER OBJECTS. A stage object whose model name contains "pymhover" (2099's drop ship beside the landing platform) bobs slowly
+// up and down: 0.35 m each way, one rise and fall every 5 s, eased at both ends. Once a frame the step since the last frame is added
+// to every copy of its position (the same search that moves a character: three floats within 8 m of the body's origin, in the
+// object, its rigid body, the body's motion and what the object points at). A GUESS like the tunnel move was: if the ship does
+// not move in game, roster.log's "hover: ... N values" line says how many copies were found.
+static const float PYM_HOVER_AMP = 0.35f; static const uint32_t PYM_HOVER_MS = 5000u;
+struct PymHover { uint32_t obj; float off, z0; };      // v91: z0 = its height when first seen (without the bob)
+static PymHover g_hv[4]; static uint32_t g_hvclock = 0; static int g_hv_log = 0;
+static void pym_hover(uint8_t* base, uint32_t now) {
+    if (now == g_hvclock) return;
+    g_hvclock = now;
+    float t = (float)(now % PYM_HOVER_MS) / (float)PYM_HOVER_MS, u = t < 0.5f ? t * 2.f : 2.f - t * 2.f;
+    float want = PYM_HOVER_AMP * (2.f * u * u * (3.f - 2.f * u) - 1.f);
+    int k = 0;
+    for (uint32_t i = 0; i < 32u && k < 4; i++) {
+        if (!g_pm[i] || g_pmk[i] != 6) continue;
+        uint32_t obj = g_pm[i]; float o[3];
+        if (!pym_pos(base, obj, o)) { if (!gptr(obj)) g_pm[i] = 0; continue; }
+        PymHover* h = &g_hv[k++];
+        if (h->obj != obj) { h->obj = obj; h->off = 0.f; h->z0 = o[2];
+            static int s_hp = 0; if (s_hp < 8) { s_hp++; logs("hover: object "); logx(obj); logs(" first seen at height "); logn((uint32_t)(int)(o[2] * 10.f + 100000.f)); logs(" dm (+100000)\r\n"); flush_log(); } }
+        float d[3] = { 0.f, 0.f, want - h->off };
+        {   // v91: Alex saw a walk-through "wall" in the lab: if the ship has dropped (or been moved) more than 3 m off its bob, it is put back
+            float e = o[2] - (h->z0 + h->off);
+            if (e > 3.f || e < -3.f) { d[2] = (h->z0 + want) - o[2]; static int s_hd = 0; if (s_hd < 12) { s_hd++; logs("hover: object "); logx(obj); logs(" was "); logn((uint32_t)(int)(e < 0 ? -e : e)); logs(e < 0 ? " m BELOW" : " m above"); logs(" its place: put back\r\n"); flush_log(); } }
+        }
+        if (d[2] < 0.002f && d[2] > -0.002f) continue;
+        uint32_t rb = X86_MEM32(obj + 0x198u), m = gptr(rb) ? X86_MEM32(rb + 0x50u) : 0;
+        uint32_t n = pym_shift(base, obj, 0x300u, o, 8.f, d) + pym_shift(base, rb, 0x100u, o, 8.f, d) + pym_shift(base, m, 0x140u, o, 8.f, d);
+        for (uint32_t q0 = 0; q0 < 0x300u; q0 += 4u) {
+            uint32_t q = X86_MEM32(obj + q0);
+            if (!gptr(q) || q == rb || q == m || (q >= obj && q < obj + 0x300u)) continue;
+            bool other = false;
+            for (uint32_t j = 0; j < 32u; j++) other = other || q == g_pm[j];
+            for (int j = 0; j < 4; j++) other = other || q == g_pa[j].actor;
+            if (!other) n += pym_shift(base, q, 0x100u, o, 8.f, d);
+        }
+        h->off = want;
+        if (g_hv_log < 6) { g_hv_log++; logs("hover: object "); logx(obj); logs(" moved, "); logn(n); logs(" values\r\n"); flush_log(); }
+    }
+}
+// v67: FRAME-RATE LOG (Pym Lab v13 ran "atrociously"; it draws fewer triangles in 2099 than v11 did in the lab, so the cause is
+// not known). On a stage with a hover object, time is cut into 4 s windows (game clock); the hover is ON in even windows and OFF in
+// odd ones. Each window logs: where the first character stands (height), frames, the game-clock time, processor ticks per frame
+// (rdtsc: real time whatever the game clock does), and the world batches drawn / skipped per frame.
+static uint32_t g_pf_draw = 0, g_pf_skip = 0;      // v67: world batch draws let through / skipped (see pym_perf)
+// v68: the time spent INSIDE each batch draw (v67's log: over a second a frame in the lab with about 80 batch draws, hover on or off;
+// 20 ms a frame in the windows with 47). Per batch: ticks and calls in this window. In ODD windows every world batch whose box is
+// more than 400 m above or below the camera is skipped (the places of the tunnel are stacked: none of another place is in sight).
+static uint32_t g_tagseen = 0;      // v70: the world in which a place-tagged batch was seen
+// v74: which place the CAMERA is at = the place marker (home = 0, pymdest<n> = n) nearest its height. v70-v73 went by the trip state,
+// which was wrong after a respawn or a rematch while away ("the geometry of a stage just disappears between warps").
+static float g_plz[9]; static uint32_t g_plid[9], g_pln = 0;
+static int pym_campl(uint8_t* base, uint32_t view) {
+    if (g_pln < 2 || !gptr(view)) return -1;
+    float cz = X86_MEMF32(view + 0x38u); if (!(cz == cz)) return -1;
+    int best = -1; float bd = 1e30f;
+    for (uint32_t i = 0; i < g_pln; i++) { float e = cz - g_plz[i]; if (e < 0) e = -e; if (e < bd) { bd = e; best = (int)g_plid[i]; } }
+    return best;
+}
+struct PfBatch { uint32_t b, calls; unsigned long long ticks; };
+static PfBatch g_pfb[512]; static uint32_t g_pfbn = 0, g_pf_vskip = 0; static unsigned long long g_pf_bt = 0; static int g_pf_vcull = 0;
+static uint32_t g_pf_t0 = 0, g_pf_frames = 0, g_pf_win = 0, g_pf_last = 0; static unsigned long long g_pf_tsc = 0; static int g_pf_log = 0, g_pf_hover = 1;
+static void pym_perf(uint8_t* base, uint32_t now, uint32_t actor) {
+    if (now == g_pf_last) return;
+    g_pf_last = now; g_pf_frames++;
+    if (!g_pf_t0 || now < g_pf_t0) { g_pf_t0 = now; g_pf_frames = 0; g_pf_tsc = __builtin_ia32_rdtsc(); g_pf_draw = g_pf_skip = 0; return; }
+    if (now - g_pf_t0 < 4000u) return;
+    unsigned long long t = __builtin_ia32_rdtsc(), dt = t - g_pf_tsc;
+    uint32_t fr = g_pf_frames ? g_pf_frames : 1u;
+    if (g_pf_log < 60) {
+        g_pf_log++;
+        float z = gptr(actor) ? X86_MEMF32(actor + 0x90u + 56u) : 0.f;
+        logs("perf: height "); logn((uint32_t)(int)(z + 5000.f)); logs(" (+5000), hover "); logs(g_pf_hover ? "ON" : "OFF");
+        logs(", "); logn(fr); logs(" frames in "); logn(now - g_pf_t0); logs(" ms of game clock, ");
+        logn((uint32_t)(dt / fr / 1000ull)); logs(" k ticks a frame, batches a frame drawn "); logn(g_pf_draw / fr); logs(" skipped "); logn(g_pf_skip / fr);
+        logs("; other places' batches skipped "); logn(g_pf_vskip / fr); logs(" a frame; inside batch draws "); logn((uint32_t)(g_pf_bt / fr / 1000ull)); logs(" k ticks a frame\r\n");
+        for (int r = 0; r < 6; r++) {      // the six slowest batches of the window
+            uint32_t best = 0xFFFFFFFFu;
+            for (uint32_t i = 0; i < g_pfbn; i++) if (g_pfb[i].calls && (best == 0xFFFFFFFFu || g_pfb[i].ticks > g_pfb[best].ticks)) best = i;
+            if (best == 0xFFFFFFFFu || !g_pfb[best].ticks) break;
+            uint32_t b = g_pfb[best].b;
+            logs("perf:   batch "); logx(b); logs(" "); logn((uint32_t)(g_pfb[best].ticks / g_pfb[best].calls / 1000ull)); logs(" k ticks a call, "); logn(g_pfb[best].calls); logs(" calls, box (+10000)");
+            if (gptr(b)) for (uint32_t k = 0; k < 8u; k++) { if ((k & 3u) == 3u) continue; logs(" "); logn((uint32_t)(int)(X86_MEMF32(b + 0x20u + 4u * k) + 10000.f)); }
+            if (gptr(b)) { logs(" head"); for (uint32_t k = 0; k < 8u; k++) { logs(" "); logx(X86_MEM32(b + 4u * k)); } }
+            logs("\r\n"); g_pfb[best].calls = 0;
+        }
+        flush_log();
+    }
+    g_pf_win++; g_pf_hover = 1;
+    g_pf_t0 = now; g_pf_frames = 0; g_pf_tsc = t; g_pf_draw = g_pf_skip = 0; g_pfbn = 0; g_pf_vskip = 0; g_pf_bt = 0;
+}
+// v96: Alex: "Can we add things like neon and glow? Also dynamic moving lighting for flames" / "Do all the stuff that's possible".
+// (1) EFFECT MARKERS: a stage object whose model name has "pymfx_fire" gets the controller pymFire (flames, smoke, a flickering
+// dynamic light, a halo), "pymfx_fproj" gets pymFireProj (the flames' light PROJECTED onto the scene, turning slowly so it moves).
+// These effects have no duration (they run until stopped); every 2 s each marker is checked (effect find) and started again when
+// its effect is gone (a new round, a rematch).
+// v101: keep the small lights going (see tl_add). Off switch: mods\turlin_no_small_lights.txt.
+static uint32_t g_tl_mem = 0, g_tl_last = 0; static int g_tl_slog = 0;
+static void tl_tick(X86Context& ctx, uint8_t* base, uint32_t now) {
+    if (g_tl_off < 0) { char p[700]; path(p, "mods\\turlin_no_small_lights.txt"); g_tl_off = GetFileAttributesA(p) != 0xFFFFFFFFu; }
+    if (g_tl_off || !g_tln) return;
+    if (g_tl_last && now >= g_tl_last && now - g_tl_last < 2000u) return;
+    g_tl_last = now ? now : 1u;
+    if (!g_tl_mem) { g_tl_mem = guest_malloc(ctx, base, 32u); if (!g_tl_mem) return; }
+    uint32_t started = 0, failed = 0;
+    for (uint32_t i = 0; i < g_tln; i++) {
+        uint32_t obj = g_tl[i]; if (!obj || !gptr(obj)) continue;
+        { uint32_t md = sh_model(base, obj); char nm[48]; nm[0] = 0; if (gptr(md)) sh_name(base, md, nm);
+          if (!sh_has(nm, "turlight_")) { g_tl[i] = 0; continue; } }      // gone (another stage, the object freed): off the list
+        const char* c = g_tlw[i]; uint32_t k = 0; for (; c[k] && k < 30u; k++) X86_MEM8(g_tl_mem + k) = (uint8_t)c[k]; X86_MEM8(g_tl_mem + k) = 0;
+        uint32_t fa2[2] = { g_tl_mem, 0u }; uint32_t have = gcall(ctx, base, sub_00213360, 0, obj, fa2, 2);
+        if (gptr(have)) continue;
+        uint32_t fa[3] = { g_tl_mem, 0xFFu, 0xFFu };
+        uint32_t fx = gcall(ctx, base, sub_00214300, 0, obj, fa, 3);
+        if (gptr(fx)) { gcall(ctx, base, 0, X86_MEM32(X86_MEM32(fx) + 0xE0u), fx, 0, 0); started++; } else failed++;
+    }
+    if ((started || failed) && g_tl_slog < 12) { g_tl_slog++; logs("small lights: "); logn(started); logs(" started, "); logn(failed); logs(" did NOT start (of "); logn(g_tln); logs(" markers)\r\n"); flush_log(); }
+}
+static uint32_t g_fx_mem = 0, g_fx_last = 0; static int g_fx_log = 0;
+static void pym_fx(X86Context& ctx, uint8_t* base, uint32_t now) {
+    if (g_fx_last && now >= g_fx_last && now - g_fx_last < 2000u) return;
+    g_fx_last = now ? now : 1u;
+    if (!g_fx_mem) { g_fx_mem = guest_malloc(ctx, base, 32u); if (!g_fx_mem) return; }
+    for (uint32_t i = 0; i < 32u; i++) {
+        if (!g_pm[i] || g_pmk[i] != 7 || !g_pmid[i]) continue;
+        uint32_t obj = g_pm[i]; if (!gptr(obj)) continue;
+        const char* c = g_pmid[i] == 2 ? "pymFireProj" : "pymFire"; uint32_t k = 0; for (; c[k]; k++) X86_MEM8(g_fx_mem + k) = (uint8_t)c[k]; X86_MEM8(g_fx_mem + k) = 0;
+        uint32_t fa2[2] = { g_fx_mem, 0u }; uint32_t have = gcall(ctx, base, sub_00213360, 0, obj, fa2, 2);
+        if (gptr(have)) continue;
+        uint32_t fa[3] = { g_fx_mem, 0xFFu, 0xFFu };
+        uint32_t fx = gcall(ctx, base, sub_00214300, 0, obj, fa, 3);
+        if (gptr(fx)) gcall(ctx, base, 0, X86_MEM32(X86_MEM32(fx) + 0xE0u), fx, 0, 0);
+        if (g_fx_log < 24) { g_fx_log++; logs("effects: "); logs(c); logs(gptr(fx) ? " started on object " : " did NOT start on object "); logx(obj); logs("\r\n"); flush_log(); }
+    }
+}
+// (2) FIGHTER LIGHT PER PLACE: fighters and objects are lit by the slot's light map (.ncl: light sets of an ambient colour + four
+// directional lights; the PymTech Lab had the Daily Bugle's outdoor NIGHT sets). Loaded at [0x4A4510 + [0x4A450C] * 6448]: +36 the
+// sets (160 bytes each: +4 ambient BGRA, +16 four lights of (pitch, 0, yaw, 1) + (r, g, b, 1) floats 0..255, +144 kind: 2 = the 4th
+// is a point light), +40 how many. On the PymTech Lab every set gets the light of the place the fighters are in (the place marker
+// nearest the first fighter's height, held 0.3 s): the lab = cool white from above, the Quantum Realm = violet and cyan, 2099 =
+// neon cyan and magenta, 1922 = cold moonlight and a warm lamp, 1871 = low warm sun and blue sky. The game's own sets are kept and
+// put back when another stage is played. Off switch: mods\turlin_no_place_light.txt.
+// v97: Alex on v96: "the lighting is making characters look 'glazed' in the lighting color ... use a better method based on color
+// and geometry". v96's sets were four strongly coloured lights from all sides (violet 175,95,255 etc.): every face, and the
+// character shader's shiny highlight, took the place's colour. Now each place is lit the way the stock sets light a scene: ONE strong,
+// nearly white KEY (only a 10-25 % tint of the place's main light), a FILL from the other side in the colour of the place's own
+// surfaces (measured from the stage: area-weighted texture x baked light within 60 m of the fight - lab 84,75,63; QR 64,51,52;
+// 2099 69,57,56; 1922 51,49,53; 1871 178,163,140) at under half the key, a dim ACCENT from the side that carries the place's colour
+// (it only shows on the faces turned that way), a faint light from above, and a low ambient - so shapes read by their shading and
+// the costume keeps its own colours. Directions follow the stock Daily Bugle sets (key pitch -40 yaw 60, fill from yaw -120).
+struct PymLt { uint8_t amb[3]; float l[4][5]; };      // ambient r g b; lights: pitch, yaw, r, g, b (0..255)
+static const PymLt PYM_LT[5] = {
+    { {30,28,26},  { {-40.f,  60.f, 215.f,212.f,205.f}, {-25.f,-120.f,  95.f, 88.f, 78.f}, {-10.f, 170.f,  60.f, 82.f, 92.f}, {-80.f,   0.f, 45.f,45.f,50.f} } },   // lab: cool white lamps, warm-grey walls, a little teal from the screens
+    { {28,22,32},  { {-40.f,  60.f, 205.f,195.f,222.f}, {-25.f,-120.f,  92.f, 80.f, 88.f}, {-10.f, 170.f, 105.f, 72.f,140.f}, {-80.f,   0.f, 40.f,35.f,55.f} } },   // Quantum Realm: faint lavender key, violet accent
+    { {24,24,30},  { {-40.f,  60.f, 200.f,208.f,218.f}, {-25.f,-120.f,  85.f, 76.f, 80.f}, {-10.f, 170.f,  60.f,128.f,148.f}, {-80.f,   0.f, 62.f,45.f,66.f} } },   // 2099: cool white key, cyan accent, a magenta glow from above
+    { {20,20,24},  { {-40.f,  60.f, 165.f,174.f,198.f}, {-25.f,-120.f,  70.f, 68.f, 72.f}, {-10.f, 170.f, 128.f,100.f, 62.f}, {-80.f,   0.f, 35.f,38.f,48.f} } },   // 1922: moonlight key, grey fill, a warm lamp from the side
+    { {45,40,34},  { {-40.f,  60.f, 235.f,212.f,172.f}, {-25.f,-120.f, 128.f,117.f,100.f}, {-10.f, 170.f,  70.f, 88.f,118.f}, {-80.f,   0.f, 58.f,60.f,68.f} } },   // 1871: warm sun key, sand bounce, blue sky accent
+};
+static uint8_t g_lt_orig[256u * 160u]; static uint32_t g_lt_sets = 0, g_lt_n = 0; static int g_lt_place = -1, g_lt_want = -1, g_lt_off = -1, g_lt_log = 0; static uint32_t g_lt_since = 0;
+static void pym_lt_write(uint8_t* base, uint32_t sets, uint32_t n, int pl) {
+    const PymLt& L = PYM_LT[pl];
+    for (uint32_t k = 0; k < n; k++) {
+        uint32_t q = sets + 160u * k;
+        X86_MEM8(q + 4u) = L.amb[2]; X86_MEM8(q + 5u) = L.amb[1]; X86_MEM8(q + 6u) = L.amb[0]; X86_MEM8(q + 7u) = 255u;
+        bool pt = X86_MEM32(q + 144u) == 2u;
+        // v120: a fighter is given light 0 x 0.6 (turned with the camera), light 3 and light 2 of a set - never light 1
+        // (sub_000231C0) - and the stock sets keep their strong key in light 3. So: slot 3 = the place's KEY, slot 0 = its fill
+        // (x 1.5, it is cut to 0.6), slot 2 = its accent, slot 1 = its top light; directions = the stock Daily Bugle set 0's.
+        static const int SRC[4] = { 1, 3, 2, 0 }; static const float DIR[4][2] = { {-39.3f,-171.7f}, {-62.0f,-136.8f}, {-30.0f,-35.3f}, {-53.8f,72.9f} };
+        for (uint32_t i = 0; i < 4u; i++) {
+            uint32_t a = q + 16u + 32u * i; const float* l = L.l[SRC[i]]; float k = i == 0u ? 1.5f : 1.f;
+            if (i == 3u && pt) { for (uint32_t c = 0; c < 3u; c++) X86_MEMF32(a + 16u + 4u * c) = 0.f; continue; }      // a point light: off
+            X86_MEMF32(a) = DIR[i][0]; X86_MEMF32(a + 4u) = 0.f; X86_MEMF32(a + 8u) = DIR[i][1]; X86_MEMF32(a + 12u) = 1.f;
+            X86_MEMF32(a + 16u) = l[2] * k; X86_MEMF32(a + 20u) = l[3] * k; X86_MEMF32(a + 24u) = l[4] * k; X86_MEMF32(a + 28u) = 1.f;
+        }
+    }
+}
+// v98: Alex: "I want to overhaul the entire game's lighting engine, not just for the PymTech Lab". Step 1, EVERY stage: when a
+// stage's light map is loaded, each of its light sets is rebalanced the way v97 lights the PymTech Lab, keeping the stage's own
+// directions and colours (its mood): the brightest light = the KEY keeps its brightness but only 35 % of its colour saturation;
+// the other lights keep 55 % of theirs and are held under 55 % of the key (so one side of a body is lit, the other in shade);
+// the ambient keeps 50 % of its saturation and at most 30 % of the key; key + ambient stay under 235 (no washed-out 'glaze').
+// Point lights are left alone. Done once per load (a checksum of what was written tells a new load from ours). Off switch:
+// mods\turlin_no_light_rebalance.txt (the PymTech Lab's place light has its own switch).
+static uint32_t g_rb_sets = 0, g_rb_n = 0, g_rb_sum = 0; static int g_rb_off = -1, g_rb_log = 0;
+static uint32_t pym_rb_sum(uint8_t* base, uint32_t sets) { uint32_t c = 0; for (uint32_t b = 0; b < 160u; b++) c = c * 31u + X86_MEM8(sets + b); return c; }
+static void pym_rebalance(uint8_t* base) {
+    if (g_rb_off < 0) { char p[700]; path(p, "mods\\turlin_no_light_rebalance.txt"); g_rb_off = GetFileAttributesA(p) != 0xFFFFFFFFu; }
+    if (g_rb_off) return;
+    uint32_t lm = 0x4A4510u + X86_MEM32(0x4A450Cu) * 6448u, sets = X86_MEM32(lm + 36u), n = X86_MEM32(lm + 40u);
+    if (!gptr(sets) || n < 1u || n > 256u) return;
+    if (sets == g_rb_sets && n == g_rb_n && pym_rb_sum(base, sets) == g_rb_sum) return;      // already ours
+    for (uint32_t k = 0; k < n; k++) {
+        uint32_t q = sets + 160u * k; bool pt = X86_MEM32(q + 144u) == 2u; uint32_t nl = pt ? 3u : 4u;
+        float c[4][3], lu[4]; int key = 0;
+        for (uint32_t i = 0; i < nl; i++) {
+            for (uint32_t j = 0; j < 3u; j++) { float v = X86_MEMF32(q + 32u + 32u * i + 4u * j); c[i][j] = (v == v && v >= 0.f && v < 1000.f) ? v : 0.f; }
+            lu[i] = 0.30f * c[i][0] + 0.59f * c[i][1] + 0.11f * c[i][2]; if (lu[i] > lu[key]) key = (int)i;
+        }
+        float kl = lu[key]; if (kl < 1.f) continue;
+        for (uint32_t i = 0; i < nl; i++) {
+            float keep = (int)i == key ? 0.35f : 0.55f, sc = 1.f;
+            if ((int)i != key && lu[i] > 0.55f * kl) sc = 0.55f * kl / lu[i];
+            for (uint32_t j = 0; j < 3u; j++) X86_MEMF32(q + 32u + 32u * i + 4u * j) = (lu[i] + (c[i][j] - lu[i]) * keep) * sc;
+        }
+        float a[3] = { (float)X86_MEM8(q + 6u), (float)X86_MEM8(q + 5u), (float)X86_MEM8(q + 4u) };      // BGRA -> r g b
+        float al = 0.30f * a[0] + 0.59f * a[1] + 0.11f * a[2], asc = al > 0.30f * kl ? 0.30f * kl / al : 1.f;
+        for (int j = 0; j < 3; j++) { float v = (al + (a[j] - al) * 0.5f) * asc; a[j] = v < 0.f ? 0.f : v > 255.f ? 255.f : v; }
+        X86_MEM8(q + 6u) = (uint8_t)a[0]; X86_MEM8(q + 5u) = (uint8_t)a[1]; X86_MEM8(q + 4u) = (uint8_t)a[2];
+        float tot = kl + 0.30f * a[0] + 0.59f * a[1] + 0.11f * a[2];
+        if (tot > 235.f) { float f = (235.f - (tot - kl)) / kl; if (f < 0.5f) f = 0.5f; for (uint32_t j = 0; j < 3u; j++) X86_MEMF32(q + 32u + 32u * key + 4u * j) *= f; }
+    }
+    g_rb_sets = sets; g_rb_n = n; g_rb_sum = pym_rb_sum(base, sets);
+    if (g_rb_log < 40) { g_rb_log++; logs("light rebalance: "); logn(n); logs(" light sets of this stage rebalanced (one key, softer fills, no colour wash)\r\n"); flush_log(); }
+}
+// v116: Alex (Church, own light map in): "look how black everything still is. The benches, the statue, the upstairs platforms".
+// Each object's light (sub_00027CD0) comes from the light-map triangle under it (sub_00026F60 -> sub_00026670, cached per object
+// at +316 / +332); when that lookup finds NO triangle, or no light map is loaded, the game copies a DEFAULT light set (0x47EFD0,
+// 160 bytes) into the working set (0x47EF30) - and that default is all zero: ambient 0, four lights at 0 = pitch black. So every
+// object whose lookup fails is drawn as a black silhouette, whatever the light map says. Now the default is the current light
+// map's set 0 (after the rebalance / place light), kept in step every frame: a failed lookup gets the stage's main light.
+// Off switch: mods\turlin_no_light_default.txt.
+static int g_ld_off = -1, g_ld_log = 0; static uint32_t g_ld_sum = 0;
+static void light_default(uint8_t* base) {
+    if (g_ld_off < 0) { char p[700]; path(p, "mods\\turlin_no_light_default.txt"); g_ld_off = GetFileAttributesA(p) != 0xFFFFFFFFu; }
+    if (g_ld_off) return;
+    uint32_t lm = 0x4A4510u + X86_MEM32(0x4A450Cu) * 6448u, sets = X86_MEM32(lm + 36u), n = X86_MEM32(lm + 40u);
+    if (!gptr(sets) || n < 1u || n > 256u) return;
+    uint32_t sum = 0; for (uint32_t b = 0; b < 160u; b++) sum = sum * 31u + X86_MEM8(sets + b);
+    if (sum == g_ld_sum && X86_MEM8(0x47EFD0u + 4u) == X86_MEM8(sets + 4u)) return;
+    for (uint32_t b = 0; b < 160u; b += 4) X86_MEM32(0x47EFD0u + b) = X86_MEM32(sets + b);
+    g_ld_sum = sum;
+    if (g_ld_log < 20) { g_ld_log++; logs("light default: objects outside the light map now take its set 0 (ambient "); logn(X86_MEM8(sets + 6u)); logs(","); logn(X86_MEM8(sets + 5u)); logs(","); logn(X86_MEM8(sets + 4u)); logs(") instead of black\r\n"); flush_log(); }
+}
+static void pym_light(uint8_t* base, uint32_t now, uint32_t actor, bool here) {
+    if (g_lt_off < 0) { char p[700]; path(p, "mods\\turlin_no_place_light.txt"); g_lt_off = GetFileAttributesA(p) != 0xFFFFFFFFu; }
+    if (g_lt_off) return;
+    uint32_t lm = 0x4A4510u + X86_MEM32(0x4A450Cu) * 6448u, sets = X86_MEM32(lm + 36u), n = X86_MEM32(lm + 40u);
+    bool ok = gptr(sets) && n >= 1u && n <= 256u;
+    if (g_lt_sets && (!here || !ok || sets != g_lt_sets || n != g_lt_n)) {      // left the stage (or the map was loaded again): put the game's sets back
+        if (ok && sets == g_lt_sets && n == g_lt_n && g_lt_place >= 0) {
+            bool ours = X86_MEMF32(sets + 16u + 16u) == PYM_LT[g_lt_place].l[1][2] * 1.5f;      // still what we wrote (not a fresh file at the same address)
+            if (ours) for (uint32_t b = 0; b < n * 160u; b++) X86_MEM8(sets + b) = g_lt_orig[b];
+            if (g_lt_log < 30) { g_lt_log++; logs(ours ? "place light: the game's light sets put back\r\n" : "place light: the light map was loaded again\r\n"); flush_log(); }
+        }
+        g_lt_sets = 0; g_lt_n = 0; g_lt_place = -1;
+    }
+    if (!here || !ok || g_pln < 2) return;
+    float z = X86_MEMF32(actor + 0x90u + 56u); if (!(z == z)) return;
+    int best = -1; float bd = 1e30f;
+    for (uint32_t i = 0; i < g_pln; i++) { float e = z - g_plz[i]; if (e < 0) e = -e; if (e < bd) { bd = e; best = (int)g_plid[i]; } }
+    if (best < 0 || best > 4) return;
+    if (best != g_lt_want) { g_lt_want = best; g_lt_since = now; }
+    if (best == g_lt_place || (g_lt_place >= 0 && now - g_lt_since < 300u)) return;
+    if (!g_lt_sets) { for (uint32_t b = 0; b < n * 160u; b++) g_lt_orig[b] = X86_MEM8(sets + b); g_lt_sets = sets; g_lt_n = n; }
+    pym_lt_write(base, sets, n, best); g_lt_place = best;
+    if (g_lt_log < 30) { g_lt_log++; logs("place light: "); logn(n); logs(" light sets set to place "); logn((uint32_t)best); logs("\r\n"); flush_log(); }
+}
+// v190: a stage with no size objects never restarted the list, so the last stage's freed objects stayed on it and pym_fx's effect find read freed memory (the Wrestling Arena crash after another stage)
+static uint32_t g_pm_pruned = 0;
+static void pm_prune(uint8_t* base, uint32_t now) {
+    if (now == g_pm_pruned) return; g_pm_pruned = now;
+    static const char* TAG[8] = { "", "pymgrow", "pymshrink", "pymtunnel", "pymhome", "pymdest", "pymhover", "pymfx_" };
+    for (uint32_t i = 0; i < 32u; i++) {
+        uint32_t o = g_pm[i]; if (!o) continue;
+        bool live = gptr(o) && !so_dead_ptr(base, o) && g_pmk[i] < 8;
+        if (live) { char nm[48]; nm[0] = 0; uint32_t md = sh_model(base, o); if (gptr(md)) sh_name(base, md, nm); live = sh_has(nm, TAG[g_pmk[i]]); }
+        if (!live) { if (g_zap_obj == o) g_zap_obj = 0; g_pm[i] = 0; g_pmk[i] = 0; g_pmid[i] = 0; }
+    }
+}
+static void pym_tick(X86Context& ctx, uint8_t* base, uint32_t actor) {
+    if (gptr(actor)) { uint8_t k0 = X86_MEM8(actor + 0x10u); if (k0 == 0 || k0 == 7) wc_note(actor, X86_MEM32(CLOCK)); }      // v189: the fighters, for the wall cut
+    if (!gptr(actor) || !g_zmem) return;
+    uint8_t kind = X86_MEM8(actor + 0x10u);
+    if (kind != 0 && kind != 7) return;
+    tl_tick(ctx, base, X86_MEM32(CLOCK));      // v101 small lights
+    if (g_pym_off < 0) { char p[700]; path(p, "mods\\turlin_no_size_objects.txt"); g_pym_off = GetFileAttributesA(p) != 0xFFFFFFFFu; }
+    if (g_pym_off) return;
+    uint32_t now = X86_MEM32(CLOCK); PymA* a = 0; int old = 0;
+    pm_prune(base, now);
+    { bool hv = false; for (uint32_t i = 0; i < 32u; i++) hv = hv || (g_pm[i] && g_pmk[i] == 6); if (hv) pym_perf(base, now, actor); }
+    if (g_pf_hover) pym_hover(base, now);
+    {   // v74: the places' heights for the drawing (pym_campl)
+        uint32_t n = 0; float q[3];
+        for (uint32_t i = 0; i < 32u && n < 9u; i++) if (g_pm[i] && (g_pmk[i] == 4 || g_pmk[i] == 5) && pym_pos(base, g_pm[i], q)) { g_plz[n] = q[2]; g_plid[n] = g_pmk[i] == 4 ? 0u : g_pmid[i]; n++; }
+        g_pln = n;
+    }
+    pym_snap(ctx, base, now);
+    pym_cards(ctx, base, now);      // v83
+    pym_zap(ctx, base, now);        // v86
+    pym_fx(ctx, base, now);         // v96
+    { bool ph = pym_here(base, now); if (!ph) pym_rebalance(base); pym_light(base, now, actor, ph); light_default(base); }      // v116: no black fallback      // v96 place light, v98 every other stage rebalanced
+    pym_hold(ctx, base, actor, now);
+    for (int i = 0; i < 4; i++) { if (g_pa[i].actor == actor) a = &g_pa[i]; if (g_pa[i].seen < g_pa[old].seen) old = i; }
+    float hp = X86_MEMF32(actor + 0x32Cu);
+    if (!a || now - a->seen > 2000u) {      // new here (or back after a long gap: another match): start clean
+        if (!a) a = &g_pa[old];
+        a->actor = actor; a->hp = hp; a->hurt = 0; a->until = 0; a->again = 0; a->fix = 0; a->resp = 0;
+        g_tv.away = 0;      // another match: nobody is away
+        // v72: a REMATCH starts the game clock again from about 0, but the tunnel's "not again before" time (and the 30 s, the camera
+        // and view watches) were left at the old clock's values: the tunnel stayed shut for as long as the first match had run
+        g_tv_pend = 0; g_ln[0].s = g_ln[1].s = -1;      // v84 / v85
+        if (g_tv.again || g_tv.until) { g_tv.again = 0; g_tv.until = 0; g_tv.camfix = 0; g_vwuntil = 0; g_tv.back = 0;
+            logs("tunnel: a new match (or the clock started again): the tunnel's timers are reset\r\n"); flush_log(); }
+    }
+    a->seen = now;
+    if (g_tv.back && now - g_tv.back < 8000u) {      // v72: "warping back to the lab kills us both multiple times": where are they, how is their health
+        static uint32_t s_bl[4], s_bfor = 0; static int s_bn = 0; int k = (int)(a - g_pa); if (s_bfor != g_tv.back) { s_bfor = g_tv.back; s_bn = 0; }
+        if (now - s_bl[k] >= 500u && s_bn < 80) { s_bl[k] = now; s_bn++;
+            logs("tunnel: after the trip back, actor "); logn(actor); logs(" at "); logn((uint32_t)(int)(X86_MEMF32(actor + 0x90u + 48u) * 10.f + 10000.f)); logs(","); logn((uint32_t)(int)(X86_MEMF32(actor + 0x90u + 52u) * 10.f + 10000.f)); logs(","); logn((uint32_t)(int)(X86_MEMF32(actor + 0x90u + 56u) * 10.f + 10000.f)); logs(" dm (+10000), health "); logn((uint32_t)(int)(hp * 10.f + 0.5f)); logs(" /10\r\n"); flush_log(); }
+    }
+    // v179: Alex: "the Pymtech lab still does that thing where it kills you over and over after warping back to the Lab". A fighter
+    // that comes back to life (health from 0 or less to over 50) is watched for 10 s like after a trip; any drop of more than 40 at
+    // once on the PymTech Lab is logged with where the fighter is.
+    if (a->hp <= 0.f && hp > 50.f) { a->resp = now ? now : 1u;
+        static int s_rs = 0; if (s_rs < 40 && g_pln) { s_rs++; logs("tunnel: actor "); logn(actor); logs(" back to life ("); logn((uint32_t)(int)(hp * 10.f + 0.5f)); logs(" /10) at z "); logn((uint32_t)(int)(X86_MEMF32(actor + 0x90u + 56u) * 10.f + 10000.f)); logs(" dm (+10000)\r\n"); flush_log(); } }
+    if (g_pln && hp < a->hp - 40.f) {
+        static int s_bd = 0;
+        if (s_bd < 60) { s_bd++; logs("tunnel: actor "); logn(actor); logs(" health "); logn((uint32_t)(int)(a->hp * 10.f + 10000.f)); logs(" -> "); logn((uint32_t)(int)(hp * 10.f + 10000.f)); logs(" (/10, +10000) at once at "); logn((uint32_t)(int)(X86_MEMF32(actor + 0x90u + 48u) * 10.f + 10000.f)); logs(","); logn((uint32_t)(int)(X86_MEMF32(actor + 0x90u + 52u) * 10.f + 10000.f)); logs(","); logn((uint32_t)(int)(X86_MEMF32(actor + 0x90u + 56u) * 10.f + 10000.f));
+            logs(" dm (+10000); away "); logn((uint32_t)g_tv.away); logs(", ms since back "); logn(g_tv.back ? now - g_tv.back : 0u); logs(", since back to life "); logn(a->resp ? now - a->resp : 0u); logs("\r\n"); flush_log(); }
+    }
+    // v73: and should a fighter still lose more than 60 health at once in the 10 s after any trip, that drop is undone (logged)
+    if (g_tv.camfix || (g_tv.back && now - g_tv.back < 10000u) || (g_tv.away && now - (g_tv.until - PYM_AWAY_MS) < 10000u) || (a->resp && now - a->resp < 10000u)) {
+        if (hp < a->hp - 60.f && a->hp > 0.f) {
+            static int s_gl = 0;
+            if (s_gl < 20) { s_gl++; logs("tunnel: actor "); logn(actor); logs(" lost "); logn((uint32_t)(int)(a->hp - hp)); logs(" health at once just after a trip: undone\r\n"); flush_log(); }
+            X86_MEMF32(actor + 0x32Cu) = a->hp; hp = a->hp;
+        }
+    }
+    if (hp < a->hp - 0.01f) a->hurt = now;
+    a->hp = hp;
+    if (!seen_now(ctx, base, actor)) ease(ctx, base, actor);      // a computer's character has no input to ease its size (z_update does a human's)
+    if (a->until && now >= a->until) {
+        a->until = 0;
+        ZSize* r = size_of(ctx, base, actor, 0);
+        if (r) { float d = r->now - 1.f; r->rate = (d < 0 ? -d : d) * 2.f; if (r->rate < 0.2f) r->rate = 0.2f; r->target = 1.f; }
+        if (g_pym_log < 24) { g_pym_log++; logs("size objects: actor "); logn(actor); logs(" back to its own size\r\n"); flush_log(); }
+    }
+    // v91: Alex: "if a finisher or death happens in another time besides the present day lab, we need to make sure the time machine
+    // doesn't try to bring us back to present day, since when the next round starts, we're already there" (the freeze). A trip only
+    // happens while every fighter is still at the height it leaves from (within 40 m); when away and every fighter is back at the
+    // lab's height without a trip (the game put them there for a new round), the trip is over: no warp home, timers cleared.
+    {
+        float hz = g_tv.home[2], dz = g_tv.dest[2]; int n = 0, athome = 0, atdest = 0;
+        for (int i = 0; i < 4; i++) if (gptr(g_pa[i].actor) && now - g_pa[i].seen < 600u) {
+            float z = X86_MEMF32(g_pa[i].actor + 0x90u + 56u); n++;
+            if (z - hz < 40.f && z - hz > -40.f) athome++;
+            if (z - dz < 40.f && z - dz > -40.f) atdest++;
+        }
+        static uint32_t s_home_since = 0; static int s_rl = 0;
+        if (g_tv.away && n && athome == n && atdest == 0) {
+            if (!s_home_since) s_home_since = now ? now : 1u;
+            if (now - s_home_since > 400u) {
+                g_tv.away = 0; g_tv.until = 0; g_tv_pend = 0; g_zap_obj = 0; g_ln[0].s = g_ln[1].s = -1; g_tv.back = now ? now : 1u;      // v179: watched like a trip back
+                // v93: flare 11 goes back from pym_cards once neither slot shows ours
+                if (s_rl < 20) { s_rl++; logs("tunnel: everyone is back in the lab without a trip (a new round): the trip is over, no warp home\r\n"); flush_log(); }
+                s_home_since = 0;
+            }
+        } else s_home_since = 0;
+        if (g_tv_pend && n && (g_tv_pgo ? athome : atdest) < n) {
+            g_tv_pend = 0; g_zap_obj = 0;
+            if (!g_tv_pgo) { g_tv.away = 0; g_tv.until = 0; }
+            if (s_rl < 20) { s_rl++; logs("tunnel: the waiting warp is called off: not everyone is where it leaves from any more\r\n"); flush_log(); }
+        }
+    }
+    if (g_tv_pend && (int32_t)(now - g_tv_pend) >= 0) pym_travel(ctx, base, now, g_tv_pgo);      // v84: the delayed warp
+    else if (g_tv_pend && g_tv_pend - now > PYM_WARP_DELAY_MS + 1000u) g_tv_pend = 0;     // the clock went back (a new match)
+    if (g_tv.away && now >= g_tv.until && !g_tv_pend) pym_travel_soon(now, 0);      // v55: the 30 s are over (v84: after the delay)
+    if (a->fix && now < a->fix) {      // v56: still being dragged there? shift it again from where it is now
+        float c[3] = { X86_MEMF32(actor + 0x90u + 48u), X86_MEMF32(actor + 0x90u + 52u), X86_MEMF32(actor + 0x90u + 56u) };
+        float e[3] = { a->tgt[0] - c[0], a->tgt[1] - c[1], a->tgt[2] - c[2] };
+        if (sh_ok(c[0]) && sh_ok(c[1]) && sh_ok(c[2]) && e[0] * e[0] + e[1] * e[1] + e[2] * e[2] > 64.f) {
+            uint32_t n = pym_shift_actor(base, actor, c, e);
+            if (g_tv_log < 40) { g_tv_log++; logs("tunnel: actor "); logn(actor); logs(" was not there yet, "); logn(n); logs(" more values shifted\r\n"); flush_log(); }
+        }
+    } else a->fix = 0;
+    // v65: nobody falls out of the place they were sent to. A tracked character more than 1.2 m under that place's floor marker (while
+    // away, or in the 6 s after coming home) is put back over its middle.
+    if (g_tv.away || now < g_tv.again) {
+        const float* fl = g_tv.away ? g_tv.dest : g_tv.home;
+        float c[3] = { X86_MEMF32(actor + 0x90u + 48u), X86_MEMF32(actor + 0x90u + 52u), X86_MEMF32(actor + 0x90u + 56u) };
+        if (sh_ok(c[0]) && sh_ok(c[1]) && sh_ok(c[2]) && c[2] < fl[2] - 1.2f && c[2] > fl[2] - 60.f && !(a->fix && now < a->fix)) {
+            float e[3] = { fl[0] - c[0], fl[1] - c[1], fl[2] + 1.2f - c[2] };
+            uint32_t n = pym_shift_actor(base, actor, c, e);
+            if (g_fall_log < 12) { g_fall_log++; logs("tunnel: actor "); logn(actor); logs(" was falling out of the place, put back ("); logn(n); logs(" values)\r\n"); flush_log(); }
+        }
+    }
+    if (g_vwuntil && now < g_vwuntil) pym_view_watch(base, now); else g_vwuntil = 0;
+    if (g_tv.camfix && now < g_tv.camfix) pym_camera(base, g_tv.away ? g_tv.home : g_tv.dest, g_tv.away ? g_tv.dest : g_tv.home, 0); else g_tv.camfix = 0;
+    if (!g_pmn || !a->hurt || now - a->hurt > PYM_HURT_MS || now < a->again) return;
+    float px = X86_MEMF32(actor + 0x90u + 48u), py = X86_MEMF32(actor + 0x90u + 52u), pz = X86_MEMF32(actor + 0x90u + 56u);
+    for (uint32_t i = 0; i < 32u; i++) {
+        float o[3];
+        if (!g_pm[i]) continue;
+        if (!pym_pos(base, g_pm[i], o)) { if (!gptr(g_pm[i])) g_pm[i] = 0; continue; }
+        float dx = px - o[0], dy = py - o[1], dz = pz - o[2];
+        if (g_pmk[i] >= 4) continue;
+        if (g_pmk[i] == 3) {      // v55: the tunnel
+            if (g_tv.away || now < g_tv.again || dx * dx + dy * dy > PYM_TUNNEL_REACH * PYM_TUNNEL_REACH || dz > 4.f || dz < -4.f) continue;
+            float h[3], dd[8][3]; uint32_t nd = 0, di[8]; bool hh = false;
+            for (uint32_t j = 0; j < 32u; j++) {
+                float q[3]; if (!g_pm[j] || !pym_pos(base, g_pm[j], q)) continue;
+                if (g_pmk[j] == 4) { h[0] = q[0]; h[1] = q[1]; h[2] = q[2]; hh = true; }
+                if (g_pmk[j] == 5 && nd < 8u) { dd[nd][0] = q[0]; dd[nd][1] = q[1]; dd[nd][2] = q[2]; di[nd] = g_pmid[j]; nd++; }
+            }
+            if (!hh || !nd) { if (g_tv_log < 16) { g_tv_log++; logs("tunnel: no home or no destination object in this stage\r\n"); flush_log(); } continue; }
+            // v90: Alex: "the time machine loves doing multiple eras in a row. While keeping it random, can we also make sure it cycles
+            // through all the time periods before repeating?" = a shuffle bag: a random place among those not yet visited this round;
+            // when all have been visited a new round starts, never with the place just visited (unless it is the only one).
+            static uint32_t s_used = 0, s_last = 0;
+            uint32_t cand[8], nc = 0;
+            for (uint32_t j = 0; j < nd; j++) if (!(s_used & (1u << (di[j] & 31u)))) cand[nc++] = j;
+            if (!nc) { s_used = 0; for (uint32_t j = 0; j < nd; j++) if (di[j] != s_last || nd == 1u) cand[nc++] = j; }
+            if (!nc) for (uint32_t j = 0; j < nd; j++) cand[nc++] = j;
+            uint32_t r = (uint32_t)((sh_rnd() + 1.f) * 0.5f * (float)nc); if (r >= nc) r = nc - 1u;
+            uint32_t pick = cand[r]; s_used |= 1u << (di[pick] & 31u); s_last = di[pick];
+            if (g_tv_log < 40) { g_tv_log++; logs("tunnel: place "); logn(di[pick]); logs(" picked from "); logn(nc); logs(" not yet visited this round\r\n"); flush_log(); }
+            for (int k = 0; k < 3; k++) { g_tv.home[k] = h[k]; g_tv.dest[k] = dd[pick][k]; }
+            g_tv.destid = di[pick];
+            a->hurt = 0;
+            pym_travel_soon(now, 1);      // v84 (was pym_travel at once)
+            if (g_tv_pend) { g_zap_obj = g_pm[i]; g_zap_n = 0; }      // v86: electricity on the time machine until the warp
+            return;
+        }
+        if (dx * dx + dy * dy > PYM_REACH * PYM_REACH || dz > 3.f || dz < -3.f) {
+            static int s_nm; if (dx * dx + dy * dy < 36.f && s_nm < 20) { s_nm++; logs(g_pmk[i] == 1 ? "size objects: hurt near a GROW object but out of reach, " : "size objects: hurt near a SHRINK object but out of reach, "); logn((uint32_t)(__builtin_sqrtf(dx * dx + dy * dy) * 100.f)); logs(" cm flat, "); logn((uint32_t)(int)(dz * 100.f + 100000.f)); logs(" cm up (+100000)\r\n"); flush_log(); }
+            continue;
+        }
+        ZSize* r = size_of(ctx, base, actor, 1);
+        if (!r) return;
+        float to = g_pmk[i] == 1 ? PYM_GROW : PYM_SHRINK, d = to - r->now;
+        r->rate = (d < 0 ? -d : d) * 2.f; if (r->rate < 0.2f) r->rate = 0.2f;      // half a second
+        r->target = to;
+        a->until = now + PYM_MS; a->again = now + PYM_AGAIN_MS; a->hurt = 0; g_vwuntil = now + 1500u;
+        {   // v54: a burst in the object's colour (blue for grow, red for shrink), started on the character like the laser's beam
+            uint32_t fa[3] = { g_zmem + (g_pmk[i] == 1 ? 0xC0u : 0xD0u), 0xFFu, 0xFFu };
+            uint32_t fx = gcall(ctx, base, sub_00214300, 0, actor, fa, 3);
+            if (gptr(fx)) gcall(ctx, base, 0, X86_MEM32(X86_MEM32(fx) + 0xE0u), fx, 0, 0);
+            else if (g_pym_log < 24) { g_pym_log++; logs("size objects: the burst effect did not start\r\n"); }
+        }
+        if (g_pym_log < 24) { g_pym_log++; logs(g_pmk[i] == 1 ? "size objects: actor " : "size objects: actor "); logn(actor); logs(g_pmk[i] == 1 ? " knocked into a GROW object\r\n" : " knocked into a SHRINK object\r\n"); flush_log(); }
+        return;
+    }
+}
+
 // ---- impersonation across body classes (GameCube impersonate.s imp_clip / imp_track / imp_word / imp_play), v30 ----
 // mods\characters\impersonate.bin (ImperfectLab): u8 throw-state bitmap[48] (motion state s is bit s & 7 of byte s >> 3), then
 // u8 clip maps[3][3][88] ([clip class][player class][clip bone]: the player's bone, 0xff to drop the track).
@@ -2605,7 +6973,175 @@ static const float CULL_FAR = 500.f;   // v34: 600 m (450 popped in visibly once
 struct CullRange { uint32_t lo, hi; };
 static CullRange g_cr[256];
 static uint32_t g_crworld, g_crn, g_crsecs, g_cron;
+static uint32_t g_ph_clock = 0; static bool g_ph = false;
+static bool pym_here(uint8_t* base, uint32_t now) {
+    if (now == g_ph_clock && now) return g_ph;
+    g_ph_clock = now; g_ph = false; float q[3];
+    if (!g_tagseen || g_tagseen != g_crworld) return false;      // the world being drawn has no place-tagged batches = not the PymTech Lab
+    for (uint32_t i = 0; i < 32u && !g_ph; i++) if (g_pm[i] && g_pmk[i] == 4 && pym_pos(base, g_pm[i], q)) g_ph = true;
+    return g_ph;
+}
 static uint32_t g_view;   // v37: the camera view, captured from the portal walk's argument (0x4B4080 is 0 at draw time on the port)
+// v56: the camera goes with a tunnel move: every position within 60 m of the place left, in the camera view (0x400 bytes) and in
+// what its first 0x100 bytes point at, is shifted by the same step (called for 1.5 s: a value written back gets shifted again)
+// v59: v56-v58 shifted the view only; the log showed one value coming back every frame: the view is rewritten from the camera's own
+// state, which glided over (the "slow" move). So when a move starts, the game's memory (0x10000 .. 64 MB, committed pages only) is
+// searched for every copy of the view's position (within 2 cm on each axis): those are the camera's own. Around each one (0x200
+// bytes either side) every position near the place left is shifted, as in the view. Repeated for 1.5 s for values written back.
+static uint32_t g_cam[32], g_camn = 0;
+// v60: the last four different views the game walked its world with (the last one alone can be a shadow or light view, as in v59's
+// test: 32 junk matches); a move picks the one that stands near the place left and looks along a unit vector
+// (g_views, g_camview: declared before pym_snap)
+static uint32_t pym_viewnow() { return g_camview ? g_camview : (g_view ? g_view : g_views[0]); }
+static void view_note(uint32_t v) {
+    for (int i = 0; i < 4; i++) if (g_views[i] == v) return;
+    for (int i = 3; i > 0; i--) g_views[i] = g_views[i - 1];
+    g_views[0] = v;
+}
+static void pym_cam_find(uint8_t* base, const float* cp) {
+    g_camn = 0;
+    uint64_t a = 0x10000ull;
+    while (a < 0x04000000ull && g_camn < 32u) {
+        MemInfo mi;
+        if (!VirtualQuery(g_gb + a, &mi, sizeof mi) || !mi.size) break;
+        uint64_t lo = (uint64_t)((uint8_t*)mi.base - g_gb), hi = lo + mi.size;
+        if (hi > 0x04000000ull) hi = 0x04000000ull;
+        if (mi.state == 0x1000u && !(mi.prot & 0x101u) && mi.prot) {
+            uint32_t p = (uint32_t)((a + 3ull) & ~3ull), e = (uint32_t)hi;
+            for (; p + 12u <= e && g_camn < 32u; p += 4u) {
+                float dx = X86_MEMF32(p) - cp[0];
+                if (!(dx <= 0.02f && dx >= -0.02f)) continue;      // v61: written so that NaN fails (v59 / v60 counted every NaN in memory as a match)
+                float dy = X86_MEMF32(p + 4u) - cp[1], dz = X86_MEMF32(p + 8u) - cp[2];
+                if (!(dy <= 0.02f && dy >= -0.02f && dz <= 0.02f && dz >= -0.02f)) continue;
+                g_cam[g_camn++] = p;
+            }
+        }
+        if (hi <= a) break;
+        a = hi;
+    }
+}
+static void pym_camsearch(uint8_t* base) {
+    bool ok = g_tsn > 0;
+    for (uint32_t i = 0; i < g_tsn; i++) ok = ok && pym_is_tsc(base, g_tsc[i]);
+    if (ok) return;
+    g_tsn = 0;
+    uint32_t act[4]; int na = 0; for (int k = 0; k < 4; k++) if (gptr(g_pa[k].actor)) act[na++] = g_pa[k].actor;
+    if (!na) return;
+    uint64_t a = 0x10000ull;
+    while (a < 0x04000000ull && g_tsn < 8u) {
+        MemInfo mi;
+        if (!VirtualQuery(g_gb + a, &mi, sizeof mi) || !mi.size) break;
+        uint64_t lo = (uint64_t)((uint8_t*)mi.base - g_gb), hi = lo + mi.size;
+        if (hi > 0x04000000ull) hi = 0x04000000ull;
+        if (mi.state == 0x1000u && !(mi.prot & 0x101u) && mi.prot) {
+            for (uint32_t p = (uint32_t)((a + 3ull) & ~3ull), e = (uint32_t)hi; p + 4u <= e && g_tsn < 8u; p += 4u) {
+                uint32_t w = X86_MEM32(p); bool f = false;
+                for (int k = 0; k < 4; k++) f = f || (w && w == g_views[k]);
+                if (!f || p < 928u + 0x10000u) continue;
+                { static int s_hl = 0; if (s_hl < 24) { s_hl++; logs("camera: the view "); logx(w); logs(" is held at "); logx(p); logs(" ("); logx(p & 15u); logs(" mod 16)\r\n"); } }
+                uint32_t c = p - 928u;
+                if (!pym_is_tsc(base, c)) continue;
+                bool dup = false; for (uint32_t i = 0; i < g_tsn; i++) dup = dup || g_tsc[i] == c;
+                if (dup) continue;
+                g_tsc[g_tsn++] = c;
+                if (g_tsc_log < 20) { g_tsc_log++; logs("camera: tSimCamera at "); logx(c); logs(" +0x1F4 = "); logx(X86_MEM32(c + 0x1F4u)); logs(" +0x1FC = "); logx(X86_MEM32(c + 0x1FCu)); logs(" +4 = "); logx(X86_MEM32(c + 4u)); logs(", its view +928 = "); logx(X86_MEM32(c + 928u)); logs(", +0x30 = "); logn((uint32_t)(int)(X86_MEMF32(c + 0x30u) + 1000.f)); logs(","); logn((uint32_t)(int)(X86_MEMF32(c + 0x34u) + 1000.f)); logs(","); logn((uint32_t)(int)(X86_MEMF32(c + 0x38u) + 1000.f)); logs(" (+1000), portal view "); logx(g_view); logs("\r\n"); flush_log(); }
+            }
+        }
+        if (hi <= a) break;
+        a = hi;
+    }
+    if (!g_tsn && g_tsc_log < 20) { g_tsc_log++; logs("camera: no tSimCamera found (nothing holds a portal view at +928 with 1.0 at +1324 or +1340)\r\n"); flush_log(); }
+}
+// v62: v61 found the view's two copies (0x00764D80, 0x00764F80) but 8 values a frame still came back: the camera's real, smoothed
+// position is somewhere else and GLIDES to the fighters. A gliding value is easy to tell: it is the only thing in memory that lies
+// BETWEEN the two places (the lab is 18.8 m up, the Quantum Realm 131 m down, nothing is in between) and moves. So for the first
+// frames after a move all memory is searched for positions in that gap (30 m clear of both ends, within 60 m flat of the way,
+// no exact zeros); one seen again a frame later, further along, is a glider and is put where it was heading
+// (value + what is left of the step, judged from its height).
+// v64: v63's search of all memory caught the camera on the first trip: gliders at 0x00765164, 0x00765184, 0x00765194 (and later
+// 0x007651A4, 0x0076503C) = the view (0x00764F50) + 0x214, 0x234, 0x244, 0x254, 0xEC: the camera's smoothed positions live right
+// behind its view. On later trips some other moving thing was caught first and the search stopped before the camera reached the
+// gap. So no more searching all memory (and no pause): for 3 s after a move, every frame, any position in the gap inside the
+// camera's own block (view - 0x400 .. view + 0x800) is put where it is heading. Nothing still lives in that block's gap.
+static uint32_t g_glclock = 0;
+static void pym_cam_glide(uint8_t* base, const float* from, const float* to, uint32_t now) {
+    uint32_t v = g_camview;
+    if (!gptr(v) || now == g_glclock) return;
+    g_glclock = now;
+    float d[3] = { to[0] - from[0], to[1] - from[1], to[2] - from[2] };
+    float zlo = (from[2] < to[2] ? from[2] : to[2]) + 30.f, zhi = (from[2] < to[2] ? to[2] : from[2]) - 30.f;
+    if (to[2] < from[2] && to[2] < 0.f) zlo += 15.f;      // v65: a camera at rest high over a deep place's wide floor is no glider
+    if (!(zhi > zlo)) return;
+    uint32_t lo = v - 0x400u, n = 0;
+    if (!gptr(lo) || !gptr(lo + 0xC00u)) return;
+    for (uint32_t p = lo; p + 12u <= lo + 0xC00u; p += 4u) {
+        float z = X86_MEMF32(p + 8u);
+        if (!(z > zlo && z < zhi)) continue;
+        float x = X86_MEMF32(p), y = X86_MEMF32(p + 4u);
+        float t = (z - from[2]) / d[2], ex = x - (from[0] + d[0] * t), ey = y - (from[1] + d[1] * t);
+        if (!(ex < 60.f && ex > -60.f && ey < 60.f && ey > -60.f) || x == 0.f || y == 0.f) continue;
+        float u = (z - (from[2] + 3.f)) / d[2]; if (u < 0.f) u = 0.f; if (u > 1.f) u = 1.f;
+        for (uint32_t k = 0; k < 3u; k++) X86_MEMF32(p + 4u * k) += d[k] * (1.f - u);
+        n++; p += 8u;
+        if (g_gl_log < 60) { g_gl_log++; logs("tunnel: glider at view+"); logx(p - 8u - v); logs(to[2] > from[2] ? " put ahead (way back)\r\n" : " put ahead (way out)\r\n"); }
+    }
+    if (n) flush_log();
+}
+// v65: how far up or down of the place left a camera value may be: up to 60 m, but never nearer than 4.5 m to zero height (the lab,
+// 18.8 m up: 14.3 m as before; the Quantum Realm, 131 m down: 60 m. v64 used 14 m for both, and the wide arena's camera stands
+// higher than that over its floor: on the way BACK nothing was found, nothing shifted, and the camera slid home)
+static float pym_tolz(const float* from) { float a = from[2] < 0.f ? -from[2] : from[2]; a -= 4.5f; return a > 60.f ? 60.f : a; }
+static float g_vwlast[3]; static uint32_t g_vwclock = 0; static int g_vw_log = 0;
+static void pym_view_watch(uint8_t* base, uint32_t now) {      // v65: after a size change, note any jump of the view (the "camera cuts")
+    uint32_t v = g_camview ? g_camview : g_views[0];
+    if (!gptr(v) || now == g_vwclock) return;
+    float p[3] = { X86_MEMF32(v + 0x30u), X86_MEMF32(v + 0x34u), X86_MEMF32(v + 0x38u) };
+    if (g_vwclock && now - g_vwclock < 200u) {
+        float x = p[0] - g_vwlast[0], y = p[1] - g_vwlast[1], z = p[2] - g_vwlast[2], l = x * x + y * y + z * z;
+        if (l > 2.25f && g_vw_log < 30) { g_vw_log++; logs("size objects: the view jumped "); logn((uint32_t)(__builtin_sqrtf(l) * 10.f)); logs(" dm in one frame, to "); logn((uint32_t)(int)(p[0] + 1000.f)); logs(","); logn((uint32_t)(int)(p[1] + 1000.f)); logs(","); logn((uint32_t)(int)(p[2] + 1000.f)); logs(" (+1000)\r\n"); flush_log(); }
+    }
+    g_vwlast[0] = p[0]; g_vwlast[1] = p[1]; g_vwlast[2] = p[2]; g_vwclock = now;
+}
+static void pym_camera(uint8_t* base, const float* from, const float* to, int first) {
+    return;      // v80: OFF. The camera object is known now (tSimCamera, found by its view at +928); the blind shifting of memory round
+    // camera copies (v56-v79) never stopped the slide and is the likely cause of the two crashes in camera code (pointers turned into floats)
+    float d[3] = { to[0] - from[0], to[1] - from[1], to[2] - from[2] }; const float tz = pym_tolz(from);
+    if ((from[2] < 14.5f && from[2] > -14.5f) || d[2] * d[2] < 900.f) return;      // a place this near zero height can't be told from empty fields: leave the camera alone
+    if (first) {
+        g_camview = 0; g_camn = 0;
+        float cp[3] = { 0, 0, 0 };
+        for (int i = 0; i < 4 && !g_camview; i++) {
+            uint32_t c = g_views[i]; if (!gptr(c)) continue;
+            float x = X86_MEMF32(c + 0x30u) - from[0], y = X86_MEMF32(c + 0x34u) - from[1], z = X86_MEMF32(c + 0x38u) - from[2];
+            float fx = X86_MEMF32(c + 0x10u), fy = X86_MEMF32(c + 0x14u), fz = X86_MEMF32(c + 0x18u), fl = fx * fx + fy * fy + fz * fz;
+            if (g_cam_log < 40) { logs("tunnel: view "); logx(c); logs(" at "); logn((uint32_t)(int)(x + from[0] + 1000.f)); logs(","); logn((uint32_t)(int)(y + from[1] + 1000.f)); logs(","); logn((uint32_t)(int)(z + from[2] + 1000.f)); logs(" (+1000)\r\n"); }
+            if (!(x == x && y == y && z == z) || x > 60.f || x < -60.f || y > 60.f || y < -60.f || z > tz || z < -tz || !(fl > 0.25f && fl < 4.f)) continue;      // v75: forward 0.5 .. 2 long (v74 and before 0.9 .. 1.1: some trips found 'no view near the place left' with the camera right there)
+            g_camview = c; cp[0] = x + from[0]; cp[1] = y + from[1]; cp[2] = z + from[2];
+        }
+        if (!g_camview) {      // v74: v65 then used the last view anyway; v73's crash (a pointer turned into the float 171.58 in the drawing code)
+            // came right after such a trip: that "view" was not the camera, and shifting it and what it points at broke the game
+            if (g_cam_log < 40) { logs("tunnel: no view near the place left: the camera is left alone\r\n"); }
+        } else
+        if (g_camview) pym_cam_find(base, cp);
+        if (g_camn >= 32u) g_camn = 0;      // that many copies is not a camera: junk
+        if (g_cam_log < 40) { g_cam_log++; logs("tunnel: camera position kept in "); logn(g_camn); logs(" places:"); for (uint32_t i = 0; i < g_camn && i < 12u; i++) { logs(" "); logx(g_cam[i]); } logs(" (view "); logx(g_camview); logs(")\r\n"); flush_log(); }
+    }
+    if (!first) pym_cam_glide(base, from, to, X86_MEM32(CLOCK));
+    uint32_t v = g_camview; if (!gptr(v)) return;
+    uint32_t n = pym_shift(base, v, 0x400u, from, 60.f, d, tz);
+    for (uint32_t i = 0; i < g_camn; i++) {
+        uint32_t lo = g_cam[i] > 0x10200u ? g_cam[i] - 0x200u : 0x10000u;
+        bool mine = false; for (int k = 0; k < 4; k++) mine = mine || (gptr(g_pa[k].actor) && g_cam[i] >= g_pa[k].actor && g_cam[i] < g_pa[k].actor + 0x600u);
+        if (!mine) n += pym_shift(base, lo, g_cam[i] + 0x200u - lo, from, 60.f, d, tz);      // v75: 0x200 either side again. v72 cut it to the copy alone thinking it caused the deaths; v73 showed the deaths were the FALL heights, and since v72 the camera glides again (v70/v71: "the proper speed")
+    }
+    for (uint32_t o = 0; o < 0x100u; o += 4u) {
+        uint32_t q = X86_MEM32(v + o);
+        if (!gptr(q) || (q >= v && q < v + 0x400u)) continue;
+        bool actor = false; for (int i = 0; i < 4; i++) actor = actor || q == g_pa[i].actor;
+        if (!actor) n += pym_shift(base, q, 0x400u, from, 60.f, d, tz);
+    }
+    if (first ? g_cam_log < 60 : (n && g_gl_log < 40)) { if (first) g_cam_log++; else g_gl_log++; logs(first ? "tunnel: camera at the move, " : "tunnel: camera afterwards, "); logn(n); logs(to[2] > from[2] ? " position values shifted (way back)\r\n" : " position values shifted (way out)\r\n"); flush_log(); }
+}
 static void cull_scan(uint8_t* base) {
     static int s_hit; if (!s_hit) { s_hit = 1; logs("cull: hook reached\r\n"); flush_log(); }
     uint32_t w = X86_MEM32(0x4C33F0u);
@@ -2632,6 +7168,83 @@ static void cull_scan(uint8_t* base) {
     for (uint32_t i = k; i < 256u; i++) g_cr[i].lo = g_cr[i].hi = 0;
     if (g_cron) { logs("cull: big level, sectors "); logn(n); logs("\r\n"); }
 }
+// ---- v189: WALL CUT-AWAY (2026-11-25, the Church's outside walls; Alex: "we're gonna want the engine change for the walls visible
+// from one side"). A stage's .nsa can carry the line (a comment to the game):
+//   ;turlin wallcut <outer box x0 y0 z0 x1 y1 z1> <inner box x0 y0 z0 x1 y1 z1> <reach>          (game metres)
+// Every level batch whose box lies inside the outer box and does not reach into the inner box (= the shell of a building: the
+// outside of its walls, built in sections, each section its own batches) is left out of a view while the line from that view's
+// camera to a fighter passes within <reach> of its box - and only while the camera is outside the inner box (from inside, outside
+// faces point away anyway). So the building has an outside, and the camera still sees the fight through the wall it stands behind.
+// The fighters are the last four actors of kind 0 / 7 seen by pym_tick that stand inside the outer box; the line ends 1 m above a
+// fighter's feet.
+struct WallCut { float o[6], in[6], reach; };
+static WallCut g_wc[4]; static int g_wcn = 0;
+static uint32_t g_wca[4], g_wcs[4];
+static void wc_note(uint32_t actor, uint32_t now) {
+    int k = -1, old = 0; uint32_t oa = 0;
+    for (int i = 0; i < 4; i++) { if (g_wca[i] == actor) { k = i; break; } uint32_t age = g_wca[i] ? now - g_wcs[i] : 0xFFFFFFFFu; if (age >= oa) { oa = age; old = i; } }
+    if (k < 0) { k = old; g_wca[k] = actor; }
+    g_wcs[k] = now;
+}
+static bool wc_num(const uint8_t* t, uint32_t& q, uint32_t e, float& out) {
+    while (q < e && (t[q] == ' ' || t[q] == '\t')) q++;
+    if (q >= e) return false;
+    bool neg = false; if (t[q] == '-') { neg = true; q++; } else if (t[q] == '+') q++;
+    float r = 0.f, sc = 1.f; bool dot = false, any = false;
+    while (q < e) { char c = (char)t[q]; if (c == '.' && !dot) dot = true; else if (c >= '0' && c <= '9') { any = true; if (dot) { sc *= 0.1f; r += (float)(c - '0') * sc; } else r = r * 10.f + (float)(c - '0'); } else break; q++; }
+    out = neg ? -r : r; return any;
+}
+__attribute__((noinline)) static void wc_init(const uint8_t* txt, uint32_t len) {
+    g_wcn = 0; static const char KEY[] = ";turlin wallcut ";
+    for (uint32_t i = 0; i < len; ) {
+        uint32_t e = i; while (e < len && txt[e] != '\n' && txt[e] != '\r') e++;
+        uint32_t k = 0; while (KEY[k] && i + k < e && up((char)txt[i + k]) == up(KEY[k])) k++;
+        if (!KEY[k] && g_wcn < 4) {
+            float v[13]; int n = 0; uint32_t q = i + k; while (n < 13 && wc_num(txt, q, e, v[n])) n++;
+            bool ok = n == 13 && v[12] > 0.f && v[12] < 60.f;
+            for (int a = 0; a < 3 && ok; a++) ok = v[a] < v[a + 3] && v[6 + a] < v[9 + a];
+            if (ok) {
+                WallCut& W = g_wc[g_wcn++]; for (int a = 0; a < 6; a++) { W.o[a] = v[a]; W.in[a] = v[6 + a]; } W.reach = v[12];
+                logs("wall cut: level pieces between the boxes ("); for (int a = 0; a < 6; a++) { gl_logf(W.in[a]); logs(a < 5 ? " " : ") and ("); } for (int a = 0; a < 6; a++) { gl_logf(W.o[a]); logs(a < 5 ? " " : ")"); }
+                logs(" are left out within "); gl_logf(W.reach); logs(" m of the line from the camera to a fighter\r\n");
+            } else { logs("wall cut: a \";turlin wallcut\" line was not understood ("); logn((uint32_t)n); logs(" numbers; 13 wanted)\r\n"); }
+        }
+        i = e; while (i < len && (txt[i] == '\n' || txt[i] == '\r')) i++;
+    }
+}
+static uint32_t g_wc_world = 0, g_wc_cand = 0, g_wc_cut = 0;
+static bool wc_hide(uint8_t* base, uint32_t b, uint32_t view) {
+    V3 mn = gv3(base, b + 0x20u), mx = gv3(base, b + 0x30u);
+    for (int r = 0; r < g_wcn; r++) {
+        const WallCut& W = g_wc[r];
+        if (!(mn.x >= W.o[0] && mn.y >= W.o[1] && mn.z >= W.o[2] && mx.x <= W.o[3] && mx.y <= W.o[4] && mx.z <= W.o[5])) continue;
+        if (mn.x < W.in[3] && mx.x > W.in[0] && mn.y < W.in[4] && mx.y > W.in[1] && mn.z < W.in[5] && mx.z > W.in[2]) continue;      // reaches into the room: not a shell piece
+        g_wc_cand++;
+        if (!gptr(view)) return false;
+        float p[3] = { X86_MEMF32(view + 0x30u), X86_MEMF32(view + 0x34u), X86_MEMF32(view + 0x38u) };
+        if (!(p[0] == p[0] && p[1] == p[1] && p[2] == p[2])) return false;
+        if (p[0] > W.in[0] && p[0] < W.in[3] && p[1] > W.in[1] && p[1] < W.in[4] && p[2] > W.in[2] && p[2] < W.in[5]) return false;      // camera in the room
+        float lo[3] = { mn.x - W.reach, mn.y - W.reach, mn.z - W.reach }, hi[3] = { mx.x + W.reach, mx.y + W.reach, mx.z + W.reach };
+        for (int k = 0; k < 4; k++) {
+            // a noted fighter counts for as long as it still is a fighter standing at this building (no time limit: the end-of-match
+            // cameras must see through the walls too, whether or not the fighters are still being updated)
+            uint32_t a = g_wca[k]; if (!gptr(a)) continue;
+            uint8_t kd = X86_MEM8(a + 0x10u); if (kd != 0 && kd != 7) continue;
+            float f[3] = { X86_MEMF32(a + 0x90u + 48u), X86_MEMF32(a + 0x90u + 52u), X86_MEMF32(a + 0x90u + 56u) + 1.0f };
+            if (!(f[0] == f[0] && f[1] == f[1] && f[2] == f[2])) continue;
+            if (!(f[0] > W.o[0] && f[0] < W.o[3] && f[1] > W.o[1] && f[1] < W.o[4] && f[2] > W.o[2] - 5.f && f[2] < W.o[5] + 5.f)) continue;
+            float t0 = 0.f, t1 = 1.f; bool hit = true;      // the line camera -> fighter against the box grown by the reach (slabs)
+            for (int ax = 0; ax < 3 && hit; ax++) {
+                float d = f[ax] - p[ax];
+                if (d > -1e-6f && d < 1e-6f) hit = p[ax] >= lo[ax] && p[ax] <= hi[ax];
+                else { float u = (lo[ax] - p[ax]) / d, w = (hi[ax] - p[ax]) / d; if (u > w) { float c = u; u = w; w = c; } if (u > t0) t0 = u; if (w < t1) t1 = w; hit = t0 <= t1; }
+            }
+            if (hit) return true;
+        }
+        return false;
+    }
+    return false;
+}
 X86_FUNC(sub_001CE690) { g_gb = base;
     uint32_t b = X86_MEM32(ctx.esp + 4u);
     cull_scan(base);
@@ -2646,6 +7259,36 @@ X86_FUNC(sub_001CE690) { g_gb = base;
         if (gptr(view) && s_farlog != g_crworld) {   // v33: the camera's far distance, to size the sky dome
             s_farlog = g_crworld; float fv = X86_MEMF32(view + 0x28Cu), nv = X86_MEMF32(view + 0x288u);
             logs("cull: view far "); logn((uint32_t)(fv > 0.f && fv < 4e9f ? fv : 0.f)); logs(" near*100 "); logn((uint32_t)(nv > 0.f && nv < 4e7f ? nv * 100.f : 0.f)); logs("\r\n"); flush_log();
+        }
+        // v70: PLACES. A batch whose box has min z <= -40000 belongs to tunnel place n = -(min z) - 50000 (mkigb TAGS: Pym Lab's
+        // Quantum Realm 1, 2099 2). It is drawn only while everyone is at that place, and then without the distance cull (2099's
+        // far city); every untagged batch (the lab) is drawn only while nobody is away. So the places can overlap in space.
+        if (world && gptr(b)) {
+            if (g_wcn) {      // v189: the wall cut-away
+                if (g_wc_world != g_crworld) { g_wc_world = g_crworld; g_wc_cand = 0; g_wc_cut = 0; }
+                // the camera = the view being drawn, [0x53BCE0] (set by sub_002086E0 from the frame draw 0x299F0: [camera + 0x3A0]; the camera's
+                // matrix is copied into its first 0x40 bytes, position at +0x30). The portal walk's view (g_view) is never set on a
+                // one-sector level like the Church (no "cull: view far" line in its log), so it is only the fallback.
+                uint32_t wv = X86_MEM32(0x53BCE0u); if (!gptr(wv)) wv = view;
+                uint32_t c0 = g_wc_cand; bool hide = wc_hide(base, b, wv);
+                if (g_wc_cand != c0 && c0 == 0) { logs("wall cut: this level has shell pieces (the first one's box starts at "); gl_logf(X86_MEMF32(b + 0x20u)); logs(" "); gl_logf(X86_MEMF32(b + 0x24u)); logs(" "); gl_logf(X86_MEMF32(b + 0x28u)); logs("); view "); logx(wv); if (gptr(wv)) { logs(" camera at "); gl_logf(X86_MEMF32(wv + 0x30u)); logs(" "); gl_logf(X86_MEMF32(wv + 0x34u)); logs(" "); gl_logf(X86_MEMF32(wv + 0x38u)); } else logs(" NO CAMERA: nothing can be cut"); logs("; fighters noted "); { uint32_t nf = 0; for (int q = 0; q < 4; q++) nf += gptr(g_wca[q]) ? 1u : 0u; logn(nf); } logs("\r\n"); flush_log(); }
+                if (hide) {
+                    if (g_wc_cut < 3) { logs("wall cut: a piece left out (box "); gl_logf(X86_MEMF32(b + 0x20u)); logs(" "); gl_logf(X86_MEMF32(b + 0x24u)); logs(" .. "); gl_logf(X86_MEMF32(b + 0x30u)); logs(" "); gl_logf(X86_MEMF32(b + 0x34u)); logs("), camera at "); gl_logf(X86_MEMF32(wv + 0x30u)); logs(" "); gl_logf(X86_MEMF32(wv + 0x34u)); logs(" "); gl_logf(X86_MEMF32(wv + 0x38u)); logs("\r\n"); flush_log(); }
+                    g_wc_cut++; ctx.eax = 0; ctx.esp += 4u; return;
+                }
+            }
+            float tz = X86_MEMF32(b + 0x28u);
+            if (tz <= -40000.f) {
+                uint32_t tg = (uint32_t)(-tz - 50000.f + 0.5f);
+                g_tagseen = g_crworld;
+                int cp = pym_campl(base, view);
+                bool here = cp >= 0 ? (uint32_t)cp == tg : (g_tv.away && (g_tv.destid == tg || !g_tv.destid));
+                if (!here) { g_pf_vskip++; ctx.eax = 0; ctx.esp += 4u; return; }
+                g_pf_draw++;
+                unsigned long long q0 = __builtin_ia32_rdtsc(); __imp__sub_001CE690(ctx, base); g_pf_bt += __builtin_ia32_rdtsc() - q0;
+                return;
+            }
+            if (g_tagseen == g_crworld) { int cp = pym_campl(base, view); if (cp >= 0 ? cp != 0 : (g_tv.away && g_tv.destid)) { g_pf_vskip++; ctx.eax = 0; ctx.esp += 4u; return; } }
         }
         if (gptr(view)) {
             V3 p = gv3(base, view + 0x30u), f = gv3(base, view + 0x10u), mn = gv3(base, b + 0x20u), mx = gv3(base, b + 0x30u);
@@ -2665,10 +7308,34 @@ X86_FUNC(sub_001CE690) { g_gb = base;
             static uint32_t s_n, s_c, s_rep;
             s_n++; if (cull) s_c++;
             if (s_n >= 20000u && s_rep < 4) { s_rep++; logs("cull: "); logn(s_c); logs(" of "); logn(s_n); logs(" world batch draws skipped; cam "); logn((uint32_t)(int32_t)p.x); logs(","); logn((uint32_t)(int32_t)p.y); logs("\r\n"); flush_log(); s_n = s_c = 0; }
-            if (cull) { ctx.eax = 0; ctx.esp += 4u; return; }
+            if (cull) { g_pf_skip++; ctx.eax = 0; ctx.esp += 4u; return; }
         }
     }
+    // v96: the v94 / v95 shadow cap is gone: v95's log showed level drawing was never the cost of a shatter (the physics was: PymTech
+    // Lab v27 makes fewer pieces)
+    g_pf_draw++;
+    {   // v92: Alex's walk-through wooden "wall" in the lab: every big batch that IS drawn is logged once (box in dm +100000; tag = min z)
+        static uint32_t s_seen[96]; static int s_ns = 0;
+        if (gptr(b) && s_ns < 96) {
+            float x0 = X86_MEMF32(b + 0x20u), y0 = X86_MEMF32(b + 0x24u), z0 = X86_MEMF32(b + 0x28u), x1 = X86_MEMF32(b + 0x30u), y1 = X86_MEMF32(b + 0x34u), z1 = X86_MEMF32(b + 0x38u);
+            bool big = (z0 > -40000.f && z1 - z0 > 12.f) || x1 - x0 > 40.f || y1 - y0 > 40.f || z0 <= -40000.f;
+            bool seen = false; for (int i = 0; i < s_ns; i++) seen = seen || s_seen[i] == b;
+            if (big && !seen) {
+                s_seen[s_ns++] = b; bool wd = false;
+                if (g_cron) for (uint32_t i = 0; i < 256u && g_cr[i].hi; i++) if (b >= g_cr[i].lo && b < g_cr[i].hi && !((b - g_cr[i].lo) & 0x7Fu)) { wd = true; break; }
+                int cp = pym_campl(base, g_view);
+                logs("drawn big batch "); logx(b); logs(wd ? " (world)" : " (NOT world)"); logs(" camera place "); logn((uint32_t)(cp + 100)); logs(" (+100) box ");
+                float v[6] = { x0, y0, z0, x1, y1, z1 }; for (int k = 0; k < 6; k++) { logn((uint32_t)(int)(v[k] * 10.f + 100000.f)); logs(k < 5 ? "," : ""); }
+                logs(" head "); logx(X86_MEM32(b)); logs(" "); logx(X86_MEM32(b + 4u)); logs("\r\n"); flush_log();
+            }
+        }
+    }
+    unsigned long long pf0 = __builtin_ia32_rdtsc();
     __imp__sub_001CE690(ctx, base);
+    unsigned long long pf1 = __builtin_ia32_rdtsc() - pf0; g_pf_bt += pf1;
+    { uint32_t i = 0; for (; i < g_pfbn; i++) if (g_pfb[i].b == b) break;
+      if (i == g_pfbn && g_pfbn < 512u) { g_pfb[i].b = b; g_pfb[i].calls = 0; g_pfb[i].ticks = 0; g_pfbn++; }
+      if (i < g_pfbn) { g_pfb[i].calls++; g_pfb[i].ticks += pf1; } }
 }
 
 // ---- v32: on our big levels every portal passes (the camera can be kilometres from the portal box, and sub_000A9FF0 also drops portals
@@ -2687,14 +7354,14 @@ X86_EXTERN_FUNC(__imp__sub_000AA820);
 X86_EXTERN_FUNC(__imp__sub_000A9FF0);
 X86_FUNC(sub_000AA820) { g_gb = base;
     cull_scan(base);
-    { uint32_t v = X86_MEM32(ctx.esp + 4u); if (gptr(v)) { g_view = v; if (g_cron) near_fix(base, v); } }
+    { uint32_t v = X86_MEM32(ctx.esp + 4u); if (gptr(v)) { g_view = v; view_note(v); if (g_cron) near_fix(base, v); } }
     // v37: back on (with every sector visible, the batch culling below has to work: it now gets the view from here)
     if (g_cron) { ctx.eax = 1; ctx.esp += 8u; return; }
     __imp__sub_000AA820(ctx, base);
 }
 X86_FUNC(sub_000A9FF0) { g_gb = base;
     cull_scan(base);
-    { uint32_t v = X86_MEM32(ctx.esp + 4u); if (gptr(v)) g_view = v; }
+    { uint32_t v = X86_MEM32(ctx.esp + 4u); if (gptr(v)) { g_view = v; view_note(v); } }
     if (g_cron) {
         uint32_t par = X86_MEM32(ctx.esp + 8u), out = X86_MEM32(ctx.esp + 12u);
         for (uint32_t i = 0; i < 16u; i += 4u) X86_MEM32(out + i) = X86_MEM32(par + i);
@@ -2863,7 +7530,7 @@ static ShSlot g_ss[4];
 static int g_sh_logged = 0;
 static float shf(int e, uint32_t o) { float v; __builtin_memcpy(&v, &g_sh[e][o], 4); return v; }
 static uint32_t shu(int e, uint32_t o) { uint32_t v; __builtin_memcpy(&v, &g_sh[e][o], 4); return v; }
-static uint32_t sh_name(int e, uint32_t o) { return g_shmem + 0x40u + SH_ENTRY * (uint32_t)e + o; }   // a name in guest memory
+static uint32_t sh_guest_name(int e, uint32_t o) { return g_shmem + 0x40u + SH_ENTRY * (uint32_t)e + o; }   // a name in guest memory
 static void shield_init() {
     char p[700]; path(p, "mods\\characters\\shield.bin");
     void* h = CreateFileA(p, 0x80000000u, 1, 0, 3, 0x80, 0);
@@ -2969,7 +7636,7 @@ static void shield_tick(X86Context& ctx, uint8_t* base, uint32_t actor) {
     }
     s->id = 0; s->flags = 0;
     if (sparkle) {
-        uint32_t a[3] = { sh_name(e, 0x80), 0x15u, g_sh[e][0xA3] };
+        uint32_t a[3] = { sh_guest_name(e, 0x80), 0x15u, g_sh[e][0xA3] };
         uint32_t fx = gcall(ctx, base, sub_00214300, 0, actor, a, 3);
         if (gptr(fx)) gcall(ctx, base, 0, X86_MEM32(X86_MEM32(fx) + 0xE0u), fx, 0, 0);
     }
@@ -3000,7 +7667,7 @@ X86_FUNC(sub_00046650) { g_gb = base;
     int e = s->entry;
     if (!g_shmem) { g_shmem = guest_malloc(ctx, base, 0x40u + SH_ENTRY * MAX_NEW + 16u); if (!g_shmem) return; g_shmem = (g_shmem + 15u) & ~15u;
         for (int i = 0; i < g_shn; i++) for (uint32_t k = 0; k < SH_ENTRY; k++) X86_MEM8(g_shmem + 0x40u + SH_ENTRY * (uint32_t)i + k) = g_sh[i][k]; }
-    for (int j = 0; j < 2; j++) if (!g_shtpl[e][j]) { uint32_t a[2] = { sh_name(e, 0x40u + 0x20u * (uint32_t)j), 0u }; g_shtpl[e][j] = gcall(ctx, base, sub_000DCFC0, 0, 0, a, 2); }
+    for (int j = 0; j < 2; j++) if (!g_shtpl[e][j]) { uint32_t a[2] = { sh_guest_name(e, 0x40u + 0x20u * (uint32_t)j), 0u }; g_shtpl[e][j] = gcall(ctx, base, sub_000DCFC0, 0, 0, a, 2); }
     if (tpl != g_shtpl[e][0] && tpl != g_shtpl[e][1]) return;
     X86Context keep = ctx;
     s->id = X86_MEM32(proj + 0x34u); s->start = X86_MEM32(CLOCK); s->hit = 0;
