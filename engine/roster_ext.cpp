@@ -128,6 +128,7 @@ static int g_shn = 0;
 struct Entry { char internal[32]; char display[32]; int8_t stats[6], alt[6]; };
 static Entry g_e[MAX_NEW];
 static int g_count = 0;
+static void props_init(int count);
 
 static int parse_stats(const char*& s, int8_t* v) {
     for (int i = 0; i < 6; i++) {
@@ -1533,7 +1534,7 @@ static void flip_tick(uint8_t* base, uint32_t clock) {
 void roster_init(X86Context& ctx, uint8_t* base) {
     roster_ready = 1;
     turlin_boot();
-    logs("roster extension v191 (a gun's single bullets aim at the opponent again, only bursts and the super throw's own-gun shot fly straight out); v190 (the left bumper also from the keyboard key in settings.toml; stage objects of the last stage dropped when freed; merged with v48-v50: baton return; air throw; shield throw; gliding; cloth hidden under Z; chairs and blood read from mods only); v189 (wall cut-away: a stage's .nsa line \";turlin wallcut <outer box> <inner box> <reach>\" leaves the outside of a building's walls out of a view where the camera looks through them at a fighter - the Church); v188 (candlelight on fighters and objects: stronger, and in the rhythm of the candle's floor pool); v187b (fire styles deeper and faster); v187 (fire light styles: the game's light groups 10-15 flicker like fire, for materials with \"lightstyle 10\" .. \"lightstyle 15\"); v186 (candle flicker where each light is handed to the renderer (sub_00022970); a broken candelabra's light goes dark); v185 (candle flicker on the light list records the game really draws from: floor, walls and fighters); v184b (the steady candle lights much weaker (they washed the flicker out), the candlelight on fighters stronger and deeper); v184 (candlelight: fighters and objects within 8 m of a candle marker get a warm glow that flickers like fire); v183h (candle flicker also scales the light record's float colour (+0x140); its values logged); v183g (candle flicker drives the drawn strength +0x130 and reach +0x13C of the light; the Church's flames are flipbook cards); v183f (candle fire, dust and haze drawn up to 80 m away: rendermax is a distance and 8 m hid the flames; halo stronger); v183e (a wick kind: a small moving fire per candle wick marker; the candle flicker in the light's own update sub_00254D50, with the first lights logged); v183d (candles: moving flames at each wick (marker attachments 21 / 1-3) and a flickering light: lights of intensity 3.98 flicker (the game ignores lightstyle)); v183c (an object without a group at +0x24 is not given its first update, which would crash); v183b (the candle / dust / haze kinds are added even when mods\\turlin_lights.nfx replaces the small lights block); v183 (small light kinds candle (flickering, with a halo), dust (drifting motes) and haze (faint smoke banks); a light marker held by a support goes out when the support goes); v182c (every object is checked alive before the engine breaks or removes it; the shattered screen and its light go with the game's own remove); v182b (a held object with no broken pieces shatters (glassWallFX) and goes, its light marker too); v182 (stage objects held up by supports: a .nsa line \";turlin supports <breaks> <support> <metres>\" breaks the held object when a support is moved, tipped, broken or gone - the Avengers Lab's console screens); v181 (.character \"TINT <rgb> [<mult> <add>]\": the select screen's background colour behind an added character, written into mods\\Apt\\clash\\gamelib\\bg_main.big at every start from the installer's template); v180 (the log file is appended to instead of rewritten whole at every line (hitches); the light probe only with mods\\turlin_light_probe.txt); v179 (PymTech Lab: a fighter back to life is watched for 10 s like after a trip, a drop of more than 60 health at once undone; a new round while away is watched like a trip back; big health drops logged; the trip down no longer moves the health / energy / meter fields; the log keeps going past 256 KB, dropping its oldest lines); v178 (MK9 blood: floor blood stays: blood stains never fade, 1600 of them in the engine's own pools, a stain on top of one already there is not added again; the splash sprites a little darker in mods\\turlin_blood.nfx); v177 (MK9 blood: hit points and the streak contacts on the guest stack accepted (wounds and streak stains work), floor rays skip hits inside a fighter so no stains float); v176 (MK9 blood: floor stains also from a ray down under each blood burst, blade burst and wound drip; blood counters in the log every 5 s); v175 (MK9 blood, the rest: blade drops off the attacker's blade, floor stains and splashes where the streaks land, Magneto hit as flesh, the finisher blood cue, the wound on the real hit victim); v174 (MK9 blood: mods\\turlin_blood.nfx replaces/adds the game's blood effects; blood coloured per fighter; blade wounds drip for 5 s, the drips splash on the floor; .character \"BLOOD <n>\"); v173 (.gunprop \"alsohand <motion> <hand bone> <12 numbers>\": the super throw's own gun is in that hand for that move, placed by the 12 numbers first (Punisher's Deagle in the right hand for the dodge super attack, 93); v172 the .props reader's number list is static: v170/v171 did not link (__chkstk), so the game kept v169, which reads only 16 prop lines and lost nowallup, walldive, fuse...); v171 .props \"grip <bone> <motion> <12 numbers>\": a move with its own hold on a prop in the hand (Punisher's knives in the air power grab, from the Prop Placer); v170 .props: up to 32 prop lines, 8 KB (Punisher's knives in the Wolverine air power grab too); v169 a grenade prop also shows in the hand during the air super (SuperJumpAttack) until thrown (Punisher's Human Torch air super throws his grenade); v168 gun launch effects: the launch starts PLAYER field 94 + [ctrl+0x42A] at the muzzle, so field 94 is a gun's muzzle flash; the super throw's own-gun shot uses it too, a grenade throw does not (Punisher's punisher_mf); v167 .props \"throwshotangle <degrees>\": the super throw's own-gun shot flies up at that angle (Punisher 45); v166 an opponent out of the walldive range gets the normal power wall dive (40 m down, 40 m ahead, no homing), not a drop; v165 the power wall attack also homes on an opponent less than 2 m below, within the walldive range; v164 .props \"walldive <m>\": the power wall attack homes on the opponent only within that distance across, else drops nearly straight down (Punisher, 4.6 m = 15 ft); v163 the arm's reach for the gun no longer swings the super throw's own gun (Punisher's holstered Deagle came along when the shotgun was drawn); v162 .props: up to 16 prop lines (Punisher's knives in the Wolverine power drop too); v161 .props \"throwshot <health>\": the super throw's own-gun shot takes that much health off the fighter being thrown (its bullet never reached him); v160 a piercing hit also brings the shield down to the health left, so the health bar shows it; v159 .props \"fuse <ms>\": the character's grenades (explosion exp_<internal>Grenade) go off that long after they appear, hit or not; .props \"pierce <projectile>\": that projectile's damage goes to health, the shield untouched (Punisher's Deagle); v158 the super throw's own gun shot always launches PLAYER field 93 (pick 3): the super throw state does not read the clip's pick, so it kept the gun's 86; v157 the super throw's own gun (marker 5) may launch its own projectile (Punisher's Deagle: pick 4 = PLAYER field 93) and its bullet costs no energy beyond the move's; v156 .props \"nowallup\": the character runs along walls but not straight up them (Punisher); v155 .props \"strap <bone> <low bone> <top xyz> <bottom xyz>\": a holstered prop hangs from its top point on its anchor and its bottom point follows the low bone, so a bat on the back stays on the back when he bends; .gunprop \"also <motion id>\": the super throw's own gun is also in the hand for that move (Punisher's get-up power move, 54), and its shot fires whatever the gun's cooldown; v154 .gunprop \"bone <n> <bind x y z>\": the super throw's own gun rides that bone instead of 39, so Daredevil's club bone keeps its hit volume (Punisher's powered combo hits again); v153 .props: up to 8 lines, a bone may have several (one per move it is held in), the first line's holster otherwise (Punisher's knife for the powered combo); v152 mods\\characters\\<internal>.props: a prop bone in a hand for one move and holstered on another bone otherwise (Punisher's bat on his back, in the hand for the super stomp); v151 a gun with .burst \"cutscene 1\" is in the hand while a cutscene plays; v150 the super throw's own gun rides the hand the .gunprop names (\"hand 47\" = the left); v149 the super throw's own gun rides the hand, which the throw aims; v148 the super throw's own gun aimed level in the throw and kept in the right thigh holster (.gunprop); v147 the super throw's own gun (.burst superthrow 2, bone 39) in the hand for the throw, the gun holstered; v146 a grenade prop (.burst grenade <bone>) shows only in the far super attack until thrown; v145 a gun the super throw shoots is drawn through it (.burst superthrow 1); v144 a gun's reload: after a burst the reload (action5) plays on the upper body, the gun held; v143 burst guns: mods\\characters\\<internal>.burst fires several bullets in a fan per shot, then a cooldown; v142 a gun's bullets fly straight out along the aim, not turned to the opponent; v141 the gun keeps its draw progress: only fighters with a gun hold a gun slot, stage objects no longer push them out; v140 a stage brings its own HUD overlay pictures: mods\\Stages\\<stage>_overlayENG.xsh is joined into mods\\HUD\\hudENG.2.xsh at every start; v139 the chair kit's data is built into the engine; v138 the chair kick hits as one powered strike of its user and does not start on a blocking opponent; v137 chair speeds from mods\\turlin_chairkit.txt, the throw and kick at 1.7x; v136 the chair kit reads its data file, one model per chair; v135 the chair kit: any fighter picks a chair up with 2K17's animation, holds it in 2K17's stance, uses it again and again; the throw and kick at 2x; v134 the hand-weapon chair is a parking-meter-style object; v133 a ray hit with no shape no longer crashes; v132 the weapon chair is broken loose 90 frames in, not by the clock; v131 the chair move holds both fighters in it, the chair is a hand weapon; v130 the chair throw and kick: left bumper while a non-brute carries the steel chair; v129 climbable cage walls; v128 the ropes also stop a fighter coming in; v127 rope drawing logged, ropes hold past the platform edge; v126 the ring ropes stretch further; v125 the ring ropes bend and stretch; v124 the ring ropes hold and give once the cage is down; v123 the fallen cage walls lose their collision; v122 the wrestling cage collapses after 10 hits; v121 own light per character from mods\\turlin_char_light.txt, Doc Ock brighter everywhere; v120 fighter light: the PymTech Lab places keep their key in the slot a fighter really uses; v119 light probe: which lighting path each object takes and the lights it gets; v118 a fighter handed to the CPU plays on hard; v117 CPU vs CPU: click both sticks in a match; v116 objects whose light-map lookup fails take the stage's main light set, not the game's all-black default; v115 STEEL FISTS v115: blocked strikes count too; v114: the gloves come on burning, the first 4 strikes explode, they fall off after 8; v113: the car tears in two in his hands during the rip, bigger gloves, hits counted; v112 STEEL FISTS: left bumper while a brute carries = Hulk UD's car rip, then UD's car gloves on the fists: double damage, crumble after 8 hits; v111 STEEL FISTS step 2: the car breaks the game's way and its two side pieces ride on the fists for 25 s; v110 steel fists research: every break and piece spawn logged with its arguments; v109 STEEL FISTS step 1c: the car released the way the game drops things (dynamic again, off the held layer) before it crunches; v108 STEEL FISTS step 1b: the car is properly dropped (the game's drop) before it crunches; v107 STEEL FISTS step 1: left bumper while a brute carries = the carry ends (state 2) and the car crunches; v106 steel fists research 6: held = carried in front (within 4 m, pick-up finished), not overhead; v105 steel fists research 5: let-go test only on the pad's left bumper while an object is held overhead - v104's froze the pick-up; v104 steel fists research 4: the pad read straight from XInput, left bumper while holding = let-go test, not on the throw / pick-up buttons; v103 steel fists research 3: holding = the picked-up object near and above the brute, watched 4 s; v102 steel fists research 2: pad directions not logged, 40 lines a button, let-go test on any button 4-15 while a brute carries; v101 small light sources: stage objects named turlight_<kind>_ get a small steady dynamic light; v100 steel fists research: every button press logged, what a brute carries, let-go test from mods\\turlin_glove_button.txt; v99 material files made safe at start: CRLF line ends, lines over 500 characters cut; v98 every stage's light sets rebalanced at load: one key, softer fills, no colour wash; v97 place light: one near-white key + fill in the place's own colours, no colour glaze; v96 stage effect markers: flames with a flickering light and a moving projected light; fighter light per place on the PymTech Lab; v94/v95 shadow cap removed; v93 HUD flare 11 put back; v92 big drawn batches logged; v91 no warp home after a new round; camera memory search only after a trip; v90 tunnel places cycle: all visited before any repeats; v89 camera cut only on the PymTech Lab; v88 camera cut: copies of the camera outside it moved too; v87 known fall-height fields moved on every trip down; v86 electricity on the time machine; v85 typed tunnel cards; v84 warp 3 s after the trigger; v83 tunnel cards as HUD overlays; camera cut at the camera draw; v81 camera cut inside the camera update; camera watch log; old camera shifting off; no screen hold; camera owner search widened; camera CUT: the camera that owns the drawn view; camera copies moved with their neighbourhood again; screen held white until the camera arrives; places by camera height; no fall death after a trip down; rematch clock reset; stage objects listed again for each match; places drawn only where you are; the tunnel's on-screen words; frame-rate log with the slowest world batches; hover objects; the tunnel, instant both ways, nobody falls out; with a screen flash; size objects with bursts; debris stays; linked breakables; shattering breakables; flipbook materials; debris spawners may opt out of the shared 2 s cooldown; self-contained characters joined at start; select screens filled at start; see-through Z; stage materials; stage slots read at start; everything unlocked; near plane 0.5 m on big levels; portals pass; culling 500 m)\r\n");
+    logs("roster extension v192 (.props for any character, not only gun characters); v191 (a gun's single bullets aim at the opponent again, only bursts and the super throw's own-gun shot fly straight out); v190 (the left bumper also from the keyboard key in settings.toml; stage objects of the last stage dropped when freed; merged with v48-v50: baton return; air throw; shield throw; gliding; cloth hidden under Z; chairs and blood read from mods only); v189 (wall cut-away: a stage's .nsa line \";turlin wallcut <outer box> <inner box> <reach>\" leaves the outside of a building's walls out of a view where the camera looks through them at a fighter - the Church); v188 (candlelight on fighters and objects: stronger, and in the rhythm of the candle's floor pool); v187b (fire styles deeper and faster); v187 (fire light styles: the game's light groups 10-15 flicker like fire, for materials with \"lightstyle 10\" .. \"lightstyle 15\"); v186 (candle flicker where each light is handed to the renderer (sub_00022970); a broken candelabra's light goes dark); v185 (candle flicker on the light list records the game really draws from: floor, walls and fighters); v184b (the steady candle lights much weaker (they washed the flicker out), the candlelight on fighters stronger and deeper); v184 (candlelight: fighters and objects within 8 m of a candle marker get a warm glow that flickers like fire); v183h (candle flicker also scales the light record's float colour (+0x140); its values logged); v183g (candle flicker drives the drawn strength +0x130 and reach +0x13C of the light; the Church's flames are flipbook cards); v183f (candle fire, dust and haze drawn up to 80 m away: rendermax is a distance and 8 m hid the flames; halo stronger); v183e (a wick kind: a small moving fire per candle wick marker; the candle flicker in the light's own update sub_00254D50, with the first lights logged); v183d (candles: moving flames at each wick (marker attachments 21 / 1-3) and a flickering light: lights of intensity 3.98 flicker (the game ignores lightstyle)); v183c (an object without a group at +0x24 is not given its first update, which would crash); v183b (the candle / dust / haze kinds are added even when mods\\turlin_lights.nfx replaces the small lights block); v183 (small light kinds candle (flickering, with a halo), dust (drifting motes) and haze (faint smoke banks); a light marker held by a support goes out when the support goes); v182c (every object is checked alive before the engine breaks or removes it; the shattered screen and its light go with the game's own remove); v182b (a held object with no broken pieces shatters (glassWallFX) and goes, its light marker too); v182 (stage objects held up by supports: a .nsa line \";turlin supports <breaks> <support> <metres>\" breaks the held object when a support is moved, tipped, broken or gone - the Avengers Lab's console screens); v181 (.character \"TINT <rgb> [<mult> <add>]\": the select screen's background colour behind an added character, written into mods\\Apt\\clash\\gamelib\\bg_main.big at every start from the installer's template); v180 (the log file is appended to instead of rewritten whole at every line (hitches); the light probe only with mods\\turlin_light_probe.txt); v179 (PymTech Lab: a fighter back to life is watched for 10 s like after a trip, a drop of more than 60 health at once undone; a new round while away is watched like a trip back; big health drops logged; the trip down no longer moves the health / energy / meter fields; the log keeps going past 256 KB, dropping its oldest lines); v178 (MK9 blood: floor blood stays: blood stains never fade, 1600 of them in the engine's own pools, a stain on top of one already there is not added again; the splash sprites a little darker in mods\\turlin_blood.nfx); v177 (MK9 blood: hit points and the streak contacts on the guest stack accepted (wounds and streak stains work), floor rays skip hits inside a fighter so no stains float); v176 (MK9 blood: floor stains also from a ray down under each blood burst, blade burst and wound drip; blood counters in the log every 5 s); v175 (MK9 blood, the rest: blade drops off the attacker's blade, floor stains and splashes where the streaks land, Magneto hit as flesh, the finisher blood cue, the wound on the real hit victim); v174 (MK9 blood: mods\\turlin_blood.nfx replaces/adds the game's blood effects; blood coloured per fighter; blade wounds drip for 5 s, the drips splash on the floor; .character \"BLOOD <n>\"); v173 (.gunprop \"alsohand <motion> <hand bone> <12 numbers>\": the super throw's own gun is in that hand for that move, placed by the 12 numbers first (Punisher's Deagle in the right hand for the dodge super attack, 93); v172 the .props reader's number list is static: v170/v171 did not link (__chkstk), so the game kept v169, which reads only 16 prop lines and lost nowallup, walldive, fuse...); v171 .props \"grip <bone> <motion> <12 numbers>\": a move with its own hold on a prop in the hand (Punisher's knives in the air power grab, from the Prop Placer); v170 .props: up to 32 prop lines, 8 KB (Punisher's knives in the Wolverine air power grab too); v169 a grenade prop also shows in the hand during the air super (SuperJumpAttack) until thrown (Punisher's Human Torch air super throws his grenade); v168 gun launch effects: the launch starts PLAYER field 94 + [ctrl+0x42A] at the muzzle, so field 94 is a gun's muzzle flash; the super throw's own-gun shot uses it too, a grenade throw does not (Punisher's punisher_mf); v167 .props \"throwshotangle <degrees>\": the super throw's own-gun shot flies up at that angle (Punisher 45); v166 an opponent out of the walldive range gets the normal power wall dive (40 m down, 40 m ahead, no homing), not a drop; v165 the power wall attack also homes on an opponent less than 2 m below, within the walldive range; v164 .props \"walldive <m>\": the power wall attack homes on the opponent only within that distance across, else drops nearly straight down (Punisher, 4.6 m = 15 ft); v163 the arm's reach for the gun no longer swings the super throw's own gun (Punisher's holstered Deagle came along when the shotgun was drawn); v162 .props: up to 16 prop lines (Punisher's knives in the Wolverine power drop too); v161 .props \"throwshot <health>\": the super throw's own-gun shot takes that much health off the fighter being thrown (its bullet never reached him); v160 a piercing hit also brings the shield down to the health left, so the health bar shows it; v159 .props \"fuse <ms>\": the character's grenades (explosion exp_<internal>Grenade) go off that long after they appear, hit or not; .props \"pierce <projectile>\": that projectile's damage goes to health, the shield untouched (Punisher's Deagle); v158 the super throw's own gun shot always launches PLAYER field 93 (pick 3): the super throw state does not read the clip's pick, so it kept the gun's 86; v157 the super throw's own gun (marker 5) may launch its own projectile (Punisher's Deagle: pick 4 = PLAYER field 93) and its bullet costs no energy beyond the move's; v156 .props \"nowallup\": the character runs along walls but not straight up them (Punisher); v155 .props \"strap <bone> <low bone> <top xyz> <bottom xyz>\": a holstered prop hangs from its top point on its anchor and its bottom point follows the low bone, so a bat on the back stays on the back when he bends; .gunprop \"also <motion id>\": the super throw's own gun is also in the hand for that move (Punisher's get-up power move, 54), and its shot fires whatever the gun's cooldown; v154 .gunprop \"bone <n> <bind x y z>\": the super throw's own gun rides that bone instead of 39, so Daredevil's club bone keeps its hit volume (Punisher's powered combo hits again); v153 .props: up to 8 lines, a bone may have several (one per move it is held in), the first line's holster otherwise (Punisher's knife for the powered combo); v152 mods\\characters\\<internal>.props: a prop bone in a hand for one move and holstered on another bone otherwise (Punisher's bat on his back, in the hand for the super stomp); v151 a gun with .burst \"cutscene 1\" is in the hand while a cutscene plays; v150 the super throw's own gun rides the hand the .gunprop names (\"hand 47\" = the left); v149 the super throw's own gun rides the hand, which the throw aims; v148 the super throw's own gun aimed level in the throw and kept in the right thigh holster (.gunprop); v147 the super throw's own gun (.burst superthrow 2, bone 39) in the hand for the throw, the gun holstered; v146 a grenade prop (.burst grenade <bone>) shows only in the far super attack until thrown; v145 a gun the super throw shoots is drawn through it (.burst superthrow 1); v144 a gun's reload: after a burst the reload (action5) plays on the upper body, the gun held; v143 burst guns: mods\\characters\\<internal>.burst fires several bullets in a fan per shot, then a cooldown; v142 a gun's bullets fly straight out along the aim, not turned to the opponent; v141 the gun keeps its draw progress: only fighters with a gun hold a gun slot, stage objects no longer push them out; v140 a stage brings its own HUD overlay pictures: mods\\Stages\\<stage>_overlayENG.xsh is joined into mods\\HUD\\hudENG.2.xsh at every start; v139 the chair kit's data is built into the engine; v138 the chair kick hits as one powered strike of its user and does not start on a blocking opponent; v137 chair speeds from mods\\turlin_chairkit.txt, the throw and kick at 1.7x; v136 the chair kit reads its data file, one model per chair; v135 the chair kit: any fighter picks a chair up with 2K17's animation, holds it in 2K17's stance, uses it again and again; the throw and kick at 2x; v134 the hand-weapon chair is a parking-meter-style object; v133 a ray hit with no shape no longer crashes; v132 the weapon chair is broken loose 90 frames in, not by the clock; v131 the chair move holds both fighters in it, the chair is a hand weapon; v130 the chair throw and kick: left bumper while a non-brute carries the steel chair; v129 climbable cage walls; v128 the ropes also stop a fighter coming in; v127 rope drawing logged, ropes hold past the platform edge; v126 the ring ropes stretch further; v125 the ring ropes bend and stretch; v124 the ring ropes hold and give once the cage is down; v123 the fallen cage walls lose their collision; v122 the wrestling cage collapses after 10 hits; v121 own light per character from mods\\turlin_char_light.txt, Doc Ock brighter everywhere; v120 fighter light: the PymTech Lab places keep their key in the slot a fighter really uses; v119 light probe: which lighting path each object takes and the lights it gets; v118 a fighter handed to the CPU plays on hard; v117 CPU vs CPU: click both sticks in a match; v116 objects whose light-map lookup fails take the stage's main light set, not the game's all-black default; v115 STEEL FISTS v115: blocked strikes count too; v114: the gloves come on burning, the first 4 strikes explode, they fall off after 8; v113: the car tears in two in his hands during the rip, bigger gloves, hits counted; v112 STEEL FISTS: left bumper while a brute carries = Hulk UD's car rip, then UD's car gloves on the fists: double damage, crumble after 8 hits; v111 STEEL FISTS step 2: the car breaks the game's way and its two side pieces ride on the fists for 25 s; v110 steel fists research: every break and piece spawn logged with its arguments; v109 STEEL FISTS step 1c: the car released the way the game drops things (dynamic again, off the held layer) before it crunches; v108 STEEL FISTS step 1b: the car is properly dropped (the game's drop) before it crunches; v107 STEEL FISTS step 1: left bumper while a brute carries = the carry ends (state 2) and the car crunches; v106 steel fists research 6: held = carried in front (within 4 m, pick-up finished), not overhead; v105 steel fists research 5: let-go test only on the pad's left bumper while an object is held overhead - v104's froze the pick-up; v104 steel fists research 4: the pad read straight from XInput, left bumper while holding = let-go test, not on the throw / pick-up buttons; v103 steel fists research 3: holding = the picked-up object near and above the brute, watched 4 s; v102 steel fists research 2: pad directions not logged, 40 lines a button, let-go test on any button 4-15 while a brute carries; v101 small light sources: stage objects named turlight_<kind>_ get a small steady dynamic light; v100 steel fists research: every button press logged, what a brute carries, let-go test from mods\\turlin_glove_button.txt; v99 material files made safe at start: CRLF line ends, lines over 500 characters cut; v98 every stage's light sets rebalanced at load: one key, softer fills, no colour wash; v97 place light: one near-white key + fill in the place's own colours, no colour glaze; v96 stage effect markers: flames with a flickering light and a moving projected light; fighter light per place on the PymTech Lab; v94/v95 shadow cap removed; v93 HUD flare 11 put back; v92 big drawn batches logged; v91 no warp home after a new round; camera memory search only after a trip; v90 tunnel places cycle: all visited before any repeats; v89 camera cut only on the PymTech Lab; v88 camera cut: copies of the camera outside it moved too; v87 known fall-height fields moved on every trip down; v86 electricity on the time machine; v85 typed tunnel cards; v84 warp 3 s after the trigger; v83 tunnel cards as HUD overlays; camera cut at the camera draw; v81 camera cut inside the camera update; camera watch log; old camera shifting off; no screen hold; camera owner search widened; camera CUT: the camera that owns the drawn view; camera copies moved with their neighbourhood again; screen held white until the camera arrives; places by camera height; no fall death after a trip down; rematch clock reset; stage objects listed again for each match; places drawn only where you are; the tunnel's on-screen words; frame-rate log with the slowest world batches; hover objects; the tunnel, instant both ways, nobody falls out; with a screen flash; size objects with bursts; debris stays; linked breakables; shattering breakables; flipbook materials; debris spawners may opt out of the shared 2 s cooldown; self-contained characters joined at start; select screens filled at start; see-through Z; stage materials; stage slots read at start; everything unlocked; near plane 0.5 m on big levels; portals pass; culling 500 m)\r\n");
     z_init(ctx, base);
     gun_init();
     laser_init();
@@ -1545,6 +1546,7 @@ void roster_init(X86Context& ctx, uint8_t* base) {
     Entry* e = g_e;
     int count = read_roster(e);
     g_count = count;
+    props_init(count);
     select_init(e, count);
     if (count == 0) { flush_log(); return; }
     uint32_t T = 19u + (uint32_t)count;
@@ -4384,7 +4386,7 @@ static GunState g_gs[4]; static int g_gs_next = 0;
 static uint32_t g_draw_actor = 0;
 static int g_gun_logged = 0;
 static void burst_read(int e);
-static void prop_read(int e); static void props_read(int e);
+static void prop_read(int e);
 static void gun_init() {
     char p[700]; path(p, "mods\\characters\\gun.bin");
     void* h = CreateFileA(p, 0x80000000u, 1, 0, 3, 0x80, 0);
@@ -4398,7 +4400,7 @@ static void gun_init() {
         g_gunn++;
         logs("gun: "); logs((const char*)&g_gun[i][0xA0]); logs(" bone "); logn(g_gun[i][0]); logs(" hand "); logn(g_gun[i][1]);
         logs(" anchor "); logn(g_gun[i][2]); logs(g_gun[i][7] != 0xff ? " with a swap\r\n" : "\r\n");
-        burst_read((int)i); prop_read((int)i); props_read((int)i);
+        burst_read((int)i); prop_read((int)i);
     }
 }
 static float gf(int e, int o) { float v; uint8_t* p = &g_gun[e][o]; __builtin_memcpy(&v, p, 4); return v; }
@@ -4490,15 +4492,18 @@ static int g_nowallup[MAX_NEW];   // v156: .props "nowallup"
 static float g_walldive[MAX_NEW];   // v164: .props "walldive <m>"
 static float g_throwangle[MAX_NEW];   // v167: .props "throwshotangle <degrees>"
 static int g_fuse[MAX_NEW]; static char g_pierce[MAX_NEW][32]; static float g_throwshot[MAX_NEW];   // v161: .props "throwshot <health>"   // v159: .props "fuse <ms>", "pierce <projectile template>"
+// v192: read for every roster character (e = its roster entry), not only gun.bin's; a gun entry finds its own through g_gun_px
+static int g_props_any = 0, g_pierce_any = 0; static int g_gun_px[MAX_NEW];
 static void props_read(int e) {
     g_xpropn[e] = 0; g_strapn[e] = 0; g_gripn[e] = 0; g_nowallup[e] = 0; g_walldive[e] = 0.f; g_throwangle[e] = 0.f; g_fuse[e] = 0; g_pierce[e][0] = 0; g_throwshot[e] = 0.f;
     int want = 0;   // v159: 1 = the next word is the fuse in ms, 2 = the next word is the pierce projectile
-    const char* nm = (const char*)&g_gun[e][0xA0]; if (nm[0] == 'p' && nm[1] == 'l' && nm[2] == 'r' && nm[3] == '_') nm += 4;
+    const char* nm = g_e[e].internal;
     char rel[160] = "mods\\characters\\", p[700]; uint32_t k = slen(rel);
     for (uint32_t i = 0; nm[i] && k < 148; i++) rel[k++] = nm[i];
     const char* ext = ".props"; for (uint32_t i = 0; ext[i]; i++) rel[k++] = ext[i]; rel[k] = 0;
     path(p, rel);
     static uint8_t buf[8192]; uint32_t n = read_file(p, buf, sizeof(buf) - 1); if (n == ~0u) return;   // v170: 8 KB (v162 4 KB, was 2)
+    g_props_any = 1;
     buf[n] = 0;
     static float v[800]; int nv = 0, start[32], np = 0, sst[4] = { -1, -1, -1, -1 }, ns = 0, gst[32], ng = 0; char w[40]; const char* t = (const char*)buf;
     while (*t && nv < 800) {
@@ -4506,7 +4511,7 @@ static void props_read(int e) {
         if (!*t) break;
         uint32_t j = 0; while (*t && *t != ' ' && *t != '\t' && *t != '\r' && *t != '\n' && j < 39) w[j++] = *t++; w[j] = 0;
         if (want == 1) { g_fuse[e] = (int)s_num(w); want = 0; logs("props: "); logs(nm); logs(" grenades go off after "); logn((uint32_t)g_fuse[e]); logs(" ms\r\n"); continue; }
-        if (want == 2) { uint32_t j2 = 0; for (; w[j2] && j2 < 31; j2++) g_pierce[e][j2] = w[j2]; g_pierce[e][j2] = 0; want = 0; logs("props: "); logs(nm); logs(" "); logs(g_pierce[e]); logs(" hits go to health\r\n"); continue; }
+        if (want == 2) { uint32_t j2 = 0; for (; w[j2] && j2 < 31; j2++) g_pierce[e][j2] = w[j2]; g_pierce[e][j2] = 0; g_pierce_any = 1; want = 0; logs("props: "); logs(nm); logs(" "); logs(g_pierce[e]); logs(" hits go to health\r\n"); continue; }
         if (want == 3) { g_throwshot[e] = s_num(w); want = 0; logs("props: "); logs(nm); logs(" super throw shot takes "); gl_logf(g_throwshot[e]); logs(" health\r\n"); continue; }
         if (want == 4) { g_walldive[e] = s_num(w); want = 0; logs("props: "); logs(nm); logs(" power wall attack homes only within "); gl_logf(g_walldive[e]); logs(" m, else drops down\r\n"); continue; }   // v164
         if (s_ieq(w, "walldive")) { want = 4; continue; }
@@ -4544,8 +4549,43 @@ static void props_read(int e) {
         logs("props: "); logs(nm); logs(" bone "); logn((uint32_t)q.bone); logs(" strapped: its bottom follows bone "); logn((uint32_t)q.low); logs("\r\n");
     }
 }
+static void props_init(int count) {
+    for (int g = 0; g < MAX_NEW; g++) g_gun_px[g] = -1;
+    for (int r = 0; r < count; r++) props_read(r);
+    for (int g = 0; g < g_gunn; g++) {
+        const char* in = (const char*)&g_gun[g][0xA0]; if (in[0] == 'p' && in[1] == 'l' && in[2] == 'r' && in[3] == '_') in += 4;
+        for (int r = 0; r < count; r++) if (ieq(in, g_e[r].internal)) { g_gun_px[g] = r; break; }
+    }
+}
+// the roster entry of an actor by its entity name ("plr_<internal>" / "plr_alt<Internal>"), or -1; a found one is cached and rechecked
+static int props_match(const char* t) {
+    char a[40], b[40];
+    for (int r = 0; r < g_count; r++) {
+        put_name((uint8_t*)a, "plr_", g_e[r].internal, 0); a[31] = 0;
+        put_name((uint8_t*)b, "plr_alt", g_e[r].internal, 1); b[31] = 0;
+        if (ieq(t, a) || ieq(t, b)) return r;
+    }
+    return -1;
+}
+static uint32_t g_pn_actor[4], g_pn_off[4]; static int g_pn_entry[4], g_pn_next = 0;
+static int props_entry(uint8_t* base, uint32_t actor) {
+    char t[40];
+    for (int i = 0; i < 4; i++) if (g_pn_actor[i] == actor) {
+        for (int n = 0; n < 32; n++) t[n] = (char)X86_MEM8(actor + g_pn_off[i] + (uint32_t)n); t[31] = 0;
+        if (props_match(t) == g_pn_entry[i]) return g_pn_entry[i];
+        g_pn_actor[i] = 0;
+    }
+    for (uint32_t o = 0; o < 0x800u; o += 4) {
+        if (X86_MEM8(actor + o) != 'p' || X86_MEM8(actor + o + 1) != 'l' || X86_MEM8(actor + o + 2) != 'r' || X86_MEM8(actor + o + 3) != '_') continue;
+        for (int n = 0; n < 32; n++) t[n] = (char)X86_MEM8(actor + o + (uint32_t)n); t[31] = 0;
+        int r = props_match(t);
+        if (r >= 0) { int i = g_pn_next++ & 3; g_pn_actor[i] = actor; g_pn_off[i] = o; g_pn_entry[i] = r; }
+        return r;
+    }
+    return -1;
+}
 static void props_pose(uint8_t* base, int e, uint32_t actor, uint32_t data, uint32_t mats, uint32_t pos) {
-    if (!g_xpropn[e]) return;
+    if (e < 0 || !g_xpropn[e]) return;
     uint32_t an = anim_of(base, actor), mo = gptr(an) && X86_MEM32(an + 0x48u) ? X86_MEM32(an + 0x44u) : 0xFFFFFFFFu;
     uint32_t nb = (uint32_t)X86_MEM8(data + 9u);
     for (int i = 0; i < g_xpropn[e]; i++) {
@@ -4643,8 +4683,8 @@ static int g_walldive_logged = 0;
 X86_FUNC(sub_000D05B0) { g_gb = base;
     uint32_t ctrl = ctx.ecx;
     __imp__sub_000D05B0(ctx, base);
-    if (!g_gunn || !gptr(ctrl)) return;
-    uint32_t actor = X86_MEM32(ctrl + 0xF4u); int e = gptr(actor) ? gun_entry(base, actor) : -1;
+    if (!g_props_any || !gptr(ctrl)) return;
+    uint32_t actor = X86_MEM32(ctrl + 0xF4u); int e = gptr(actor) ? props_entry(base, actor) : -1;
     if (e < 0 || !(g_walldive[e] > 0.f) || ck_motion(base, actor) != 0x45u) return;
     float ax = X86_MEMF32(actor + 0xC0u), ay = X86_MEMF32(actor + 0xC4u), az = X86_MEMF32(actor + 0xC8u);
     float dx = X86_MEMF32(ctrl + 0x450u) - ax, dy = X86_MEMF32(ctrl + 0x454u) - ay, dz = X86_MEMF32(ctrl + 0x458u) - az;
@@ -4674,8 +4714,8 @@ static int g_nowall_logged = 0;
 X86_FUNC(sub_000C5470) { g_gb = base;
     uint32_t ctrl = ctx.ecx;
     __imp__sub_000C5470(ctx, base);
-    if (ctx.eax == 2u && g_gunn) {
-        uint32_t actor = X86_MEM32(ctrl + 0xF4u); int e = gptr(actor) ? gun_entry(base, actor) : -1;
+    if (ctx.eax == 2u && g_props_any) {
+        uint32_t actor = X86_MEM32(ctrl + 0xF4u); int e = gptr(actor) ? props_entry(base, actor) : -1;
         if (e >= 0 && g_nowallup[e]) { ctx.eax = 0; if (g_nowall_logged < 4) { g_nowall_logged++; logs("wall run: no run up the wall for this character (.props nowallup)\r\n"); flush_log(); } }
     }
 }
@@ -4858,7 +4898,7 @@ static void gun_pose(X86Context& ctx, uint8_t* base, uint32_t model, uint32_t ac
               for (uint32_t c = 0; c < 3; c++) X86_MEMF32(m + 0x30u + 4u * c) = X86_MEMF32(at + 4u * c);
           }
       } }
-    props_pose(base, e, actor, data, mats, pos);   // v152
+    props_pose(base, g_gun_px[e], actor, data, mats, pos);   // v152
     uint32_t now = X86_MEM32(CLOCK), dt = s->last ? now - s->last : 0;
     if (dt > 100u) dt = 100u;
     s->last = now;
@@ -5128,6 +5168,7 @@ X86_FUNC(sub_000CCD90) { g_gb = base;
     int prop_shot = X86_MEM8(ctrl + MUZZLE_AT) == 5;   // v155: the super throw's own gun (also in its other move) fires whatever the cooldown
     if (!throwing && !prop_shot && b.cooldown > 0.f && burst_cooling(base, s)) { ctx.eax = 0; ctx.esp += 4u + 0x10u; return; }   // a second bullet event of the same shot   // v147: the super throw's own gun fires one bullet and leaves the gun's cooldown and reload alone
     int n = (b.pellets > 1 && !prop_shot) ? b.pellets : 1;
+    int px = g_gun_px[s->entry];
     int straight = n > 1 || prop_shot;   // a single bullet aims as the game does (as on GameCube)
     if (straight) X86_MEM32(ctx.esp + 4u) = 0u;
     static int g_propshot_logged = 0;
@@ -5139,13 +5180,13 @@ X86_FUNC(sub_000CCD90) { g_gb = base;
         // v161: in the super throw the bullet flies off and never reaches the fighter being thrown (roster.log: no damage line after a
         // motion 162 shot), so the shot's health comes off the nearest other fighter here: health - throwshot (not below 1, as the
         // chair kick), the shield no higher than the health left (the HUD draws the shield over the health).
-        if (throwing && g_throwshot[s->entry] > 0.f) {
+        if (throwing && px >= 0 && g_throwshot[px] > 0.f) {
             float ax = X86_MEMF32(actor + 0xC0u), ay = X86_MEMF32(actor + 0xC4u), az = X86_MEMF32(actor + 0xC8u), best = 64.f; uint32_t vic = 0;
             for (int i = 0; i < 8; i++) { uint32_t e2 = g_ckF[i]; if (!gptr(e2) || e2 == actor || !(X86_MEMF32(e2 + 0x330u) > 1.f) || !(X86_MEMF32(e2 + 0x32Cu) > 1.f)) continue;
                 float dx = X86_MEMF32(e2 + 0xC0u) - ax, dy = X86_MEMF32(e2 + 0xC4u) - ay, dz = X86_MEMF32(e2 + 0xC8u) - az, d2 = dx * dx + dy * dy + dz * dz;
                 if (d2 < best) { best = d2; vic = e2; } }
             if (vic) {
-                float hp = X86_MEMF32(vic + 0x32Cu), sh = X86_MEMF32(vic + 0x33Cu), nh = hp - g_throwshot[s->entry]; if (nh < 1.f) nh = 1.f;
+                float hp = X86_MEMF32(vic + 0x32Cu), sh = X86_MEMF32(vic + 0x33Cu), nh = hp - g_throwshot[px]; if (nh < 1.f) nh = 1.f;
                 X86_MEMF32(vic + 0x32Cu) = nh; if (sh > nh) X86_MEMF32(vic + 0x33Cu) = nh;
                 logs("gun: super throw shot hits the thrown fighter: health "); gl_logf(hp); logs(" -> "); gl_logf(nh); logs(", shield "); gl_logf(sh); logs(" -> "); gl_logf(X86_MEMF32(vic + 0x33Cu)); logs("\r\n"); flush_log();
             } else { logs("gun: super throw shot - no fighter within 8 m\r\n"); flush_log(); }
@@ -5159,11 +5200,11 @@ X86_FUNC(sub_000CCD90) { g_gb = base;
     float half = (float)(n - 1) * 0.5f, rad = b.spread * 0.0174533f;
     // v167 (Alex: the super throw's bullet should go diagonally up, not straight forward): .props "throwshotangle <degrees>" tilts
     // the facing the launch flies along up by that angle for the super throw's own-gun shot (motions 0xA2-0xA4 only)
-    if (prop_shot && throwing && g_throwangle[s->entry] != 0.f) {
+    if (prop_shot && throwing && px >= 0 && g_throwangle[px] != 0.f) {
         float L = __builtin_sqrtf(f0[0] * f0[0] + f0[1] * f0[1] + f0[2] * f0[2]), h = __builtin_sqrtf(f0[0] * f0[0] + f0[1] * f0[1]);
-        float an = g_throwangle[s->entry] * 0.0174533f, an2 = an * an, sa = an * (1.f - an2 / 6.f * (1.f - an2 / 20.f * (1.f - an2 / 42.f * (1.f - an2 / 72.f)))), ca = 1.f - an2 / 2.f * (1.f - an2 / 12.f * (1.f - an2 / 30.f * (1.f - an2 / 56.f)));   // Taylor (no libm in the DLL), good to 1e-5 up to 90 degrees
+        float an = g_throwangle[px] * 0.0174533f, an2 = an * an, sa = an * (1.f - an2 / 6.f * (1.f - an2 / 20.f * (1.f - an2 / 42.f * (1.f - an2 / 72.f)))), ca = 1.f - an2 / 2.f * (1.f - an2 / 12.f * (1.f - an2 / 30.f * (1.f - an2 / 56.f)));   // Taylor (no libm in the DLL), good to 1e-5 up to 90 degrees
         if (h > 1e-6f) { X86_MEMF32(fw) = f0[0] / h * ca * L; X86_MEMF32(fw + 4u) = f0[1] / h * ca * L; X86_MEMF32(fw + 8u) = sa * L; }
-        static int g_tilt_logged = 0; if (g_tilt_logged < 6) { g_tilt_logged++; logs("gun: super throw shot tilted up "); gl_logf(g_throwangle[s->entry]); logs(" degrees\r\n"); flush_log(); }
+        static int g_tilt_logged = 0; if (g_tilt_logged < 6) { g_tilt_logged++; logs("gun: super throw shot tilted up "); gl_logf(g_throwangle[px]); logs(" degrees\r\n"); flush_log(); }
     }
     g_gun_noaim = straight;
     for (int i = 0; i < n; i++) {
@@ -5208,6 +5249,12 @@ X86_FUNC(sub_0020F7D0) { g_gb = base;
     if (g_gunn && actor && gptr(actor) && X86_MEM32(actor + 0x1CCu) == model) gun_pose(ctx, base, model, actor);
     else if (g_gunn && actor && gptr(actor) && g_gunpose_logged < 4 && X86_MEM8(actor + 212u) == 'p' && X86_MEM8(actor + 213u) == 'l' && X86_MEM8(actor + 214u) == 'r') {
         g_gunpose_logged++; logs("gun: a fighter's model drawn that is not its +0x1CC model, actor "); logn(actor); logs("\r\n"); flush_log();
+    }
+    if (g_props_any && actor && gptr(actor) && X86_MEM32(actor + 0x1CCu) == model) {   // v192: props of a character with no gun
+        int r = props_entry(base, actor), gun = 0;
+        for (int g = 0; g < g_gunn && r >= 0; g++) if (g_gun_px[g] == r) gun = 1;
+        uint32_t data = X86_MEM32(model), mats = X86_MEM32(model + 0x64u), pos = X86_MEM32(model + 0xB0u);
+        if (r >= 0 && !gun && gptr(data) && gptr(mats) && gptr(pos)) props_pose(base, r, actor, data, mats, pos);
     }
     if (g_shn && actor && gptr(actor) && X86_MEM32(actor + 0x1CCu) == model) shield_pose(base, model, actor);
 }
@@ -5393,9 +5440,9 @@ static GrFuse g_gr[16]; static int g_gr_logged = 0;
 static int gr_entry(uint8_t* base, uint32_t e) {      // the gun entry whose grenade this projectile is, or -1
     char nm[32]; for (uint32_t i = 0; i < 31; i++) { nm[i] = (char)X86_MEM8(e + 0x2C0u + i); if (!nm[i]) break; } nm[31] = 0;
     if (nm[0] != 'e' || nm[1] != 'x' || nm[2] != 'p' || nm[3] != '_') return -1;
-    for (int g = 0; g < g_gunn; g++) {
+    for (int g = 0; g < g_count; g++) {
         if (!g_fuse[g]) continue;
-        const char* in = (const char*)&g_gun[g][0xA0]; if (in[0] == 'p' && in[1] == 'l' && in[2] == 'r' && in[3] == '_') in += 4;
+        const char* in = g_e[g].internal;
         char want[48] = "exp_"; uint32_t k = 4; for (uint32_t i = 0; in[i] && k < 36; i++) want[k++] = in[i];
         const char* tail = "Grenade"; for (uint32_t i = 0; tail[i]; i++) want[k++] = tail[i]; want[k] = 0;
         if (ieq(nm, want)) return g;
@@ -5403,7 +5450,7 @@ static int gr_entry(uint8_t* base, uint32_t e) {      // the gun entry whose gre
     return -1;
 }
 static void gr_tick(X86Context& ctx, uint8_t* base, uint32_t e) {
-    if (!g_gunn || !gptr(e) || X86_MEM8(e + 0x10u) != 4u) return;
+    if (!g_props_any || !gptr(e) || X86_MEM8(e + 0x10u) != 4u) return;
     if ((X86_MEM32(e + 0x3Cu) & 0x1000000u) || (X86_MEM32(e + 0x2A0u) & 0x400000u)) return;
     int g = gr_entry(base, e); if (g < 0) return;
     uint32_t now = X86_MEM32(CLOCK); int k = -1, freeK = -1;
@@ -5425,10 +5472,10 @@ static int g_dmg_logged = 0;
 X86_FUNC(sub_00030510) { g_gb = base;
     uint32_t v = ctx.ecx, att = X86_MEM32(ctx.esp + 4u);
     int pierce = 0, shot = 0; char an[32]; an[0] = 0;
-    if (g_gunn && gptr(v) && X86_MEM8(v + 0x10u) == 7u && gptr(att) && X86_MEM8(att + 0x10u) == 4u) {
+    if ((g_gunn || g_pierce_any) && gptr(v) && X86_MEM8(v + 0x10u) == 7u && gptr(att) && X86_MEM8(att + 0x10u) == 4u) {
         shot = 1;
         for (uint32_t i = 0; i < 31; i++) { an[i] = (char)X86_MEM8(att + 212u + i); if (!an[i]) break; } an[31] = 0;
-        for (int g = 0; g < g_gunn; g++) if (g_pierce[g][0] && ieq(an, g_pierce[g])) pierce = 1;
+        for (int g = 0; g < g_count; g++) if (g_pierce[g][0] && ieq(an, g_pierce[g])) pierce = 1;
     }
     if (!shot) { __imp__sub_00030510(ctx, base); return; }
     for (uint32_t i = 0; an[i]; i++) if (an[i] < 32 || an[i] > 126) { an[i] = 0; break; }
