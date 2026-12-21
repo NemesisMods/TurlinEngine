@@ -12,7 +12,7 @@ INSTALL
 What it does - on YOUR PC, from YOUR copy of the game, with the compiler the port already ships:
 - builds MarvelNemesis.dll with the Turlin Engine features (character slots, Z abilities, lasers, guns,
   impersonation, health stages, baton return, air baton throw, shield throw, gliding, cloth hidden under Z, burst guns,
-  props held for one move, character select background colors, bigger heap, big-level fixes, stage supports, wall cut-away,
+  props held for chosen moves, character select background colors, bigger heap, big-level fixes, stage supports, wall cut-away,
   candle and fire light, every character and stage unlocked) for exactly the port release you have;
 - applies the 256 MB memory upgrade to MarvelNemesis.exe by finding its instructions (it refuses and changes
   nothing if your release doesn't match), and updates manifest.json to match;
