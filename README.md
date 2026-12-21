@@ -69,6 +69,7 @@ Lab Builder writes these next to `mods\characters\<internal>.character`. Each is
 | File | Lines |
 |---|---|
 | `.character` | `TINT <rgb> [<mult> <add>]`: the select screen's background color behind the character. `BLOOD <0-7>`: blood color (with the blood add-on) |
+| `gun.bin` | not lines: ImperfectLab's gun table, 0x120 bytes a character. Byte 0x11C is the muzzle flash's launch-effect index: a ground shot starts PLAYER field 94 + it at the muzzle (0 = field 94) |
 | `.burst` | `pellets <1-16>`, `spread <0-45>`, `cooldown`, `reload` (upper-body reload after a burst), `superthrow`, `grenade <bone>`, `cutscene` (gun in hand during cutscenes) |
 | `.gunprop` | the super throw's own gun: `hand`, `aim` (9 numbers), `holster <bone>` + 12 numbers, `bone <n> <x y z>`, `also <motion>`, `alsohand <motion> <hand>` + 12 numbers, `window` |
 | `.props` | `prop <bone> <hand> <motion> <anchor> <bind xyz>` + 12 numbers (up to 32: in the hand for one move, holstered otherwise), `strap <bone> <low bone> <top xyz> <bottom xyz>`, `grip <bone> <motion>` + 12 numbers, `nowallup`, `walldive <m>`, `fuse <ms>`, `pierce <projectile>`, `throwshot <health>`, `throwshotangle <degrees>` |
