@@ -12,7 +12,7 @@ INSTALL
 What it does - on YOUR PC, from YOUR copy of the game, with the compiler the port already ships:
 - builds MarvelNemesis.dll with the Turlin Engine features (character slots, Z abilities, lasers, guns,
   impersonation, health stages, baton return, air baton throw, shield throw, gliding, cloth hidden under Z, burst guns,
-  muzzle flashes, props held for chosen moves, grenades, character select background colors, bigger heap, big-level fixes, stage supports, wall cut-away,
+  muzzle flashes, props held for chosen moves, grenades, shots from props, character select background colors, bigger heap, big-level fixes, stage supports, wall cut-away,
   candle and fire light, every character and stage unlocked) for exactly the port release you have;
 - applies the 256 MB memory upgrade to MarvelNemesis.exe by finding its instructions (it refuses and changes
   nothing if your release doesn't match), and updates manifest.json to match;
@@ -53,4 +53,4 @@ added and the shared files it joined; the characters' and stages' own files in m
 
 If the memory upgrade isn't supported on your port release, "Install Turlin Engine (no memory upgrade).bat"
 installs everything else.
-After installing, logs\roster.log should have the line "roster extension v194", and list each added stage ("stage 7: ...").
+After installing, logs\roster.log should have the line "roster extension v195", and list each added stage ("stage 7: ...").
