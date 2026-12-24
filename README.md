@@ -20,6 +20,7 @@ No game code or game assets (this game's or any other's) are in this repository 
 |---|---|
 | `engine/` | `roster_ext.cpp` (the engine, compiled into `MarvelNemesis.dll` on the player's PC), `exe_sites.json` (byte patterns for the memory upgrade), the `kernel32` import library |
 | `installer/turlin_install.js` | The installer: generates overrides from the port's recompiled code, compiles and links the DLL, patches the exe, builds the menus |
+| `installer/shaders/` | The cel shading programs and their assembler. The installer writes them to `mods\Shaders\cel*` |
 | `installer/menus/` | The select and venue screens, built from the player's own game files. Uses the Xbox formats in [`@nemesismods/imperfectlab-core`](https://github.com/Esoteric-Engineer/ImperfectLab) |
 | `release/` | The `.bat` files and player README that go at the top of the zip |
 
