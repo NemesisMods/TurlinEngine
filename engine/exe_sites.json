@@ -111,7 +111,10 @@
    "pattern": "00008081fbffffff03b8ffffff030f42c30d00000080",
    "patched": "00008081fbffffff0fb8ffffff0f0f42c30d00000080",
    "insn": "b8ffffff03",
-   "insn_patched": "b8ffffff0f"
+   "insn_patched": "b8ffffff0f",
+   "alts": [
+    { "insn": "b9ffffff83", "insn_patched": "b9ffffff8f" }
+   ]
   },
   {
    "what": "1400b08a2",
