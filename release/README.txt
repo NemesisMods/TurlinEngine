@@ -48,6 +48,12 @@ UPDATING from an older Turlin Engine: do the same four steps (no need to uninsta
 Characters exported with an ImperfectLab older than 1.82 need building again in Lab Builder: the old kind replaced the
 game's shared files whole and does not mix with self-contained characters.
 
+DIRECT3D 11 EXEs (not distributed here): put the custom exe in FIRST, run the game once so it prepares its game code, then install Turlin Engine.
+If you change MarvelNemesis.exe later (to Direct3D 11 or back), run the game once and then "Install Turlin Engine.bat"
+again: the new exe doesn't have the memory upgrade, and the port rebuilds MarvelNemesis.dll without Turlin Engine.
+Uninstalling puts back the exe you had when you first installed Turlin Engine. If that was the Direct3D 12 one, put the
+Direct3D 11 exe in again afterwards.
+
 UNINSTALL: run "Uninstall Turlin Engine.bat" (puts the original DLL, exe and manifest back and removes the select screens it
 added and the shared files it joined; the characters' and stages' own files in mods\ are left alone).
 

@@ -329,20 +329,29 @@ function patchExe(inp) {
   const anchors = res.filter(r => r.at !== undefined || r.was !== undefined).map(r => r.at !== undefined ? r.at : r.was);
   if (anchors.length < EXE_SITES.sites.length / 2) unsupported(`only ${anchors.length} of ${EXE_SITES.sites.length} sites recognised`);
   const lo = Math.min(...anchors) - 0x3000, hi = Math.max(...anchors) + 0x3000;   // the memory code sits together: search near it only
-  // pass 2: a site whose surroundings changed - find the instruction itself (or just its operand) once, inside that area
+  // pass 2: a site whose surroundings changed - find the instruction itself (or just its operand) once, inside that area.
+  // A site may list "alts": other encodings of the same instruction that another compiler build produced (e.g. the Direct3D 11 build of the exe).
   for (const r of res) {
     if (!r.missing) continue;
-    const s = r.s, ins = Buffer.from(s.insn, 'hex'), insP = Buffer.from(s.insn_patched, 'hex');
+    const s = r.s;
     if (s.what.startsWith('skip')) unsupported(`"${s.what}" changed (a jump that must match exactly)`);
-    let h = all(d, ins, lo, hi), how = 'instruction';
-    if (h.length === 0 && all(d, insP, lo, hi).length === 1) { r.missing = false; r.done = true; continue; }
-    if (h.length !== 1) {   // operand only: the 4-byte value, preceded by a mov/cmp/and opcode, exactly once in the area
-      const k = ins.length - 4, imm = ins.subarray(k), immP = insP.subarray(k);
-      h = all(d, imm, lo, hi).filter(o => [0xC7, 0x81, 0x25, 0xB8, 0xB9, 0xBA, 0xBB, 0xBC, 0xBD, 0xBE, 0xBF].some(op => d.subarray(Math.max(0, o - 4), o).includes(op)));
-      if (h.length !== 1) unsupported(`site "${s.what}" found ${h.length} times (expected once)`);
-      r.at = h[0]; r.buf = Buffer.from(immP); r.how = 'operand'; r.missing = false; continue;
+    const variants = [{ insn: s.insn, insn_patched: s.insn_patched }, ...(s.alts || [])].map(v => ({ ins: Buffer.from(v.insn, 'hex'), insP: Buffer.from(v.insn_patched, 'hex') }));
+    // 1) the exact instruction (any listed encoding) once in the area, or already patched once
+    for (const v of variants) {
+      const h = all(d, v.ins, lo, hi);
+      if (h.length === 1) { r.at = h[0]; r.buf = v.insP; r.how = 'instruction'; r.missing = false; break; }
+      if (h.length === 0 && all(d, v.insP, lo, hi).length === 1) { r.done = true; r.missing = false; break; }
     }
-    r.at = h[0]; r.buf = insP; r.how = how; r.missing = false;
+    if (!r.missing) continue;
+    // 2) operand only: the 4-byte value, preceded by a mov/cmp/and opcode, exactly once in the area
+    let count = 0;
+    for (const v of variants) {
+      const k = v.ins.length - 4, imm = v.ins.subarray(k), immP = v.insP.subarray(k);
+      const h = all(d, imm, lo, hi).filter(o => [0xC7, 0x81, 0x25, 0xB8, 0xB9, 0xBA, 0xBB, 0xBC, 0xBD, 0xBE, 0xBF].some(op => d.subarray(Math.max(0, o - 4), o).includes(op)));
+      count = h.length;
+      if (h.length === 1) { r.at = h[0]; r.buf = Buffer.from(immP); r.how = 'operand'; r.missing = false; break; }
+    }
+    if (r.missing) unsupported(`site "${s.what}" found ${count} times (expected once)`);
   }
   const todo = res.filter(r => r.at !== undefined);
   for (const r of res) if (r.how && r.how !== 'exact') log(`  site ${r.s.what}: matched by ${r.how} at 0x${r.at.toString(16)}`);
