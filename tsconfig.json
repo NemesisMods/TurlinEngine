@@ -15,5 +15,5 @@
     "noUnusedParameters": true,
     "types": ["node"]
   },
-  "include": ["installer/menus", "tests", "vitest.config.ts"]
+  "include": ["installer/menus", "installer/shaders", "tests", "vitest.config.ts"]
 }

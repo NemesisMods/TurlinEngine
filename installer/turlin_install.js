@@ -37,7 +37,7 @@ if (opt('uninstall')) {
       const f = path.join(PORT, r), h = hs && hs[path.normalize(r).toLowerCase()];
       try { if (!hs || !h || h === sha256(f) || /clashvenue_thumbs\.big$|clashmp\.nsc$|clashcharselect(_thumbs)?\.big$|clash[\\/]main(be)?\.big$/i.test(r)) fs.unlinkSync(f); } catch (e) {}
     }
-    fs.unlinkSync(mf); try { fs.unlinkSync(path.join(BK, 'menu_hashes.json')); } catch (e) {} log('removed the select screens'); }
+    fs.unlinkSync(mf); try { fs.unlinkSync(path.join(BK, 'menu_hashes.json')); } catch (e) {} log('removed the select screens and shaders'); }
   // the shared files joined for self-contained characters; the characters' own files stay
   const rt = path.join(PORT, 'mods', 'characters', 'roster.txt');
   if (fs.existsSync(rt) && rd(rt).startsWith('# built by Turlin Engine')) {
@@ -487,8 +487,9 @@ fs.mkdirSync(BK, { recursive: true });
 const dll = buildDll();
 let exeBuf = false;
 if (!opt('no-exe')) { log('[4/5] memory upgrade (exe)'); exeBuf = patchExe(path.join(PORT, 'MarvelNemesis.exe')); }
-log('[5/5] select screens (characters, stages)');
+log('[5/5] select screens (characters, stages), cel shading');
 const menuFiles = opt('no-menus') ? [] : buildMenus();
+for (const [p, d] of require(path.join(HERE, 'menus.cjs')).CEL.files()) menuFiles.push([path.join(PORT, 'mods', ...p.split('/')), d]);
 // everything checked: now change the port
 backup('MarvelNemesis.dll'); fs.copyFileSync(dll, path.join(PORT, 'MarvelNemesis.dll'));
 if (exeBuf) {
