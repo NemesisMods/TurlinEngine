@@ -59,4 +59,4 @@ added and the shared files it joined; the characters' and stages' own files in m
 
 If the memory upgrade isn't supported on your port release, "Install Turlin Engine (no memory upgrade).bat"
 installs everything else.
-After installing, logs\roster.log should have the line "roster extension v198", and list each added stage ("stage 7: ...").
+After installing, logs\roster.log should have the line "roster extension v199", and list each added stage ("stage 7: ...").
