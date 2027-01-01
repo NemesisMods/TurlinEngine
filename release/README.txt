@@ -12,7 +12,7 @@ INSTALL
 What it does - on YOUR PC, from YOUR copy of the game, with the compiler the port already ships:
 - builds MarvelNemesis.dll with the Turlin Engine features (character slots, Z abilities, lasers, guns,
   impersonation, health stages, baton return, air baton throw, shield throw, gliding, cloth hidden under Z, burst guns,
-  muzzle flashes, props held for chosen moves, grenades, shots from props, character select background colors, blood colors, cel shading, bigger heap, big-level fixes, stage supports, wall cut-away,
+  muzzle flashes, props held for chosen moves, grenades, shots from props, character select background colors and own selection sounds, blood colors, cel shading, bigger heap, big-level fixes, stage supports, wall cut-away,
   candle and fire light, every character and stage unlocked) for exactly the port release you have;
 - applies the 256 MB memory upgrade to MarvelNemesis.exe by finding its instructions (it refuses and changes
   nothing if your release doesn't match), and updates manifest.json to match;
@@ -24,7 +24,7 @@ What it does - on YOUR PC, from YOUR copy of the game, with the compiler the por
   turlin_backup\stock) and fills in the select screens. So a character copied into mods is there on the next start, a
   character you delete (its .character file) is gone on the next start, and characters from different exports or different
   people never overwrite each other. Their order on the select screen is mods\characters\order.txt (new ones go at the end).
-  The files the engine builds in mods (Misc\Global.not, game.nfx, nvblist.txt, HUD\hud*.1.xsh, the select-screen files in
+  The files the engine builds in mods (Misc\Global.not, game.nfx, nvblist.txt, HUD\hud*.1.xsh, Sounds\SFX_FE.abk, the select-screen files in
   Apt\clash, characters\roster.txt and the like) are its own: it rewrites them itself, so do not edit them;
 - adds the 2x12 stage (venue) select screen to mods\ the same way: 24 stage slots, the 7 stock stages in the top row,
   slots 7-23 locked tiles until a stage is added (up/down moves between the rows). Running the installer again on a PC
