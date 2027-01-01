@@ -71,6 +71,7 @@ Lab Builder writes these next to `mods\characters\<internal>.character`. Each is
 |---|---|
 | `.character` | `TINT <rgb> [<mult> <add>]`: the select screen's background color behind the character. `BLOOD <0-7> [<0-7>]`: blood color with the blood add-on (0 red, 1 green, 2 orange, 3 dark blue, 4 dark red, 5 none, 6 bright green, 7 purple), then the alternate costume's |
 | `.blood` | up to 16 lines `<effect> <copy> <alternate costume's copy>`: the character's own copies (in its `.nfx`) of the game's blood effects, started in their place while it is hit or finished. Used only without the blood add-on |
+| `_voice.ima` | not lines: the character's own selection sound, up to 10 seconds: `VOC1`, u32 samples, u32 rate (up to 36000), mono Xbox IMA blocks. At every start the engine adds it to the menus' sound bank, `mods\Sounds\SFX_FE.abk`. It replaces a `VOICE` line |
 | `gun.bin` | not lines: ImperfectLab's gun table, 0x120 bytes a character. Byte 0x11C is the muzzle flash's launch-effect index: a ground shot starts PLAYER field 94 + it at the muzzle (0 = field 94) |
 | `.burst` | `pellets <1-16>`, `spread <0-45>`, `cooldown`, `reload` (upper-body reload after a burst), `superthrow`, `grenade <bone>`, `cutscene` (gun in hand during cutscenes) |
 | `.gunprop` | the super throw's own gun (its marker-5 shot flies straight out; without a `.gunprop`, a marker-5 launch is left to the game): `hand`, `aim` (9 numbers), `holster <bone>` + 12 numbers, `bone <n> <x y z>`, `also <motion>`, `alsohand <motion> <hand>` + 12 numbers, `window` |

@@ -47,6 +47,11 @@ if (opt('uninstall')) {
       try { fs.unlinkSync(path.join(PORT, 'mods', ...r.split('/'))); } catch (e) {}
     log('removed the files the engine joined for the added characters (the characters themselves are still in mods\\characters)');
   }
+  // the menus' sound bank with the added characters' selection sounds: the engine's has its 75-entry pool before the samples
+  try {
+    const f = path.join(PORT, 'mods', 'Sounds', 'SFX_FE.abk'), b = fs.readFileSync(f);
+    if (b.readUInt32LE(b.readUInt32LE(0x20) - 0x400) === 75) { fs.unlinkSync(f); log('removed the menu sound bank with the added characters\' selection sounds'); }
+  } catch (e) {}
   if (fs.existsSync(path.join(PORT, 'mods', 'HUD', 'turlin_overlays.txt'))) {
     for (const r of ['hudENG.2.xsh', 'turlin_overlays.txt']) try { fs.unlinkSync(path.join(PORT, 'mods', 'HUD', r)); } catch (e) {}
     log('removed the HUD overlay file the engine joined for the added stages (their own pieces are still in mods\\Stages)');
@@ -392,7 +397,7 @@ function buildStages(entry, foreign, modsPath, P, VEN) {
 }
 
 function buildMenus() {
-  const { GRID, SEL, VEN, BGT, XboxDisc } = require(path.join(HERE, 'menus.cjs'));
+  const { GRID, SEL, VEN, BGT, VOX, XboxDisc } = require(path.join(HERE, 'menus.cjs'));
   const P = 'Apt/clash/', NEW_ID = 18;   // ImperfectLab build/ui.ts NEW_ID
   const modsPath = p => path.join(PORT, 'mods', ...p.split('/'));
   const A = path.join(PORT, 'assets');
@@ -443,6 +448,11 @@ function buildMenus() {
     fs.writeFileSync(path.join(BK, 'select', 'bg_main.big'), BGT.bgTintTemplate(entry(P + 'gamelib/bg_main.big')));
     log('  character select: background color template for the added slots');
   } catch (e) { log('  select background colors: ' + (e.message || e) + ' - added characters keep the gray background'); }
+  // the menus' sound bank with a slot per added character for its own selection sound (<internal>_voice.ima)
+  try {
+    fs.writeFileSync(path.join(BK, 'select', 'SFX_FE.abk'), VOX.voicesTemplate(entry('Sounds/SFX_FE.abk')));
+    log('  character select: sound bank template for the added slots');
+  } catch (e) { log('  selection sounds: ' + (e.message || e) + ' - added characters cannot have their own'); }
   // venue (stage) select: 2 x 12 (24 slots), the 7 stock stages first in the top row
   const vs = [P + 'screens/clashVenue.big', P + 'screens/clashVenue_thumbs.big'];
   if (vs.some(foreign)) log('  mods already has venue-select files: left as they are');
